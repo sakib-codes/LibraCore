@@ -30,6 +30,7 @@ export interface AuthContextValue {
   isSuspended: boolean;
   signIn: (email: string, password?: string) => Promise<{ error: Error | null; role: AppRole }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
+  signInWithGoogle: (redirectTo?: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
   loginDemo: (role: "user" | "admin") => Promise<AppRole>;
@@ -48,7 +49,7 @@ const DEMO_ACCOUNTS = {
     avatarUrl: undefined,
     bio: "Chief Librarian & Digital Archives Administrator specializing in classical literature preservation and scholarly provenance.",
     academicTitle: "Chief Librarian & Archival Director",
-    institution: "Libris Institute of Advanced Studies",
+    institution: "LibraCore Institute of Advanced Studies",
     department: "Special Collections & Digital Archives",
     researchInterests: ["Digital Provenance", "Archival Systems", "Classical Manuscripts"],
   },
@@ -144,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: data.email,
       avatar_url: cleanAvatar,
       phone: null,
-      bio: demoMatch?.bio || "Scholar & Research Fellow at LibrisAI Digital Knowledge Repository.",
+      bio: demoMatch?.bio || "Scholar & Research Fellow at LibraCore Digital Knowledge Repository.",
       academic_title: demoMatch?.academicTitle || "Scholar / Researcher",
       institution: demoMatch?.institution || "Institute of Advanced Scientific Research",
       department: demoMatch?.department || "Department of Computer Science & Mathematics",
@@ -354,6 +355,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applySessionData]
   );
 
+  const signInWithGoogle = useCallback(
+    async (targetRedirect?: string): Promise<{ error: Error | null }> => {
+      try {
+        const origin = typeof window !== "undefined" ? window.location.origin : "";
+        const destination = targetRedirect || "/";
+        const callbackUrl = `${origin}/auth/callback?next=${encodeURIComponent(destination)}`;
+
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: callbackUrl,
+            queryParams: {
+              access_type: "offline",
+              prompt: "consent",
+            },
+          },
+        });
+
+        if (error) {
+          return { error: new Error(error.message) };
+        }
+
+        return { error: null };
+      } catch (err: any) {
+        return {
+          error: new Error(err?.message || "Failed to initiate Google authentication"),
+        };
+      }
+    },
+    []
+  );
+
   const signOut = useCallback(async () => {
     try {
       await supabase.auth.signOut();
@@ -365,58 +398,178 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionCookie(null);
   }, []);
 
+  const syncUserProfile = useCallback(
+    async (currentUser: User) => {
+      try {
+        const { data: profData } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", currentUser.id)
+          .maybeSingle();
+
+        const { data: roleData } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", currentUser.id)
+          .maybeSingle();
+
+        let prof: any = profData;
+        const meta = currentUser.user_metadata || {};
+        const metaFullName =
+          meta.full_name ||
+          meta.name ||
+          [meta.given_name, meta.family_name].filter(Boolean).join(" ") ||
+          currentUser.email?.split("@")[0] ||
+          "Scholar";
+        const metaAvatar = meta.avatar_url || meta.picture || null;
+        const resolvedRole: AppRole =
+          (roleData as any)?.role ||
+          prof?.role ||
+          (currentUser.email?.includes("admin") ? "admin" : "user");
+
+        // If no profile found in database, synthesize & upsert
+        if (!prof) {
+          try {
+            const { data: newProf } = await (supabase.from("profiles") as any)
+              .upsert({
+                id: currentUser.id,
+                name: metaFullName,
+                full_name: metaFullName,
+                email: currentUser.email || "",
+                avatar_url: metaAvatar,
+                role: resolvedRole,
+                is_suspended: false,
+                academic_title: "Scholar / Researcher",
+                institution: "Institute of Advanced Scientific Research",
+                department: "Department of Computer Science & Mathematics",
+                research_interests: [
+                  "Digital Libraries",
+                  "Information Retrieval",
+                  "Machine Learning",
+                ],
+              })
+              .select("*")
+              .maybeSingle();
+
+            if (newProf) prof = newProf;
+
+            await (supabase.from("user_roles") as any).upsert({
+              user_id: currentUser.id,
+              role: resolvedRole,
+            });
+          } catch {}
+        }
+
+        const liveAvatar =
+          prof?.avatar_url && !prof.avatar_url.includes("images.unsplash.com")
+            ? prof.avatar_url
+            : metaAvatar && !metaAvatar.includes("images.unsplash.com")
+            ? metaAvatar
+            : undefined;
+
+        if (prof) {
+          setProfile({ ...prof, avatar_url: liveAvatar || null } as Profile);
+        } else {
+          setProfile({
+            id: currentUser.id,
+            name: metaFullName,
+            full_name: metaFullName,
+            email: currentUser.email || "",
+            avatar_url: liveAvatar || null,
+            phone: null,
+            bio: "Scholar & Research Fellow at LibraCore Digital Knowledge Repository.",
+            academic_title: "Scholar / Researcher",
+            institution: "Institute of Advanced Scientific Research",
+            department: "Department of Computer Science & Mathematics",
+            research_interests: [
+              "Digital Libraries",
+              "Information Retrieval",
+              "Machine Learning",
+            ],
+            role: resolvedRole,
+            is_suspended: false,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+        }
+
+        setRole(resolvedRole);
+        setSessionCookie({
+          userId: currentUser.id,
+          email: currentUser.email || "",
+          fullName: prof?.full_name || prof?.name || metaFullName,
+          role: resolvedRole,
+          avatarUrl: liveAvatar,
+        });
+      } catch (err) {
+        console.error("Failed to sync user profile in useAuth:", err);
+      }
+    },
+    []
+  );
+
   const refresh = useCallback(async () => {
+    try {
+      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      if (currentSession?.user) {
+        setSession(currentSession);
+        setUser(currentSession.user);
+        await syncUserProfile(currentSession.user);
+        setLoading(false);
+        return;
+      }
+    } catch {}
+
     const stored = getStoredSession();
     if (stored) {
       applySessionData(stored);
       setLoading(false);
       return;
     }
-
-    try {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      if (currentSession?.user) {
-        setSession(currentSession);
-        setUser(currentSession.user);
-        const { data: roleData } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", currentSession.user.id)
-          .maybeSingle();
-
-        setRole((roleData as any)?.role || "user");
-      }
-    } catch {}
     setLoading(false);
-  }, [applySessionData]);
+  }, [applySessionData, syncUserProfile]);
 
   // Initial load
   useEffect(() => {
     const stored = getStoredSession();
     if (stored) {
       applySessionData(stored);
-      setLoading(false);
-    } else {
-      supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+    }
+
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session: initialSession } }) => {
         if (initialSession?.user) {
           setSession(initialSession);
           setUser(initialSession.user);
+          await syncUserProfile(initialSession.user);
         }
         setLoading(false);
-      }).catch(() => setLoading(false));
-    }
+      })
+      .catch(() => setLoading(false));
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
       if (nextSession?.user) {
         setSession(nextSession);
         setUser(nextSession.user);
+        await syncUserProfile(nextSession.user);
+        setLoading(false);
+      } else if (event === "SIGNED_OUT") {
+        setSession(null);
+        setUser(null);
+        setProfile(null);
+        setRole(null);
+        setSessionCookie(null);
+        setLoading(false);
       }
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [applySessionData]);
+  }, [applySessionData, syncUserProfile]);
 
   const updateProfile = useCallback(
     async (updates: Partial<Profile>): Promise<{ error: Error | null; profile?: Profile }> => {
@@ -498,6 +651,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isSuspended: profile?.is_suspended ?? false,
     signIn,
     signUp,
+    signInWithGoogle,
     signOut,
     refresh,
     loginDemo,

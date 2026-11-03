@@ -32,16 +32,16 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BookCard } from "@/components/shared/book-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { AddToCollectionDialog } from "@/components/shared/add-to-collection-dialog";
 import {
-  CatalogFilterModal,
+  CatalogFilterPopover,
   FilterCriteria,
   DEFAULT_FILTER_CRITERIA,
-} from "@/components/shared/catalog-filter-modal";
+} from "@/components/shared/catalog-filter-popover";
+import { InstitutionalFooter } from "@/components/layout/institutional-footer";
 import { useAuth } from "@/hooks/use-auth";
 import { LandingPage } from "@/components/auth/landing-page";
 import { supabase } from "@/integrations/supabase/client";
@@ -147,7 +147,7 @@ const SAMPLE_BOOKS: (Book & { categories?: Category | null })[] = [
     page_count: 420,
     duration_seconds: null,
     language: "English",
-    publisher: "LibrisAI Press",
+    publisher: "LibraCore Press",
     published_year: 2024,
     is_featured: true,
     is_archived: false,
@@ -197,7 +197,7 @@ const SAMPLE_BOOKS: (Book & { categories?: Category | null })[] = [
     page_count: null,
     duration_seconds: 18450,
     language: "English",
-    publisher: "LibrisAI Classical Editions",
+    publisher: "LibraCore Classical Editions",
     published_year: 2024,
     is_featured: true,
     is_archived: false,
@@ -227,7 +227,6 @@ function CatalogHome() {
   const [targetBookForCollection, setTargetBookForCollection] = useState<{ id: string; title: string } | null>(null);
 
   // Milestone 12: Advanced Filter Criteria State
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [filterCriteria, setFilterCriteria] = useState<FilterCriteria>(DEFAULT_FILTER_CRITERIA);
 
   useEffect(() => {
@@ -365,36 +364,10 @@ function CatalogHome() {
 
 
   return (
-    <div className="space-y-6">
-      {/* Live Academic Repository Network Status Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 px-5 rounded-2xl border border-border/80 bg-card/80 backdrop-blur-md shadow-2xs text-xs">
-        <div className="flex items-center gap-2.5">
-          <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-          </span>
-          <span className="font-bold text-foreground tracking-tight">Institutional Repository Protocol</span>
-          <span className="text-border">|</span>
-          <span className="text-muted-foreground hidden md:inline">MIT • Oxford • Cambridge • Stanford Indexed Nodes</span>
-        </div>
-        <div className="flex items-center gap-3 text-muted-foreground font-mono text-[11px]">
-          <Link
-            href="/landing"
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-sans font-medium text-indigo-600 dark:text-indigo-400 hover:underline mr-1"
-          >
-            <Sparkles className="h-3 w-3" />
-            <span>Platform Overview</span>
-          </Link>
-          <span>4,280,150 Digital Objects</span>
-          <span>•</span>
-          <span className="text-emerald-600 dark:text-emerald-400 font-bold">99.98% Protocol Uptime</span>
-        </div>
-      </div>
-
-      {/* 2-Column Desktop Layout matching Image 5 */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 xl:gap-6 items-start">
-        {/* Left Side Rail (Mockup Image 5: Repository Search & Active Collections) */}
-        <aside className="lg:col-span-4 xl:col-span-3 space-y-4 lg:sticky lg:top-20">
+    <>
+      <div className="h-full flex-1 min-h-0 flex flex-col lg:flex-row gap-5 xl:gap-6 items-start overflow-hidden">
+        {/* Left Side Rail - FIXED in place, independent scroll if screen is low */}
+      <aside className="w-full lg:w-[310px] xl:w-[340px] 2xl:w-[360px] shrink-0 lg:h-full lg:overflow-y-auto lg:scrollbar-none space-y-3.5 pr-1 pb-4">
           {/* Repository Search Card matching Image 5 */}
           <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
             <h3 className="font-bold text-sm text-foreground tracking-tight">Repository Search</h3>
@@ -483,22 +456,19 @@ function CatalogHome() {
               </Link>
             </div>
           </div>
-        </aside>
 
-        {/* Right Main Content (Streamlined & Space-Efficient) */}
-        <div className="lg:col-span-8 xl:col-span-9 space-y-4">
-          {/* Featured Monograph Highlights - Compact Scholarly Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Featured Monograph Highlights (Moved under Left Side Panel) */}
+          <div className="space-y-2.5">
             {/* Featured 1 */}
             <div className="rounded-xl border border-border/70 bg-card/60 hover:bg-card p-3 shadow-2xs transition-colors flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="bg-indigo-500/10 text-indigo-400 text-[10px] font-medium py-0 px-1.5 border-0">
+                  <Badge variant="secondary" className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-medium py-0 px-1.5 border-0">
                     Featured Text
                   </Badge>
                   <span className="text-[10px] text-muted-foreground truncate font-mono">Dr. Aris Thorne • MIT</span>
                 </div>
-                <h3 className="font-medium text-xs sm:text-sm text-foreground/95 tracking-tight truncate">
+                <h3 className="font-medium text-xs text-foreground/95 tracking-tight truncate">
                   Foundations of Deep Generative Networks
                 </h3>
               </div>
@@ -514,12 +484,12 @@ function CatalogHome() {
             <div className="rounded-xl border border-border/70 bg-card/60 hover:bg-card p-3 shadow-2xs transition-colors flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-center gap-2">
-                  <Badge className="bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/20 text-[10px] font-medium py-0 px-1.5 border-0">
+                  <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 text-[10px] font-medium py-0 px-1.5 border-0">
                     Open Access
                   </Badge>
                   <span className="text-[10px] text-muted-foreground truncate font-mono">Elena Rostova • Stanford</span>
                 </div>
-                <h3 className="font-medium text-xs sm:text-sm text-foreground/95 tracking-tight truncate">
+                <h3 className="font-medium text-xs text-foreground/95 tracking-tight truncate">
                   Large Language Models in Scholarly Retrieval
                 </h3>
               </div>
@@ -531,178 +501,166 @@ function CatalogHome() {
               </Button>
             </div>
           </div>
+        </aside>
 
-          {/* Catalog Format & Filter Controls */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-            <div>
-              <h2 className="text-lg font-bold tracking-tight text-foreground">
-                Scholarly Monograph Index
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Showing {filteredBooks.length} indexed publications and media items
-              </p>
-            </div>
+        {/* Right Main Content Column - Header is FIXED, only Book Cards scroll */}
+        <div className="flex-1 min-w-0 w-full lg:h-full flex flex-col overflow-hidden">
+          {/* FIXED Header Section: Title, Controls, Format Tabs, View Mode, Category Pills */}
+          <div className="shrink-0 space-y-2.5 pb-2.5 border-b border-border/50">
+            {/* Catalog Format & Filter Controls */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-0.5">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight text-foreground">
+                  Scholarly Monograph Index
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Showing {filteredBooks.length} indexed publications and media items
+                </p>
+              </div>
 
-            {/* Filter Trigger & Format Tabs */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant={activeFiltersCount > 0 ? "default" : "outline"}
-                size="sm"
-                onClick={() => setIsFilterModalOpen(true)}
-                className="h-9 px-3 text-xs font-semibold gap-1.5 shadow-2xs"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>Filter & Refine</span>
-                {activeFiltersCount > 0 && (
-                  <span className="ml-0.5 rounded-full bg-primary-foreground/20 px-1.5 py-0.2 text-[10px] font-mono">
-                    {activeFiltersCount}
-                  </span>
-                )}
-              </Button>
+              {/* Filter Trigger Popover & View Mode Switcher */}
+              <div className="flex items-center gap-2">
+                <CatalogFilterPopover
+                  criteria={filterCriteria}
+                  onCriteriaChange={(updated) => {
+                    setFilterCriteria(updated);
+                    setSelectedFormat(updated.format);
+                  }}
+                  onReset={() => {
+                    setFilterCriteria(DEFAULT_FILTER_CRITERIA);
+                    setSelectedFormat("ALL");
+                    toast.info("Catalog filters reset to default.");
+                  }}
+                  totalResultsCount={filteredBooks.length}
+                />
 
-              {/* Format Tabs */}
-              <Tabs
-                value={selectedFormat}
-                onValueChange={(val) => {
-                  setSelectedFormat(val);
-                  setFilterCriteria((prev) => ({ ...prev, format: val as any }));
-                }}
-                className="w-full sm:w-auto"
-              >
-                <TabsList className="h-9 bg-muted/60 p-1">
-                  <TabsTrigger value="ALL" className="text-xs font-medium">All Formats</TabsTrigger>
-                  <TabsTrigger value="PDF" className="text-xs font-medium">PDF</TabsTrigger>
-                  <TabsTrigger value="EPUB" className="text-xs font-medium">ePub</TabsTrigger>
-                  <TabsTrigger value="AUDIO" className="text-xs font-medium">Audio</TabsTrigger>
-                </TabsList>
-              </Tabs>
-
-              {/* View Mode Switcher (Compact Grid vs Dense List) */}
-              <div className="flex items-center rounded-lg border border-border/80 bg-secondary/50 p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("grid")}
-                  className={cn(
-                    "p-1.5 rounded-md transition-colors",
-                    viewMode === "grid"
-                      ? "bg-card text-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                  title="Compact Grid View"
-                  aria-label="Compact Grid View"
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  className={cn(
-                    "p-1.5 rounded-md transition-colors",
-                    viewMode === "list"
-                      ? "bg-card text-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                  title="Dense Scholarly List View"
-                  aria-label="Dense Scholarly List View"
-                >
-                  <List className="h-3.5 w-3.5" />
-                </button>
+                {/* View Mode Switcher (Compact Grid vs Dense List) */}
+                <div className="flex items-center rounded-lg border border-border/80 bg-secondary/50 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    className={cn(
+                      "p-1.5 rounded-md transition-colors",
+                      viewMode === "grid"
+                        ? "bg-card text-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    title="Compact Grid View"
+                    aria-label="Compact Grid View"
+                  >
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className={cn(
+                      "p-1.5 rounded-md transition-colors",
+                      viewMode === "list"
+                        ? "bg-card text-foreground shadow-2xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    title="Dense Scholarly List View"
+                    aria-label="Dense Scholarly List View"
+                  >
+                    <List className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Discipline Badges */}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              variant={selectedCategory === "all" ? "default" : "outline"}
-              className="h-8 rounded-full text-xs font-semibold shadow-2xs"
-              onClick={() => setSelectedCategory("all")}
-            >
-              All Disciplines
-            </Button>
-            {categories.map((cat) => (
+            {/* Discipline Badges */}
+            <div className="flex flex-wrap gap-1.5">
               <Button
-                key={cat.id}
                 size="sm"
-                variant={selectedCategory === cat.id || selectedCategory === cat.slug ? "default" : "outline"}
-                className="h-8 rounded-full text-xs font-medium shadow-2xs"
-                onClick={() => setSelectedCategory(cat.id)}
+                variant={selectedCategory === "all" ? "default" : "outline"}
+                className="h-7.5 rounded-full text-xs font-semibold shadow-2xs px-3"
+                onClick={() => setSelectedCategory("all")}
               >
-                {cat.name}
+                All Disciplines
               </Button>
-            ))}
+              {categories.map((cat) => (
+                <Button
+                  key={cat.id}
+                  size="sm"
+                  variant={selectedCategory === cat.id || selectedCategory === cat.slug ? "default" : "outline"}
+                  className="h-7.5 rounded-full text-xs font-medium shadow-2xs px-3"
+                  onClick={() => setSelectedCategory(cat.id)}
+                >
+                  {cat.name}
+                </Button>
+              ))}
+            </div>
+
+            {/* Active Filter Chips Bar (Milestone 12) */}
+            {activeFiltersCount > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl border border-primary/20 bg-primary/5 text-xs">
+                <span className="text-[11px] font-bold text-primary flex items-center gap-1 mr-1">
+                  <Filter className="h-3 w-3" /> Active Filters:
+                </span>
+                {(filterCriteria.minYear > 2010 || filterCriteria.maxYear < 2026) && (
+                  <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
+                    <span>Year: {filterCriteria.minYear}–{filterCriteria.maxYear}</span>
+                    <X
+                      className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
+                      onClick={() => setFilterCriteria({ ...filterCriteria, minYear: 2010, maxYear: 2026 })}
+                    />
+                  </Badge>
+                )}
+                {filterCriteria.accessTier !== "all" && (
+                  <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
+                    <span>Tier: {filterCriteria.accessTier === "open-access" ? "Open Access" : "Peer Reviewed"}</span>
+                    <X
+                      className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
+                      onClick={() => setFilterCriteria({ ...filterCriteria, accessTier: "all" })}
+                    />
+                  </Badge>
+                )}
+                {filterCriteria.format !== "ALL" && (
+                  <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
+                    <span>Format: {filterCriteria.format}</span>
+                    <X
+                      className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
+                      onClick={() => {
+                        setFilterCriteria({ ...filterCriteria, format: "ALL" });
+                        setSelectedFormat("ALL");
+                      }}
+                    />
+                  </Badge>
+                )}
+                {filterCriteria.minRating > 0 && (
+                  <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
+                    <span>Rating: ★ {filterCriteria.minRating}+</span>
+                    <X
+                      className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
+                      onClick={() => setFilterCriteria({ ...filterCriteria, minRating: 0 })}
+                    />
+                  </Badge>
+                )}
+                {filterCriteria.sortBy !== "popular" && (
+                  <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
+                    <span>Sort: {filterCriteria.sortBy}</span>
+                    <X
+                      className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
+                      onClick={() => setFilterCriteria({ ...filterCriteria, sortBy: "popular" })}
+                    />
+                  </Badge>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilterCriteria(DEFAULT_FILTER_CRITERIA);
+                    setSelectedFormat("ALL");
+                  }}
+                  className="text-[11px] text-muted-foreground hover:text-primary underline ml-auto font-medium"
+                >
+                  Clear All
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Active Filter Chips Bar (Milestone 12) */}
-          {activeFiltersCount > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-xl border border-primary/20 bg-primary/5 text-xs">
-              <span className="text-[11px] font-bold text-primary flex items-center gap-1 mr-1">
-                <Filter className="h-3 w-3" /> Active Filters:
-              </span>
-              {(filterCriteria.minYear > 2010 || filterCriteria.maxYear < 2026) && (
-                <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
-                  <span>Year: {filterCriteria.minYear}–{filterCriteria.maxYear}</span>
-                  <X
-                    className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
-                    onClick={() => setFilterCriteria({ ...filterCriteria, minYear: 2010, maxYear: 2026 })}
-                  />
-                </Badge>
-              )}
-              {filterCriteria.accessTier !== "all" && (
-                <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
-                  <span>Tier: {filterCriteria.accessTier === "open-access" ? "Open Access" : "Peer Reviewed"}</span>
-                  <X
-                    className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
-                    onClick={() => setFilterCriteria({ ...filterCriteria, accessTier: "all" })}
-                  />
-                </Badge>
-              )}
-              {filterCriteria.format !== "ALL" && (
-                <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
-                  <span>Format: {filterCriteria.format}</span>
-                  <X
-                    className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
-                    onClick={() => {
-                      setFilterCriteria({ ...filterCriteria, format: "ALL" });
-                      setSelectedFormat("ALL");
-                    }}
-                  />
-                </Badge>
-              )}
-              {filterCriteria.minRating > 0 && (
-                <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
-                  <span>Rating: ★ {filterCriteria.minRating}+</span>
-                  <X
-                    className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
-                    onClick={() => setFilterCriteria({ ...filterCriteria, minRating: 0 })}
-                  />
-                </Badge>
-              )}
-              {filterCriteria.sortBy !== "popular" && (
-                <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
-                  <span>Sort: {filterCriteria.sortBy}</span>
-                  <X
-                    className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
-                    onClick={() => setFilterCriteria({ ...filterCriteria, sortBy: "popular" })}
-                  />
-                </Badge>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setFilterCriteria(DEFAULT_FILTER_CRITERIA);
-                  setSelectedFormat("ALL");
-                }}
-                className="text-[11px] text-muted-foreground hover:text-primary underline ml-auto font-medium"
-              >
-                Clear All
-              </button>
-            </div>
-          )}
-
-          {/* Monographs Catalog - Responsive Grid or Dense Scholarly List */}
-          <section id="featured-books">
+          {/* SCROLLABLE Monographs Catalog - ONLY this section scrolls! */}
+          <section id="featured-books" className="flex-1 min-h-0 overflow-y-auto pr-1 pt-3 pb-8 scrollbar-thin">
             {loading ? (
               <div
                 className={
@@ -746,29 +704,14 @@ function CatalogHome() {
                 }
               />
             )}
+
+            {/* Institutional Academic Footer with Live Telemetry Tier */}
+            <InstitutionalFooter />
           </section>
         </div>
       </div>
 
-      {/* Advanced Catalog Multi-Filter Modal (Milestone 12) */}
-      <CatalogFilterModal
-        open={isFilterModalOpen}
-        onOpenChange={setIsFilterModalOpen}
-        criteria={filterCriteria}
-        onApply={(applied) => {
-          setFilterCriteria(applied);
-          if (applied.format !== "ALL") {
-            setSelectedFormat(applied.format);
-          }
-          toast.success("Catalog filters updated!");
-        }}
-        onReset={() => {
-          setFilterCriteria(DEFAULT_FILTER_CRITERIA);
-          setSelectedFormat("ALL");
-          toast.info("Catalog filters reset.");
-        }}
-        totalResultsCount={filteredBooks.length}
-      />
+
 
       {/* Modal: Add to Collection */}
       {targetBookForCollection && (
@@ -782,7 +725,7 @@ function CatalogHome() {
           userId={user?.id || "demo"}
         />
       )}
-    </div>
+    </>
   );
 }
 

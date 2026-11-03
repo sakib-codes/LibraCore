@@ -80,10 +80,10 @@ export const ADMIN_NAV_LINKS: NavLinkItem[] = [
 ];
 
 export const APP_CONFIG = {
-  name: "LibrisAI",
-  fullName: "LibrisAI Digital Library",
+  name: "LibraCore",
+  fullName: "LibraCore AI Digital Library",
   tagline: "Intelligent Digital Knowledge Repository & AI Librarian",
-  description: "Browse, preview, and query books, journals, audiobooks, and documents with Libris AI.",
+  description: "Browse, preview, and query books, journals, audiobooks, and documents with LibraCore AI.",
   storageBuckets: {
     covers: "library-covers",
     files: "library-files",

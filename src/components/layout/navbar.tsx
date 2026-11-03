@@ -66,7 +66,11 @@ export function Navbar() {
 
   const rawDisplayName = profile?.full_name || profile?.name || (user?.email ? user.email.split("@")[0] : "Academic Scholar");
   const displayName = rawDisplayName.replace(/\s*\((?:Admin|Reader)\)/gi, "").trim();
-  const departmentTag = isAdmin ? "Chief Archivist" : "Quantum Dept.";
+  const rawInstitution = profile?.institution || (isAdmin ? "Central Archives" : "Independent Scholar");
+  const rawDept = profile?.department || (isAdmin ? "Special Collections" : "");
+  const affiliationText = rawDept && rawDept !== rawInstitution
+    ? `${rawInstitution} · ${rawDept}`
+    : rawInstitution;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
@@ -79,7 +83,7 @@ export function Navbar() {
             </div>
             <div className="flex flex-col">
               <span className="text-base font-semibold tracking-tight leading-tight flex items-center gap-1">
-                Libris<span className="text-primary font-bold">AI</span>
+                LibraCore<span className="text-primary font-bold">AI</span>
               </span>
               <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
                 Digital Library
@@ -161,50 +165,60 @@ export function Navbar() {
                 className="w-80 rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-xl shadow-xl shadow-black/10 dark:shadow-black/50 p-2 space-y-1.5 text-popover-foreground"
               >
                 {/* Scholar Identity Header Card */}
-                <div className="stagger-option rounded-xl p-3 bg-gradient-to-br from-primary/10 via-secondary/50 to-secondary/25 border border-border/70">
-                  <div className="flex items-start gap-3">
+                <div className="stagger-option rounded-xl p-3 bg-secondary/35 border border-border/60 hover:bg-secondary/50 transition-colors">
+                  <div className="flex items-center gap-3">
                     <div className="relative shrink-0">
                       <UserAvatar
                         name={displayName}
                         path={profile?.avatar_url}
-                        className="h-10 w-10 ring-2 ring-primary/25 shadow-xs"
+                        className="h-10 w-10 ring-1 ring-border/80 shadow-2xs"
                       />
-                      {/* Active Status Indicator (Green Dot) */}
-                      <span className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500 ring-2 ring-background shadow-xs" />
-                      </span>
+                      {/* Active Status Pip (Crisp, static, non-distracting) */}
+                      <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-popover shadow-2xs" />
                     </div>
+
                     <div className="flex-1 min-w-0">
-                      {/* Name with Green Verified Shield */}
-                      <div className="flex items-center gap-1.5">
-                        <h4 className="text-xs font-semibold text-foreground truncate tracking-tight">
-                          {displayName}
-                        </h4>
-                        <span title="Verified Scholar">
-                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                      {/* Name & Academic Role Badge */}
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <h4 className="text-xs font-semibold text-foreground truncate tracking-tight">
+                            {displayName}
+                          </h4>
+                          {isAdmin && (
+                            <span title="Institutional Administrator">
+                              <ShieldCheck className="h-3.5 w-3.5 text-primary shrink-0" />
+                            </span>
+                          )}
+                        </div>
+                        <span
+                          className={cn(
+                            "shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full border tracking-wide select-none capitalize",
+                            isAdmin
+                              ? "bg-primary/10 text-primary border-primary/25 font-semibold"
+                              : "bg-background/80 text-muted-foreground border-border/70"
+                          )}
+                        >
+                          {isAdmin ? "Admin" : "Scholar"}
                         </span>
                       </div>
 
-                      {/* User Tag and Email Placed Under the Name */}
-                      <div className="flex items-center gap-1.5 mt-1">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-medium tracking-wide px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 capitalize">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          {role}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground/80 font-mono truncate">
-                          {user.email}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 mt-2 text-[10px] text-muted-foreground font-medium">
-                        <Building2 className="h-3 w-3 text-muted-foreground shrink-0" />
-                        <span className="truncate">{profile?.institution || (isAdmin ? "Central Archives" : "LibrisAI Faculty")}</span>
-                        <span className="text-muted-foreground/40">•</span>
-                        <span className="text-muted-foreground/80 truncate">{departmentTag}</span>
-                      </div>
+                      {/* Scholar Email Address (Clean Dedicated Row) */}
+                      <p className="text-[11px] text-muted-foreground truncate font-normal mt-0.5" title={user.email}>
+                        {user.email}
+                      </p>
                     </div>
                   </div>
+
+                  {/* Academic Affiliation Tier */}
+                  {affiliationText && (
+                    <div
+                      className="mt-2.5 pt-2 border-t border-border/50 flex items-center gap-1.5 text-[11px] text-muted-foreground min-w-0"
+                      title={affiliationText}
+                    >
+                      <Building2 className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
+                      <span className="truncate font-medium text-[10.5px]">{affiliationText}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Academic Workspace Section */}
@@ -354,7 +368,7 @@ export function Navbar() {
               </SheetTrigger>
               <SheetContent side="right" className="w-[300px] p-6">
                 <SheetTitle className="flex items-center gap-2 text-left mb-6">
-                  <BookOpen className="h-5 w-5 text-primary" /> LibrisAI
+                  <BookOpen className="h-5 w-5 text-primary" /> LibraCore AI
                 </SheetTitle>
                 <div className="flex flex-col gap-2">
                   {/* Mobile Search */}

@@ -204,7 +204,7 @@ export async function chatWithLibrarian(
   if (!apiKey) {
     return {
       reply:
-        "Hello! I am your **LibrisAI Librarian**. (Notice: `GEMINI_API_KEY` is not set yet in `.env.local`. " +
+        "Hello! I am your **LibraCore AI Librarian**. (Notice: `GEMINI_API_KEY` is not set yet in `.env.local`. " +
         "Once configured with your Google AI Studio key, I can answer questions and recommend exact books from the library.)\n\n" +
         "You can browse our featured resources:\n" +
         "- [Designing Data-Intensive Applications](/books/b1)\n" +
@@ -223,9 +223,9 @@ export async function chatWithLibrarian(
       )
       .join("\n");
 
-    const systemPrompt = `You are LibrisAI, an erudite, helpful academic digital librarian and research assistant.
+    const systemPrompt = `You are LibraCore AI, an erudite, helpful academic digital librarian and research assistant.
 Always format resource recommendations with markdown links using the EXACT relative path format: [Book Title](/books/BOOK_ID).
-Available Books in LibrisAI Repository:
+Available Books in LibraCore Repository:
 ${catalogSummary}
 
 Guidelines:
@@ -256,7 +256,7 @@ Guidelines:
     console.error("[Chatbot Error]:", error);
     return {
       reply:
-        "The LibrisAI Librarian service is temporarily unavailable. Please verify your connection or GEMINI_API_KEY.",
+        "The LibraCore AI Librarian service is temporarily unavailable. Please verify your connection or GEMINI_API_KEY.",
       suggestions: DEFAULT_SUGGESTIONS,
     };
   }
@@ -297,7 +297,7 @@ export async function askBookContextualQuestion({
     if (markdownContent) {
       markitdownMetrics = extractRelevantSections(markdownContent, question, 1500);
       manuscriptContext = `
-Grounded Document Excerpt (Extracted via Libris AI Intelligence — Saved ${markitdownMetrics.percentSaved}% prompt tokens):
+Grounded Document Excerpt (Extracted via LibraCore AI Intelligence — Saved ${markitdownMetrics.percentSaved}% prompt tokens):
 Sections Selected: ${markitdownMetrics.sectionsUsed.join(", ")}
 ${markitdownMetrics.excerptMarkdown}
 `;
@@ -312,7 +312,7 @@ ${markitdownMetrics.excerptMarkdown}
         if (mdResult.success && mdResult.markdown) {
           markitdownMetrics = extractRelevantSections(mdResult.markdown, question, 1500);
           manuscriptContext = `
-Grounded Document Excerpt (Extracted via Libris AI Intelligence — Saved ${markitdownMetrics.percentSaved}% prompt tokens):
+Grounded Document Excerpt (Extracted via LibraCore AI Intelligence — Saved ${markitdownMetrics.percentSaved}% prompt tokens):
 Sections Selected: ${markitdownMetrics.sectionsUsed.join(", ")}
 ${markitdownMetrics.excerptMarkdown}
 `;
@@ -508,7 +508,7 @@ export async function generateCatalogHealthAudit(): Promise<CatalogHealthAudit> 
     },
   ];
 
-  let executiveSummary = `The LibrisAI repository catalog demonstrates strong foundational health with an overall index completeness score of ${overallScore}%. Across ${totalMonographs} active monograph assets in ${totalCategories} disciplines, core metadata coverage is robust. However, expanding audio lectures and standardizing academic DOIs will further elevate repository authority.`;
+  let executiveSummary = `The LibraCore repository catalog demonstrates strong foundational health with an overall index completeness score of ${overallScore}%. Across ${totalMonographs} active monograph assets in ${totalCategories} disciplines, core metadata coverage is robust. However, expanding audio lectures and standardizing academic DOIs will further elevate repository authority.`;
 
   // Try calling Gemini 3.5 Flash for live analysis
   const apiKey = process.env.GEMINI_API_KEY;

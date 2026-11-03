@@ -88,7 +88,7 @@ export function LandingPage() {
               <BookOpen className="h-4 w-4" />
             </div>
             <span className="text-base font-bold tracking-tight text-slate-900 dark:text-[#f8fafc] group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">
-              LibrisAI
+              LibraCore
             </span>
             <span className="hidden sm:inline text-[10px] font-medium tracking-wide px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#1a1f2d] border border-slate-200 dark:border-[#464554]/40 text-indigo-700 dark:text-indigo-300 font-mono">
               Academic v2.4
@@ -451,7 +451,7 @@ export function LandingPage() {
               <div className="flex flex-col text-center md:text-left">
                 <Quote className="h-8 w-8 text-indigo-600/70 dark:text-indigo-400/60 mb-3 mx-auto md:mx-0" />
                 <p className="text-lg text-slate-800 dark:text-[#f8fafc] font-normal italic leading-relaxed mb-6">
-                  &ldquo;LibrisAI transformed how our doctoral lab discovers cross-disciplinary connections. Synthesizing six decades of genomics and computational linguistics in seconds is no longer speculative—it is our daily standard.&rdquo;
+                  &ldquo;LibraCore transformed how our doctoral lab discovers cross-disciplinary connections. Synthesizing six decades of genomics and computational linguistics in seconds is no longer speculative—it is our daily standard.&rdquo;
                 </p>
                 <div>
                   <div className="text-base font-bold text-slate-900 dark:text-[#f8fafc]">Dr. Alistair Vance, Ph.D.</div>
@@ -528,7 +528,7 @@ export function LandingPage() {
               <div className="w-6 h-6 rounded overflow-hidden flex items-center justify-center bg-indigo-600">
                 <BookOpen className="h-3 w-3 text-white" />
               </div>
-              <span className="text-sm font-bold text-slate-900 dark:text-[#f8fafc]">LibrisAI</span>
+              <span className="text-sm font-bold text-slate-900 dark:text-[#f8fafc]">LibraCore</span>
             </div>
             <span className="hidden sm:inline text-slate-300 dark:text-[#464554]">|</span>
             <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#1a1f2d] border border-slate-200 dark:border-[#464554]/30 text-xs font-mono text-slate-600 dark:text-[#908fa0]">
@@ -547,7 +547,7 @@ export function LandingPage() {
         </div>
 
         <div className="border-t border-slate-200/80 dark:border-[#464554]/15 py-4 text-center text-xs text-slate-500 dark:text-[#908fa0]/70">
-          <p>© 2026 LibrisAI Academic Repository. All citations peer-verified.</p>
+          <p>© 2026 LibraCore Academic Repository. All citations peer-verified.</p>
         </div>
       </footer>
     </div>

@@ -9,12 +9,23 @@ import {
   Shield,
   Eye,
   EyeOff,
+  ExternalLink,
+  Check,
+  Copy,
+  HelpCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { WaveDotMatrix } from "./WaveDotMatrix";
@@ -65,10 +76,31 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams?.get("redirectTo") || "/";
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
 
   const [activeTab, setActiveTab] = useState<AuthTab>(defaultTab);
   const [direction, setDirection] = useState(0); // +1 = going right (register), -1 = going left (signin)
+
+  /* ── Google OAuth State ── */
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [showGoogleSetupHelp, setShowGoogleSetupHelp] = useState(false);
+  const [copiedRedirectUri, setCopiedRedirectUri] = useState(false);
+
+  /* ── Listen for OAuth errors in URL query parameters ── */
+  useEffect(() => {
+    const errorParam = searchParams?.get("error");
+    const errorDesc = searchParams?.get("error_description");
+    if (errorParam || errorDesc) {
+      const msg = errorDesc || errorParam;
+      toast.error(decodeURIComponent(msg || "Authentication error occurred."));
+      if (
+        msg?.includes("provider is not enabled") ||
+        msg?.includes("validation_failed")
+      ) {
+        setShowGoogleSetupHelp(true);
+      }
+    }
+  }, [searchParams]);
 
   /* ── Dedicated Sign In State ── */
   const [signInEmail, setSignInEmail] = useState("");
@@ -150,7 +182,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
         toast.error(error.message);
         return;
       }
-      toast.success("Welcome back to LibrisAI!");
+      toast.success("Welcome back to LibraCore!");
       const target =
         redirectTo && redirectTo !== "/"
           ? redirectTo
@@ -196,16 +228,30 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
   };
 
   const handleGoogleSignIn = async () => {
+    setIsGoogleLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/`,
-        },
-      });
-      if (error) toast.error(error.message);
-    } catch {
-      toast.error("Google authentication initiated.");
+      const destination = redirectTo && redirectTo !== "/" ? redirectTo : "/";
+      const { error } = await signInWithGoogle(destination);
+      if (error) {
+        setIsGoogleLoading(false);
+        const errorMsg = error.message;
+        if (
+          errorMsg.includes("provider is not enabled") ||
+          errorMsg.includes("validation_failed")
+        ) {
+          toast.error(
+            "Google Authentication is not enabled in your Supabase project yet.",
+            { duration: 6000 }
+          );
+          setShowGoogleSetupHelp(true);
+        } else {
+          toast.error(errorMsg);
+        }
+      }
+      // If error is null, browser redirects to Google OAuth endpoint automatically
+    } catch (err: any) {
+      setIsGoogleLoading(false);
+      toast.error(err?.message || "Failed to initiate Google authentication.");
     }
   };
 
@@ -220,13 +266,13 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
         <Link
           href="/"
           className="relative z-10 flex items-center gap-2.5 group w-fit"
-          title="Return to LibrisAI Platform Overview"
+          title="Return to LibraCore Platform Overview"
         >
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/40 group-hover:scale-105 transition-transform">
             <BookOpen className="h-4 w-4" />
           </div>
           <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">
-            LibrisAI
+            LibraCore
           </span>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 ml-1">
             Academic v2.4
@@ -320,7 +366,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                     exit="exit"
                   >
                     <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
-                      Welcome back to LibrisAI
+                      Welcome back to LibraCore
                     </h1>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                       Enter your institutional credentials to access your research dashboard.
@@ -577,16 +623,27 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
             {/* Pinned Google SSO button */}
             <button
               type="button"
-              className="w-full h-11 flex items-center justify-center gap-3 text-sm font-semibold text-slate-800 dark:text-white bg-slate-100 hover:bg-slate-200 dark:bg-[#182032] dark:hover:bg-[#202b42] rounded-xl border border-slate-300 dark:border-slate-700/70 transition-colors shadow-sm cursor-pointer"
+              disabled={isGoogleLoading || signInLoading || registerLoading}
+              className="w-full h-11 flex items-center justify-center gap-3 text-sm font-semibold text-slate-800 dark:text-white bg-slate-100 hover:bg-slate-200 dark:bg-[#182032] dark:hover:bg-[#202b42] disabled:opacity-60 disabled:cursor-not-allowed rounded-xl border border-slate-300 dark:border-slate-700/70 transition-colors shadow-sm cursor-pointer"
               onClick={handleGoogleSignIn}
             >
-              <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
-                <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
-                <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-                <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05" />
-                <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335" />
-              </svg>
-              <span>Continue with Google</span>
+              {isGoogleLoading ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-600 dark:text-indigo-400" />
+              ) : (
+                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
+                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05" />
+                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335" />
+                </svg>
+              )}
+              <span>
+                {isGoogleLoading
+                  ? "Connecting to Google..."
+                  : activeTab === "register"
+                  ? "Sign up with Google"
+                  : "Continue with Google"}
+              </span>
             </button>
 
             {/* Pinned Switch Link */}
@@ -632,6 +689,88 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
           </div>
         </div>
       </div>
+
+      {/* Google OAuth Setup Help Modal */}
+      <Dialog open={showGoogleSetupHelp} onOpenChange={setShowGoogleSetupHelp}>
+        <DialogContent className="max-w-lg border-border/80 bg-background/95 backdrop-blur-xl">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                <HelpCircle className="h-5 w-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-semibold">
+                  Enable Google Auth in Supabase
+                </DialogTitle>
+                <DialogDescription className="text-xs text-muted-foreground">
+                  Google sign-in requires enabling the Google provider in your Supabase project dashboard.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <div className="space-y-3.5 text-xs text-muted-foreground pt-1">
+            <div className="rounded-xl border border-border/70 bg-muted/40 p-3 space-y-2">
+              <p className="font-semibold text-foreground text-xs flex items-center gap-1.5">
+                <span>Step 1: Google Cloud Console</span>
+                <a
+                  href="https://console.cloud.google.com/apis/credentials"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center text-indigo-500 hover:underline gap-0.5 ml-auto text-[11px]"
+                >
+                  Open Console <ExternalLink className="h-3 w-3" />
+                </a>
+              </p>
+              <p>Create an OAuth 2.0 Client ID (Web Application) and add this Authorized Redirect URI:</p>
+              <div className="flex items-center gap-2 bg-background/80 rounded-lg p-2 border border-border/60">
+                <code className="text-[11px] font-mono text-foreground flex-1 break-all select-all">
+                  https://puqhgzyzvheicbwngjfx.supabase.co/auth/v1/callback
+                </code>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-7 px-2 shrink-0 text-xs cursor-pointer"
+                  onClick={() => {
+                    if (typeof navigator !== "undefined") {
+                      navigator.clipboard.writeText("https://puqhgzyzvheicbwngjfx.supabase.co/auth/v1/callback");
+                      setCopiedRedirectUri(true);
+                      toast.success("Redirect URI copied to clipboard");
+                      setTimeout(() => setCopiedRedirectUri(false), 2000);
+                    }
+                  }}
+                >
+                  {copiedRedirectUri ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
+                </Button>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/70 bg-muted/40 p-3 space-y-2">
+              <p className="font-semibold text-foreground text-xs flex items-center gap-1.5">
+                <span>Step 2: Supabase Project Dashboard</span>
+                <a
+                  href="https://supabase.com/dashboard/project/puqhgzyzvheicbwngjfx/auth/providers"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center text-indigo-500 hover:underline gap-0.5 ml-auto text-[11px]"
+                >
+                  Open Providers <ExternalLink className="h-3 w-3" />
+                </a>
+              </p>
+              <ol className="list-decimal list-inside space-y-1">
+                <li>Go to <strong>Authentication &rarr; Providers &rarr; Google</strong></li>
+                <li>Toggle on <strong>Enable Google provider</strong></li>
+                <li>Paste your <strong>Client ID</strong> and <strong>Client Secret</strong></li>
+                <li>Click <strong>Save</strong></li>
+              </ol>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

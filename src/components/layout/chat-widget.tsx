@@ -73,11 +73,17 @@ export function ChatWidget() {
     window.addEventListener("toggle-libris-ai-librarian", handleToggle);
     window.addEventListener("open-libris-ai-librarian", handleOpen);
     window.addEventListener("close-libris-ai-librarian", handleClose);
+    window.addEventListener("toggle-libracore-ai-librarian", handleToggle);
+    window.addEventListener("open-libracore-ai-librarian", handleOpen);
+    window.addEventListener("close-libracore-ai-librarian", handleClose);
 
     return () => {
       window.removeEventListener("toggle-libris-ai-librarian", handleToggle);
       window.removeEventListener("open-libris-ai-librarian", handleOpen);
       window.removeEventListener("close-libris-ai-librarian", handleClose);
+      window.removeEventListener("toggle-libracore-ai-librarian", handleToggle);
+      window.removeEventListener("open-libracore-ai-librarian", handleOpen);
+      window.removeEventListener("close-libracore-ai-librarian", handleClose);
     };
   }, []);
 
@@ -256,7 +262,7 @@ export function ChatWidget() {
 
   return (
     <aside
-      aria-label="LibrisAI Assistant"
+      aria-label="LibraCore AI Assistant"
       className="fixed bottom-3 right-3 z-50 sm:bottom-6 sm:right-6 max-w-[calc(100vw-1.5rem)]"
     >
       {/* Floating Trigger Button */}
@@ -265,16 +271,13 @@ export function ChatWidget() {
           type="button"
           onClick={() => setIsOpen(true)}
           className="group flex items-center gap-2.5 rounded-full bg-card/95 dark:bg-card/90 backdrop-blur-md border border-border/80 px-4 py-2.5 text-foreground shadow-lg hover:shadow-xl hover:border-primary/50 transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary/20"
-          aria-label="Open LibrisAI Librarian"
+          aria-label="Open LibraCore AI Librarian"
           data-testid="ai-librarian-trigger"
         >
           <div className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-primary">
             <Sparkles className="h-3.5 w-3.5" />
           </div>
           <span className="text-xs font-medium tracking-tight">Ask AI Librarian</span>
-          <kbd className="hidden sm:inline-block rounded border border-border/70 bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
-            ⌘L
-          </kbd>
         </button>
       )}
 
@@ -298,7 +301,7 @@ export function ChatWidget() {
               </div>
               <div>
                 <h3 className="text-xs font-semibold leading-tight text-foreground">
-                  Libris AI Librarian
+                  LibraCore AI Librarian
                 </h3>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   {loading ? "Synthesizing literature..." : "Repository catalog indexed"}

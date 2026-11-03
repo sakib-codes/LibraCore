@@ -130,7 +130,7 @@ const SAVED_BOOKS_SEED: (Book & { categories?: Category | null })[] = [
     page_count: 420,
     duration_seconds: null,
     language: "English",
-    publisher: "LibrisAI Press",
+    publisher: "LibraCore Press",
     published_year: 2024,
     is_featured: true,
     is_archived: false,
@@ -382,7 +382,7 @@ function StudentDashboardContent() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `librisai_downloads_${Date.now()}.csv`);
+    link.setAttribute("download", `libracore_downloads_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -467,12 +467,12 @@ function StudentDashboardContent() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="space-y-6"
+            className="space-y-4"
           >
             {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Link href="/" className="hover:text-foreground transition-colors">
-                LibrisAI Repository
+                LibraCore Repository
               </Link>
               <span>/</span>
               <span className="text-muted-foreground">Research Workspace</span>
@@ -481,21 +481,21 @@ function StudentDashboardContent() {
             </div>
 
             {/* Screen Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
               <div>
-                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground/95">
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95">
                   Research Workspace Overview
                 </h1>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Executive scholarly metrics, recent monograph queue additions, and digital asset bandwidth.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="gap-2 text-xs font-medium rounded-full border-border/80 bg-secondary/60 hover:bg-secondary text-foreground/90 shadow-2xs"
+                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full border-border/80 bg-secondary/60 hover:bg-secondary text-foreground/90 shadow-2xs"
                   asChild
                 >
                   <Link href="/">
@@ -504,95 +504,95 @@ function StudentDashboardContent() {
                 </Button>
                 <Button
                   size="sm"
-                  className="gap-2 text-xs font-medium rounded-full bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
                   onClick={() => setCollectionModalOpen(true)}
                 >
-                  <Plus className="h-4 w-4" /> New Collection
+                  <Plus className="h-3.5 w-3.5" /> New Collection
                 </Button>
               </div>
             </div>
 
-            {/* KPI Executive Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-5">
+            {/* KPI Executive Summary Cards - Compact High-Density Polish */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-3.5">
               {/* Card 1: Saved Books */}
-              <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-2xs transition-colors hover:border-border">
+              <div className="rounded-xl border border-border/70 bg-card/90 hover:bg-card p-3 sm:p-3.5 shadow-2xs transition-all hover:border-border/90 hover:shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     Saved Books
                   </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-primary">
-                    <Bookmark className="h-4 w-4" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Bookmark className="h-3.5 w-3.5" />
                   </div>
                 </div>
-                <div className="mt-3 flex items-baseline gap-2.5">
-                  <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground/95">
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground/95">
                     {savedBooks.length}
                   </h3>
-                  <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground border border-border/60">
+                  <span className="inline-flex items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 py-0.2 text-[10px] font-semibold">
                     +3 this week
                   </span>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="mt-1 text-[11px] text-muted-foreground truncate">
                   Across active research subjects
                 </p>
               </div>
 
               {/* Card 2: Total Downloads */}
-              <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-2xs transition-colors hover:border-border">
+              <div className="rounded-xl border border-border/70 bg-card/90 hover:bg-card p-3 sm:p-3.5 shadow-2xs transition-all hover:border-border/90 hover:shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     Total Downloads
                   </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-muted-foreground">
-                    <Download className="h-4 w-4" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                    <Download className="h-3.5 w-3.5" />
                   </div>
                 </div>
-                <div className="mt-3 flex items-baseline gap-2.5">
-                  <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground/95">
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground/95">
                     {downloads.length + 138}
                   </h3>
-                  <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground border border-border/60">
+                  <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.2 text-[10px] font-medium text-muted-foreground border border-border/60 font-mono">
                     PDF & EPUB
                   </span>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="mt-1 text-[11px] text-muted-foreground truncate">
                   Zero rate limit warnings recorded
                 </p>
               </div>
 
               {/* Card 3: Categories Explored */}
-              <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-2xs transition-colors hover:border-border">
+              <div className="rounded-xl border border-border/70 bg-card/90 hover:bg-card p-3 sm:p-3.5 shadow-2xs transition-all hover:border-border/90 hover:shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     Categories Explored
                   </span>
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary text-muted-foreground">
-                    <Layers className="h-4 w-4" />
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                    <Layers className="h-3.5 w-3.5" />
                   </div>
                 </div>
-                <div className="mt-3 flex items-baseline gap-2.5">
-                  <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground/95">
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground/95">
                     8
                   </h3>
-                  <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground border border-border/60">
+                  <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.2 text-[10px] font-medium text-muted-foreground border border-border/60">
                     Domains
                   </span>
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="mt-1 text-[11px] text-muted-foreground truncate">
                   Primary focus: Cryptography & AI
                 </p>
               </div>
             </div>
 
             {/* Recent Saved Monographs Preview */}
-            <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-2xs space-y-4">
+            <div className="rounded-xl border border-border/70 bg-card p-3.5 sm:p-4 shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Bookmark className="h-4 w-4 text-primary" />
-                  <h2 className="text-sm font-bold tracking-tight text-foreground">
+                  <h2 className="text-xs sm:text-sm font-bold tracking-tight text-foreground">
                     Recent Saved Monographs
                   </h2>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
+                  <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-muted/70 text-muted-foreground">
                     {savedBooks.length} queued
                   </span>
                 </div>
@@ -610,13 +610,13 @@ function StudentDashboardContent() {
               </div>
 
               {savedBooks.length > 0 ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {savedBooks.slice(0, 3).map((book) => {
                     const bookCollections = collections.filter((c) => c.book_ids.includes(book.id));
                     return (
                       <div
                         key={book.id}
-                        className="group relative flex flex-col justify-between rounded-xl border border-border/80 bg-card p-3.5 transition-all duration-200 hover:border-primary/40 hover:shadow-xs"
+                        className="group relative flex flex-col justify-between rounded-xl border border-border/75 bg-card p-3 transition-all duration-200 hover:border-primary/40 hover:shadow-xs"
                       >
                         <div>
                           <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-muted border border-border/60">
@@ -682,14 +682,14 @@ function StudentDashboardContent() {
             </div>
 
             {/* Recent Download Activity Preview */}
-            <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-2xs space-y-4">
+            <div className="rounded-xl border border-border/70 bg-card p-3.5 sm:p-4 shadow-2xs space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <History className="h-4 w-4 text-primary" />
-                  <h2 className="text-sm font-bold tracking-tight text-foreground">
+                  <h2 className="text-xs sm:text-sm font-bold tracking-tight text-foreground">
                     Recent Download Activity
                   </h2>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
+                  <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-muted/70 text-muted-foreground">
                     {downloads.length} items logged
                   </span>
                 </div>
@@ -783,12 +783,12 @@ function StudentDashboardContent() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="space-y-6"
+            className="space-y-4"
           >
             {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Link href="/" className="hover:text-foreground transition-colors">
-                LibrisAI Repository
+                LibraCore Repository
               </Link>
               <span>/</span>
               <span className="text-muted-foreground">Research Workspace</span>
@@ -805,37 +805,37 @@ function StudentDashboardContent() {
             </div>
 
             {/* Screen Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
               <div>
-                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground/95">
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95">
                   Saved Resources & Reading Queue
                 </h1>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Pinned monographs, peer-reviewed articles, and personal literature queue ready for offline reference.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="gap-2 text-xs font-medium rounded-full border-border/80 bg-secondary/60 hover:bg-secondary text-foreground/90 shadow-2xs"
+                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full border-border/80 bg-secondary/60 hover:bg-secondary text-foreground/90 shadow-2xs"
                   onClick={() => setManageCollectionsOpen(true)}
                 >
                   <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> Manage Collections
                 </Button>
                 <Button
                   size="sm"
-                  className="gap-2 text-xs font-medium rounded-full bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
                   onClick={() => setCollectionModalOpen(true)}
                 >
-                  <Plus className="h-4 w-4" /> New Collection
+                  <Plus className="h-3.5 w-3.5" /> New Collection
                 </Button>
               </div>
             </div>
 
             {/* Thematic Collections Filter Rail */}
-            <div className="rounded-2xl border border-border/80 bg-card p-3 sm:p-4 shadow-2xs space-y-3">
+            <div className="rounded-xl border border-border/70 bg-card p-3 sm:p-3.5 shadow-2xs space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <FolderKanban className="h-4 w-4 text-primary" />
@@ -1044,12 +1044,12 @@ function StudentDashboardContent() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="space-y-6"
+            className="space-y-4"
           >
             {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Link href="/" className="hover:text-foreground transition-colors">
-                LibrisAI Repository
+                LibraCore Repository
               </Link>
               <span>/</span>
               <span className="text-muted-foreground">Research Workspace</span>
@@ -1058,12 +1058,12 @@ function StudentDashboardContent() {
             </div>
 
             {/* Screen Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
               <div>
-                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground/95">
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95">
                   Offline Downloads & Asset Audit
                 </h1>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Complete audit trail of all monograph exports and digital assets fetched to local storage.
                 </p>
               </div>
@@ -1071,14 +1071,14 @@ function StudentDashboardContent() {
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-2 text-xs font-semibold shadow-2xs self-start sm:self-auto"
+                className="h-7.5 px-3 text-xs gap-1.5 font-semibold shadow-2xs self-start sm:self-auto rounded-full"
                 onClick={handleExportCSV}
               >
                 <Download className="h-3.5 w-3.5 text-muted-foreground" /> Export CSV Log
               </Button>
             </div>
 
-            <div className="rounded-2xl border border-border/80 bg-card p-5 sm:p-6 shadow-2xs space-y-4">
+            <div className="rounded-xl border border-border/70 bg-card p-3.5 sm:p-4 shadow-2xs space-y-3">
               <div className="overflow-x-auto rounded-xl border border-border/70">
                 <Table className="min-w-[700px]">
                   <TableHeader>
@@ -1176,12 +1176,12 @@ function StudentDashboardContent() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.12, ease: "easeOut" }}
-            className="space-y-6"
+            className="space-y-4"
           >
             {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <Link href="/" className="hover:text-foreground transition-colors">
-                LibrisAI Repository
+                LibraCore Repository
               </Link>
               <span>/</span>
               <span className="text-muted-foreground">Research Workspace</span>
@@ -1190,43 +1190,43 @@ function StudentDashboardContent() {
             </div>
 
             {/* Screen Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
               <div>
-                <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground/95">
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95">
                   Thematic Research Collections
                 </h1>
-                <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   Organize literature into domain-specific research clusters, subject bibliographies, and collaborative reading lists.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  className="gap-2 text-xs font-medium rounded-full border-border/80 bg-secondary/60 hover:bg-secondary text-foreground/90 shadow-2xs"
+                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full border-border/80 bg-secondary/60 hover:bg-secondary text-foreground/90 shadow-2xs"
                   onClick={() => setManageCollectionsOpen(true)}
                 >
                   <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> Manage Folders
                 </Button>
                 <Button
                   size="sm"
-                  className="gap-2 text-xs font-medium rounded-full bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
                   onClick={() => setCollectionModalOpen(true)}
                 >
-                  <Plus className="h-4 w-4" /> New Collection
+                  <Plus className="h-3.5 w-3.5" /> New Collection
                 </Button>
               </div>
             </div>
 
             {/* Collections Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
               {collections.map((col) => {
                 const colorMeta = COLLECTION_COLORS[col.color as CollectionColor] || COLLECTION_COLORS.indigo;
                 return (
                   <div
                     key={col.id}
-                    className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs hover:border-primary/40 hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                    className="rounded-xl border border-border/70 bg-card p-4 shadow-2xs hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between space-y-3"
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
@@ -1293,7 +1293,7 @@ function StudentDashboardContent() {
             {/* Breadcrumb */}
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Link href="/" className="hover:text-foreground transition-colors">
-                LibrisAI Repository
+                LibraCore Repository
               </Link>
               <span>/</span>
               <span className="text-muted-foreground">Research Workspace</span>

@@ -62,8 +62,8 @@ export function BookCard({
                 </span>
               )}
               {book.is_featured && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.2 text-[10px] font-medium text-amber-400 border border-border/60">
-                  <Sparkles className="h-2.5 w-2.5" /> Featured
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 dark:bg-amber-500/25 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:text-amber-200">
+                  <Sparkles className="h-2.5 w-2.5 text-amber-700 dark:text-amber-300 fill-amber-700 dark:fill-amber-300" /> Featured
                 </span>
               )}
             </div>
@@ -132,10 +132,10 @@ export function BookCard({
 
   // Compact Grid View (Capped Cover Height to eliminate giant scrolling)
   return (
-    <article className="group flex flex-col justify-between rounded-2xl border border-border/70 bg-card p-3.5 card-hover-effect shadow-2xs">
+    <article className="group flex flex-col justify-between rounded-2xl border border-border/70 bg-card p-3 card-hover-effect shadow-2xs">
       <div>
-        {/* Compact Cover Image (Capped Height: 176px max, never stretching to 500px+) */}
-        <div className="relative h-40 sm:h-44 w-full overflow-hidden rounded-xl bg-muted/60 border border-border/60">
+        {/* Compact Cover Image (Capped Height: 136px-144px max for sleek presentation) */}
+        <div className="relative h-32 sm:h-36 w-full overflow-hidden rounded-xl bg-muted/60 border border-border/60">
           {displayCover ? (
             <Image
               src={displayCover}
@@ -146,25 +146,25 @@ export function BookCard({
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-indigo-500/10 via-background to-secondary">
-              <BookOpen className="h-8 w-8 text-primary/60 mb-1.5" />
+              <BookOpen className="h-7 w-7 text-primary/60 mb-1" />
               <p className="text-xs font-semibold text-foreground/90 line-clamp-1">{book.title}</p>
               <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-1">{book.author}</p>
             </div>
           )}
 
           {/* Top badges overlay */}
-          <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none">
-            <FileTypeBadge type={book.file_type} className="shadow-xs backdrop-blur-md bg-background/90 text-[10px] py-0 px-2" />
+          <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none">
+            <FileTypeBadge type={book.file_type} className="shadow-xs backdrop-blur-md bg-background/90 text-[10px] py-0 px-1.5" />
             {book.is_featured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-secondary/90 backdrop-blur-md border border-border/80 px-2 py-0.5 text-[10px] font-medium text-amber-400 shadow-xs">
-                <Sparkles className="h-2.5 w-2.5" /> Featured
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 dark:bg-amber-400 text-amber-950 dark:text-amber-950 font-bold border border-amber-400 dark:border-amber-300 px-2 py-0.5 text-[10px] shadow-sm tracking-tight">
+                <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
               </span>
             )}
           </div>
         </div>
 
         {/* Content details */}
-        <div className="mt-3 space-y-1">
+        <div className="mt-2.5 space-y-0.5">
           <div className="flex items-center gap-1.5">
             <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.2 text-[10px] font-medium text-muted-foreground border border-border/60">
               {categoryName}
@@ -176,7 +176,7 @@ export function BookCard({
             )}
           </div>
 
-          <h3 className="text-xs sm:text-sm font-semibold text-foreground/95 tracking-tight line-clamp-1 group-hover:text-primary transition-colors">
+          <h3 className="text-xs sm:text-[13px] font-semibold text-foreground/95 tracking-tight line-clamp-1 group-hover:text-primary transition-colors">
             <Link href={`/books/${book.id}`}>{book.title}</Link>
           </h3>
 
@@ -191,7 +191,7 @@ export function BookCard({
       </div>
 
       {/* Footer Stats & Actions */}
-      <div className="mt-3 pt-2.5 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
+      <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
         <div className="flex items-center gap-2 font-mono text-[10px]">
           {book.page_count ? (
             <span className="flex items-center gap-1">

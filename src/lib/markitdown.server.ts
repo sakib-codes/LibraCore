@@ -199,7 +199,7 @@ The experimental findings confirm that migrating classical cryptographic primiti
 ## References & Citations
 1. Regev, O. (2009). *On lattices, learning with errors, random linear codes, and cryptography.* J. ACM 56(6).
 2. Peikert, C. (2016). *A decade of lattice cryptography.* Foundations and Trends in Theoretical Computer Science.
-3. LibrisAI Protocol Consortium (2025). *Standardized Metadata Architectures for Digital Monograph Repositories.*
+3. LibraCore Protocol Consortium (2025). *Standardized Metadata Architectures for Digital Monograph Repositories.*
 `;
 
   const sections: MarkItDownSection[] = [

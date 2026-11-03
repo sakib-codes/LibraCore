@@ -1,4 +1,3 @@
-"use client";
 
 import Link from "next/link";
 import { BookOpen, Compass, Home } from "lucide-react";

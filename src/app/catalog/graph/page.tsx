@@ -81,7 +81,7 @@ function GraphContent() {
             </div>
           </div>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Nodes encircled with dual halo rings represent full monographs cataloged in LibrisAI. Click any node to open its research synopsis or immediately launch the full typeset text in our high-DPI reader.
+            Nodes encircled with dual halo rings represent full monographs cataloged in LibraCore. Click any node to open its research synopsis or immediately launch the full typeset text in our high-DPI reader.
           </p>
         </div>
       </div>

@@ -505,7 +505,7 @@ export async function fetchCitationGraphData(focusBookId?: string): Promise<Cita
             outCitations: Math.floor(Math.random() * 6) + 2,
             isLibraryBook: true,
             doi: `10.1000/${b.id}`,
-            summary: b.ai_summary || "Academic resource registered in LibrisAI repository.",
+            summary: b.ai_summary || "Academic resource registered in LibraCore repository.",
             hIndexImpact: 20,
             coAuthors: [],
             topConcepts: ["Academic Research", "Peer Reviewed"],

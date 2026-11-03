@@ -63,8 +63,12 @@ export function CatalogIntelligenceModal({
     const handleGlobalOpen = () => {
       handleOpenChange(true);
     };
+    window.addEventListener("open-libracore-ai-report", handleGlobalOpen);
     window.addEventListener("open-libris-ai-report", handleGlobalOpen);
-    return () => window.removeEventListener("open-libris-ai-report", handleGlobalOpen);
+    return () => {
+      window.removeEventListener("open-libracore-ai-report", handleGlobalOpen);
+      window.removeEventListener("open-libris-ai-report", handleGlobalOpen);
+    };
   }, [handleOpenChange]);
 
   // Fetch report from /api/ai
@@ -150,7 +154,7 @@ export function CatalogIntelligenceModal({
           },
         ],
         aiExecutiveSummary:
-          "The LibrisAI repository catalog demonstrates strong foundational health with an overall index completeness score of 88%. Core computer science and cryptography holdings show exemplary metadata completeness, while expanding audio monographs and DOI cross-linking will achieve institutional gold standard tier.",
+          "The LibraCore repository catalog demonstrates strong foundational health with an overall index completeness score of 88%. Core computer science and cryptography holdings show exemplary metadata completeness, while expanding audio monographs and DOI cross-linking will achieve institutional gold standard tier.",
         generatedAt: new Date().toISOString(),
       });
     } finally {
@@ -168,9 +172,9 @@ export function CatalogIntelligenceModal({
   // Export report as Markdown
   const handleExportMarkdown = () => {
     if (!report) return;
-    const md = `# LibrisAI Catalog Intelligence & Health Audit
+    const md = `# LibraCore Catalog Intelligence & Health Audit
 Generated: ${new Date(report.generatedAt).toLocaleString()}
-Model Engine: Libris AI Engine (Institutional Tier)
+Model Engine: LibraCore AI Engine (Institutional Tier)
 
 ## Executive Scorecard
 - **Overall Health Score:** ${report.overallScore}/100 (${report.statusTier})
@@ -200,7 +204,7 @@ ${report.expansionRecommendations.map((r) => `### ${r.topic} (${r.priority} Prio
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `librisai_catalog_health_audit_${new Date().toISOString().slice(0, 10)}.md`;
+    a.download = `libracore_catalog_health_audit_${new Date().toISOString().slice(0, 10)}.md`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success("Health audit exported as Markdown!");
@@ -215,7 +219,7 @@ ${report.expansionRecommendations.map((r) => `### ${r.topic} (${r.priority} Prio
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `librisai_catalog_health_audit_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `libracore_catalog_health_audit_${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success("Health audit exported as JSON!");
@@ -244,7 +248,7 @@ ${report.expansionRecommendations.map((r) => `### ${r.topic} (${r.priority} Prio
                     Catalog Intelligence & Health Audit
                   </DialogTitle>
                   <Badge variant="outline" className="text-[10px] font-mono border-primary/30 text-primary bg-primary/5">
-                    Libris AI Flash
+                    LibraCore AI Flash
                   </Badge>
                 </div>
                 <DialogDescription className="text-xs text-muted-foreground">
@@ -297,7 +301,7 @@ ${report.expansionRecommendations.map((r) => `### ${r.topic} (${r.priority} Prio
                 <Sparkles className="h-5 w-5 text-primary absolute inset-0 m-auto" />
               </div>
               <p className="text-sm font-semibold text-foreground">
-                Analyzing catalog inventory via Libris AI...
+                Analyzing catalog inventory via LibraCore AI...
               </p>
               <p className="text-xs text-muted-foreground max-w-sm text-center">
                 Computing metadata completeness, cross-referencing domain distribution, and synthesizing research gaps.
@@ -375,7 +379,7 @@ ${report.expansionRecommendations.map((r) => `### ${r.topic} (${r.priority} Prio
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-4.5 space-y-2 relative overflow-hidden">
                 <div className="flex items-center gap-2 text-xs font-bold text-primary">
                   <Sparkles className="h-4 w-4" />
-                  <span>Libris AI Archival Assessment</span>
+                  <span>LibraCore AI Archival Assessment</span>
                 </div>
                 <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed font-serif italic">
                   &ldquo;{report.aiExecutiveSummary}&rdquo;

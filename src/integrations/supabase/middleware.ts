@@ -67,6 +67,11 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  // Allow auth callbacks and API routes to pass through untouched
+  if (pathname.startsWith("/auth/") || pathname.startsWith("/api/")) {
+    return supabaseResponse;
+  }
+
   // Redirect authenticated users away from /login and /register
   if (pathname === "/login" || pathname === "/register") {
     if (activeUser) {

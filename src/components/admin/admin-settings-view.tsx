@@ -47,7 +47,7 @@ interface RepositoryConfig {
 }
 
 const DEFAULT_CONFIG: RepositoryConfig = {
-  repoName: "LibrisAI Digital Library & Repository",
+  repoName: "LibraCore Digital Library & Repository",
   institution: "MIT Academic Consortium & Central Archives",
   archivistEmail: "admin@libris.ai",
   classificationStandard: "Dewey Decimal & Library of Congress",
@@ -111,7 +111,7 @@ export function AdminSettingsView() {
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(config, null, 2));
     const dl = document.createElement("a");
     dl.setAttribute("href", dataStr);
-    dl.setAttribute("download", `librisai_repository_config_${Date.now()}.json`);
+    dl.setAttribute("download", `libracore_repository_config_${Date.now()}.json`);
     dl.click();
     toast.success("Repository configuration exported as JSON!");
   };
@@ -174,7 +174,7 @@ export function AdminSettingsView() {
                 value={config.repoName}
                 onChange={(e) => setConfig({ ...config, repoName: e.target.value })}
                 className="h-9 text-xs"
-                placeholder="LibrisAI Digital Library"
+                placeholder="LibraCore Digital Library"
               />
             </div>
 

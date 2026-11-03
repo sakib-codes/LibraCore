@@ -48,7 +48,7 @@ export function HelpDialog() {
             </div>
             <div>
               <DialogTitle className="text-base font-semibold tracking-tight text-foreground">
-                LibrisAI Repository Protocol & Guide
+                LibraCore Repository Protocol & Guide
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
                 Institutional documentation for archival navigation, AI research, and keyboard shortcuts.
@@ -73,7 +73,7 @@ export function HelpDialog() {
             <div className="rounded-xl border border-border/70 bg-secondary/30 p-3 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-foreground">
                 <Sparkles className="h-3.5 w-3.5 text-primary" />
-                <span>Libris AI Intelligence</span>
+                <span>LibraCore AI Intelligence</span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
                 Powered by Gemini with MarkItDown section grounding, reducing prompt tokens by 70–96% for sub-3s scholarly Q&A.
@@ -138,7 +138,7 @@ export function HelpDialog() {
           <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px] text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-              <span>LibrisAI Academic Architecture v3.5</span>
+              <span>LibraCore Academic Architecture v3.5</span>
             </div>
             <a
               href="mailto:admin@libris.ai"

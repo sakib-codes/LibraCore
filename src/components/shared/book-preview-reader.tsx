@@ -315,7 +315,7 @@ export function BookPreviewReader({
       subtitle: "Executive overview & core research methodology",
       text: cleanTextForSpeech(
         description ||
-          `Welcome to the LibrisAI scholarly audio briefing for ${title}, authored by ${author}. This monograph provides an in-depth examination of foundational principles, empirical analysis, and theoretical frameworks. The work addresses critical paradigms, evaluating state-of-the-art methodologies and presenting structured research findings for academic advancement.`
+          `Welcome to the LibraCore scholarly audio briefing for ${title}, authored by ${author}. This monograph provides an in-depth examination of foundational principles, empirical analysis, and theoretical frameworks. The work addresses critical paradigms, evaluating state-of-the-art methodologies and presenting structured research findings for academic advancement.`
       ),
     },
     {
@@ -933,7 +933,7 @@ export function BookPreviewReader({
 
               {/* Manuscript Page Footer */}
               <div className="flex items-center justify-between border-t border-border/60 pt-4 text-[10px] font-sans text-muted-foreground font-mono">
-                <span>LibrisAI Repository Protocol</span>
+                <span>LibraCore Repository Protocol</span>
                 <span>Page {currentPage} of {totalPages}</span>
               </div>
             </div>

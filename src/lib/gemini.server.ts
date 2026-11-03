@@ -27,7 +27,7 @@ export async function askLibrarianChat(
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return (
-      "I'm your **LibrisAI Librarian**. (Note: `GEMINI_API_KEY` is not set in environment variables. " +
+      "I'm your **LibraCore AI Librarian**. (Note: `GEMINI_API_KEY` is not set in environment variables. " +
       "Once configured, I will provide live AI-powered catalog searches, reading guidance, and document analysis.)"
     );
   }
@@ -35,7 +35,7 @@ export async function askLibrarianChat(
   try {
     const ai = getGeminiClient();
 
-    const systemPrompt = `You are LibrisAI, an erudite, engaging, and highly knowledgeable digital librarian and research assistant.
+    const systemPrompt = `You are LibraCore AI, an erudite, engaging, and highly knowledgeable digital librarian and research assistant.
 You assist users with catalog discovery, literature analysis, study recommendations, and understanding documents (PDF, EPUB, Audiobooks, Research notes).
 Maintain a helpful, intellectual, and encouraging tone.
 When suggesting materials, recommend genres, notable authors, or reading paths.

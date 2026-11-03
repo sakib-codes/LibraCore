@@ -54,7 +54,7 @@ export function AdminOverviewView({
     {
       id: "act-1",
       action: "AI Document Indexing",
-      detail: "Libris AI processed token reduction on Designing Data-Intensive Applications (94.2% saved)",
+      detail: "LibraCore AI processed token reduction on Designing Data-Intensive Applications (94.2% saved)",
       user: "Chief Archivist",
       time: "14 mins ago",
       type: "ai",
@@ -91,7 +91,7 @@ export function AdminOverviewView({
       id: "act-5",
       action: "Catalog Health Audit",
       detail: "Generated 2026 Academic Expansion Report via Gemini AI (Score: 95/100)",
-      user: "Libris AI Agent",
+      user: "LibraCore AI Agent",
       time: "2 days ago",
       type: "ai",
       status: "success",

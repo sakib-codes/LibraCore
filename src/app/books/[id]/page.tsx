@@ -138,7 +138,7 @@ const SEED_CATALOG: Record<string, BookWithCategory> = {
     page_count: null,
     duration_seconds: 18450,
     language: "English",
-    publisher: "LibrisAI Classical Editions",
+    publisher: "LibraCore Classical Editions",
     published_year: 2024,
     is_featured: true,
     is_archived: false,
@@ -270,7 +270,7 @@ const SEED_CATALOG: Record<string, BookWithCategory> = {
     page_count: 420,
     duration_seconds: null,
     language: "English",
-    publisher: "LibrisAI Press",
+    publisher: "LibraCore Press",
     published_year: 2024,
     is_featured: true,
     is_archived: false,
@@ -336,7 +336,7 @@ const SEED_CATALOG: Record<string, BookWithCategory> = {
     page_count: null,
     duration_seconds: 18450,
     language: "English",
-    publisher: "LibrisAI Classical Editions",
+    publisher: "LibraCore Classical Editions",
     published_year: 2024,
     is_featured: true,
     is_archived: false,
@@ -717,7 +717,7 @@ export default function BookDetailPage() {
           </section>
         </div>
 
-        {/* Right Column: Dedicated Ask Libris AI Panel (approx 35% width matching Image 2) */}
+        {/* Right Column: Dedicated Ask LibraCore AI Panel (approx 35% width matching Image 2) */}
         <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 space-y-4">
           <BookAiPanel
             bookTitle={book.title}

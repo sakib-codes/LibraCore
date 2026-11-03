@@ -52,7 +52,7 @@ const PRESET_PROMPTS = [
 function getBookAnalysisStage(seconds: number): string {
   if (seconds < 2) return "Loading monograph sections & MarkItDown ast...";
   if (seconds < 5) return "Extracting relevant chapters & citations...";
-  if (seconds < 9) return "Synthesizing answer with Libris AI...";
+  if (seconds < 9) return "Synthesizing answer with LibraCore AI...";
   return "Formatting scholarly citations & response...";
 }
 
@@ -71,7 +71,7 @@ export function BookAiPanel({
     {
       id: "init-1",
       role: "assistant",
-      text: `Hello! I've indexed **${bookTitle}** by ${author} with Libris AI Document Intelligence. Ask me any question, and I'll cite exact passages without wasting tokens!`,
+      text: `Hello! I've indexed **${bookTitle}** by ${author} with LibraCore AI Document Intelligence. Ask me any question, and I'll cite exact passages without wasting tokens!`,
       markitdownMetrics: {
         sectionsUsed: ["Abstract", "Chapter 1 Overview"],
         tokensUsed: 620,
@@ -198,7 +198,7 @@ export function BookAiPanel({
       }, 20);
     } catch {
       setLoading(false);
-      const fallback = "I encountered a network issue reaching Libris AI, but the indexed abstract indicates verified hardness reductions for post-quantum lattice architectures.";
+      const fallback = "I encountered a network issue reaching LibraCore AI, but the indexed abstract indicates verified hardness reductions for post-quantum lattice architectures.";
       const assistantId = String(Date.now() + 1);
       setMessages((prev) => [
         ...prev,
@@ -257,9 +257,9 @@ export function BookAiPanel({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-bold text-sm text-foreground tracking-tight">Ask Libris AI</h3>
+              <h3 className="font-bold text-sm text-foreground tracking-tight">Ask LibraCore AI</h3>
               <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold py-0 px-1.5">
-                Libris AI Flash
+                LibraCore AI Flash
               </Badge>
               <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[9px] font-mono py-0 px-1.5 hidden sm:inline-flex">
                 ⚡ Token Optimized
@@ -330,10 +330,10 @@ export function BookAiPanel({
                 </div>
               )}
 
-              {/* Libris AI Token Savings Badge - revealed when typing finishes */}
+              {/* LibraCore AI Token Savings Badge - revealed when typing finishes */}
               {m.markitdownMetrics && !m.isTyping && (
                 <div className="flex items-center flex-wrap gap-1.5 text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-md px-2 py-0.5 mt-0.5 animate-in fade-in duration-300">
-                  <span className="font-semibold">⚡ Libris AI:</span>
+                  <span className="font-semibold">⚡ LibraCore AI:</span>
                   <span>
                     Saved {m.markitdownMetrics.percentSaved}% tokens ({m.markitdownMetrics.tokensUsed.toLocaleString()} used vs ~{m.markitdownMetrics.estimatedOriginalTokens.toLocaleString()})
                   </span>
@@ -355,7 +355,7 @@ export function BookAiPanel({
                     <div className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 border border-primary/20 text-primary">
                       <Sparkles className="h-3 w-3 animate-pulse text-primary" />
                     </div>
-                    <span className="text-[11px] font-bold text-foreground">Libris AI</span>
+                    <span className="text-[11px] font-bold text-foreground">LibraCore AI</span>
                     <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-primary/10 text-primary font-mono font-medium">
                       Analyzing
                     </span>
@@ -400,7 +400,7 @@ export function BookAiPanel({
           <Input
             placeholder={
               loading
-                ? "Libris AI is analyzing monograph sections..."
+                ? "LibraCore AI is analyzing monograph sections..."
                 : "Ask anything about this monograph..."
             }
             value={input}
@@ -425,7 +425,7 @@ export function BookAiPanel({
         <div className="flex items-center justify-between text-[10px] text-muted-foreground px-1 font-mono">
           <span className="flex items-center gap-1">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Libris AI Token Optimizer
+            LibraCore AI Token Optimizer
           </span>
           <span>Zero Token Waste Grounding</span>
         </div>
@@ -448,7 +448,7 @@ export function BookAiPanel({
       </SheetTrigger>
       <SheetContent side="right" className="w-full sm:max-w-md p-0 flex flex-col h-full bg-background">
         <SheetHeader className="sr-only">
-          <SheetTitle>Ask Libris AI</SheetTitle>
+          <SheetTitle>Ask LibraCore AI</SheetTitle>
           <SheetDescription>Context-aware academic assistant</SheetDescription>
         </SheetHeader>
         {chatUI}

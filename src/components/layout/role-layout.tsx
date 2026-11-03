@@ -94,7 +94,7 @@ export function RoleLayout({
           Reader Account Suspended
         </h2>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          Your LibrisAI reader access has been suspended by an administrator. Please reach out to library administration to review your status.
+          Your LibraCore reader access has been suspended by an administrator. Please reach out to library administration to review your status.
         </p>
       </div>
     );
@@ -112,11 +112,12 @@ export function RoleLayout({
 
   return (
     <div className="flex min-h-[calc(100vh-5rem)] w-full flex-col lg:flex-row items-start gap-6 xl:gap-8 pt-0 pb-8">
-      {/* Role Sidebar matching Google AI Studio */}
-      <aside className="w-full lg:w-64 xl:w-72 shrink-0 flex flex-col rounded-2xl border border-border/70 bg-card p-4 shadow-2xs h-fit lg:sticky lg:top-20 space-y-4 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-none">
-        <div className="space-y-4">
+      {/* Role Sidebar Column Placeholder (Preserves horizontal grid layout) */}
+      <div className="w-full lg:w-64 xl:w-72 shrink-0">
+        <aside className="w-full lg:w-64 xl:w-72 flex flex-col rounded-2xl border border-border/70 bg-card p-3.5 shadow-2xs space-y-3 lg:fixed lg:top-20 z-20 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-none">
+          <div className="space-y-3">
           {/* Header Title */}
-          <div className="border-b border-border/60 pb-3.5">
+          <div className="border-b border-border/60 pb-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
               {isUserDashboard ? "Navigation" : "Library Hub"}
             </p>
@@ -126,7 +127,7 @@ export function RoleLayout({
           </div>
 
           {/* Navigation Links */}
-          <nav className="flex flex-row lg:flex-col gap-1 text-xs sm:text-sm overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+          <nav className="flex flex-row lg:flex-col gap-0.5 text-xs sm:text-sm overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {isUserDashboard ? (
               userWorkspaceTabs.map((tab) => {
                 const Icon = tab.icon;
@@ -139,7 +140,7 @@ export function RoleLayout({
                       type="button"
                       onClick={() => onTabChange(tab.id)}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-xl px-3.5 h-10 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs text-left cursor-pointer w-full border",
+                        "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs text-left cursor-pointer w-full border",
                         isActive
                           ? "bg-secondary text-foreground border-border/80 shadow-2xs"
                           : "text-muted-foreground border-transparent hover:bg-secondary/60 hover:text-foreground"
@@ -156,7 +157,7 @@ export function RoleLayout({
                     key={tab.id}
                     href={tab.id === "overview" ? "/dashboard" : `/dashboard?tab=${tab.id}`}
                     className={cn(
-                      "flex items-center gap-2.5 rounded-xl px-3.5 h-10 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
+                      "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
                       isActive
                         ? "bg-secondary text-foreground border-border/80 shadow-2xs"
                         : "text-muted-foreground border-transparent hover:bg-secondary/60 hover:text-foreground"
@@ -172,7 +173,7 @@ export function RoleLayout({
                 <Link
                   href="/admin"
                   className={cn(
-                    "flex items-center gap-2.5 rounded-xl px-3.5 h-10 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
+                    "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
                     pathname === "/admin" && (!searchParams.get("tab") || currentTab === "overview")
                       ? "bg-secondary text-foreground border-border/70 shadow-2xs"
                       : "text-muted-foreground border-transparent hover:bg-secondary/60 hover:text-foreground"
@@ -185,7 +186,7 @@ export function RoleLayout({
                 <Link
                   href="/admin?tab=books"
                   className={cn(
-                    "flex items-center gap-2.5 rounded-xl px-3.5 h-10 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
+                    "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
                     currentTab === "books"
                       ? "bg-secondary text-foreground border-border/70 shadow-2xs"
                       : "text-muted-foreground border-transparent hover:bg-secondary/60 hover:text-foreground"
@@ -198,7 +199,7 @@ export function RoleLayout({
                 <Link
                   href="/admin?tab=categories"
                   className={cn(
-                    "flex items-center gap-2.5 rounded-xl px-3.5 h-10 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
+                    "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
                     currentTab === "categories"
                       ? "bg-secondary text-foreground border-border/70 shadow-2xs"
                       : "text-muted-foreground border-transparent hover:bg-secondary/60 hover:text-foreground"
@@ -211,7 +212,7 @@ export function RoleLayout({
                 <Link
                   href="/admin?tab=users"
                   className={cn(
-                    "flex items-center gap-2.5 rounded-xl px-3.5 h-10 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
+                    "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
                     currentTab === "users"
                       ? "bg-secondary text-foreground border-border/70 shadow-2xs"
                       : "text-muted-foreground border-transparent hover:bg-secondary/60 hover:text-foreground"
@@ -224,7 +225,7 @@ export function RoleLayout({
                 <Link
                   href="/admin?tab=settings"
                   className={cn(
-                    "flex items-center gap-2.5 rounded-xl px-3.5 h-10 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
+                    "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
                     currentTab === "settings"
                       ? "bg-secondary text-foreground border-border/70 shadow-2xs"
                       : "text-muted-foreground border-transparent hover:bg-secondary/60 hover:text-foreground"
@@ -239,7 +240,7 @@ export function RoleLayout({
 
           {/* User Dashboard Collections Rail */}
           {isUserDashboard && (
-            <div className="hidden lg:block space-y-2.5 pt-3 border-t border-border/70">
+            <div className="hidden lg:block space-y-2 pt-2.5 border-t border-border/70">
               <div className="flex items-center justify-between px-1">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                   Collections
@@ -279,7 +280,7 @@ export function RoleLayout({
                           onSelectCollection(col.id);
                         }}
                         className={cn(
-                          "w-full flex items-center justify-between px-2.5 h-8.5 rounded-lg transition-colors duration-150 text-left cursor-pointer border",
+                          "w-full flex items-center justify-between px-2.5 h-8 rounded-lg transition-colors duration-150 text-left cursor-pointer border",
                           isColActive
                             ? "bg-secondary text-foreground font-medium border-border/70 shadow-2xs"
                             : "text-muted-foreground border-transparent hover:text-foreground hover:bg-secondary/60"
@@ -303,7 +304,7 @@ export function RoleLayout({
                       key={col.id}
                       href={`/dashboard?tab=saved&collection=${col.id}`}
                       className={cn(
-                        "flex items-center justify-between px-2.5 h-8.5 rounded-lg transition-colors duration-150 border",
+                        "flex items-center justify-between px-2.5 h-8 rounded-lg transition-colors duration-150 border",
                         isColActive
                           ? "bg-secondary text-foreground font-medium border-border/70 shadow-2xs"
                           : "text-muted-foreground border-transparent hover:text-foreground hover:bg-secondary/60"
@@ -327,27 +328,27 @@ export function RoleLayout({
 
           {/* External Repository Discovery */}
           {isUserDashboard && (
-            <div className="hidden lg:block space-y-2 pt-3 border-t border-border/70">
+            <div className="hidden lg:block space-y-1.5 pt-2.5 border-t border-border/70">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1">
                 Repository Discovery
               </p>
-              <div className="space-y-1 text-xs">
+              <div className="space-y-0.5 text-xs">
                 <Link
                   href="/"
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors group"
+                  className="flex items-center justify-between px-2.5 py-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors group"
                 >
                   <span className="flex items-center gap-2">
-                    <Compass className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                    <Compass className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
                     <span>Browse Catalog</span>
                   </span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
                 <Link
                   href="/catalog/graph"
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors group"
+                  className="flex items-center justify-between px-2.5 py-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors group"
                 >
                   <span className="flex items-center gap-2">
-                    <Network className="h-4 w-4 text-indigo-400 group-hover:text-indigo-500 transition-colors" />
+                    <Network className="h-3.5 w-3.5 text-indigo-400 group-hover:text-indigo-500 transition-colors" />
                     <span>Citation Graph</span>
                   </span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-indigo-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -358,16 +359,16 @@ export function RoleLayout({
         </div>
 
         {/* Bottom Feature Widget (Mockup Image 3 & Image 4) */}
-        <div className="hidden lg:block pt-3 border-t border-border/70">
+        <div className="hidden lg:block pt-2.5 border-t border-border/70">
           {isUserDashboard ? (
-            <div className="rounded-xl border border-border/70 bg-secondary/40 p-3 space-y-2">
+            <div className="rounded-xl border border-border/70 bg-secondary/40 p-2.5 space-y-1.5">
               <div className="flex items-center gap-2 text-primary font-medium text-xs">
-                <Shield className="h-4 w-4" /> Institutional Tier
+                <Shield className="h-3.5 w-3.5" /> Institutional Tier
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-[10.5px] text-muted-foreground leading-normal">
                 Unlimited full-text index access via MIT Scholarly Network.
               </p>
-              <div className="space-y-1">
+              <div className="space-y-1 pt-0.5">
                 <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono">
                   <span>Storage quota</span>
                   <span className="font-medium text-foreground/90">7.8 GB / 10 GB</span>
@@ -378,17 +379,20 @@ export function RoleLayout({
               </div>
             </div>
           ) : (
-            <div className="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-secondary p-3 space-y-2">
+            <div className="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-secondary p-2.5 space-y-1.5">
               <div className="flex items-center gap-2 text-primary font-semibold text-xs">
-                <Sparkles className="h-4 w-4" /> Libris AI Engine
+                <Sparkles className="h-3.5 w-3.5" /> LibraCore AI Engine
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-[10.5px] text-muted-foreground leading-normal">
                 Automate metadata indexing and generate scholarly reports instantly.
               </p>
               <Button
                 size="sm"
-                className="w-full text-xs font-semibold bg-primary text-primary-foreground gap-1.5 shadow-xs"
-                onClick={() => window.dispatchEvent(new CustomEvent("open-libris-ai-report"))}
+                className="w-full text-xs font-semibold bg-primary text-primary-foreground gap-1.5 shadow-xs h-8"
+                onClick={() => {
+                  window.dispatchEvent(new CustomEvent("open-libracore-ai-report"));
+                  window.dispatchEvent(new CustomEvent("open-libris-ai-report"));
+                }}
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Generate AI Report
@@ -397,6 +401,7 @@ export function RoleLayout({
           )}
         </div>
       </aside>
+      </div>
 
       {/* Main Workspace Area (Expands fluidly across desktop) */}
       <section className="flex-1 min-w-0">

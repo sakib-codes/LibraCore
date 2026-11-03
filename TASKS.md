@@ -514,3 +514,51 @@
   - `npm run lint` passed with 0 warnings.
   - `npm run build` cleanly compiled all 19 routes with exit code 0.
   - Visual proof captured via browser subagent: `dashboard_overview_1792917512285.png` and `saved_resources_tab_1792917524901.png`.
+
+### Milestone 45: Reposition Featured Monograph Cards to Left Rail & Universal LibraCore / LibraCore AI Brand Alignment (`page.tsx`, `navbar.tsx`, `chat-widget.tsx`, `app-shell.tsx`, `constants.ts`, `help-dialog.tsx`, `book-ai-panel.tsx`, `command-menu.tsx`) — [✅ 100% Complete & Verified]
+- [x] Move Featured Monograph Cards (`Foundations of Deep Generative Networks` and `Large Language Models in Scholarly Retrieval`) from the top of the main catalog to the left sidebar (`<aside>`) under `Active Collections` in `src/app/page.tsx`.
+- [x] Ensure the cards are beautifully styled for the left rail layout, responsive, and provide clean access buttons to their respective monographs.
+- [x] Reclaim vertical space at the top of the main catalog so `Scholarly Monograph Index` and monographs sit immediately at the top.
+- [x] Universally update user-facing branding from `Libris AI` / `LibrisAI` to `LibraCore` / `LibraCore AI` across `navbar.tsx`, `chat-widget.tsx`, `app-shell.tsx`, `help-dialog.tsx`, `command-menu.tsx`, `book-ai-panel.tsx`, `constants.ts`, `dashboard/page.tsx`, and associated components.
+- [x] Execute 3-step verification loop (`tsc --noEmit`, `npm run lint`, `npm run build`) and visual validation in browser.
+
+### Milestone 46: Remove Top Institutional Repository Protocol Banner & Re-architect to Universal Academic Footer Telemetry Tier (`page.tsx`, `app-shell.tsx`) — [✅ 100% Complete & Verified]
+- [x] Remove the intrusive, full-width `Institutional Repository Protocol` banner from the top of the catalog page in `src/app/page.tsx`, clearing above-the-fold clutter and letting the catalog immediately meet the navigation bar.
+- [x] Integrate the Institutional Repository Protocol, indexed node health (`MIT • Oxford • Cambridge • Stanford Indexed Nodes`), `Platform Overview` link, object counts (`4,280,150 Digital Objects`), and uptime (`99.98% Protocol Uptime`) into the `<footer>` of `src/components/layout/app-shell.tsx` as a high-fidelity academic repository telemetry tier.
+- [x] Verify responsive layout across mobile and desktop breakpoints.
+- [x] Run 3-step verification loop (`tsc`, `lint`, `build`) and browser layout verification (`catalog_top_1792922133785.png`, `catalog_footer_bottom_1792922146975.png`).
+
+### Milestone 47: Fixed Dual-Pane Application Layout with Isolated Monograph Card Scrolling (`page.tsx`, `app-shell.tsx`, `book-card.tsx`) — [✅ 100% Complete & Verified]
+- [x] Lock the catalog page layout to the exact viewport height (`h-screen overflow-hidden`) on desktop so the browser window never scrolls.
+- [x] Fix the left side rail (`<aside>`) in place with independent internal scroll capability (`overflow-y-auto scrollbar-none`), guaranteeing 0.00px movement when the user scrolls books.
+- [x] Dock the right content header ("Scholarly Monograph Index", controls, format tabs, view switcher, category discipline pills, and active filter chips) as a fixed `shrink-0` header that never moves or scrolls off screen.
+- [x] Isolate vertical scrolling strictly to the monograph cards section (`<section id="featured-books">` with `flex-1 min-h-0 overflow-y-auto`).
+- [x] Optimize monograph card size to a sleek, compact height (`h-32 sm:h-36` cover, `p-3` padding) so more monographs fit into view.
+- [x] Render the institutional repository protocol & telemetry tier at the end of the monograph cards scroll container.
+- [x] Execute 3-step verification loop (`tsc`, `lint`, `build`) and browser subagent visual verification (`catalog_initial_1792926070512.png`, `catalog_scrolled_1792926075529.png`).
+
+### Milestone 48: Scholar Profile Header Card Human-Crafted Redesign & Visual Hierarchy Overhaul (`navbar.tsx`) — [✅ 100% Complete & Verified]
+- [x] Redesign scholar profile dropdown header card with subtle border, human-crafted typographic hierarchy, and role badge.
+- [x] Verify visual rendering and zero CLS.
+
+### Milestone 49: Google Account Authentication & OAuth Callback Suite (Sign In & Sign Up) — [✅ 100% Complete & Verified]
+- [x] Build Next.js Route Handler `src/app/auth/callback/route.ts` for PKCE OAuth code exchange, cookie persistence, and profile creation.
+- [x] Implement database trigger `handle_new_user` on `auth.users` in Supabase to automatically synchronize Google user metadata (full name, avatar picture, email, role) to `public.profiles` and `public.user_roles`.
+- [x] Backfill any existing users in `auth.users` missing from `public.profiles`.
+- [x] Upgrade `src/hooks/use-auth.tsx` with dedicated `signInWithGoogle` method, offline/unconfigured provider graceful handling, reactive `onAuthStateChange` profile hydration, and session cookie synchronization.
+- [x] Update `src/components/auth/AuthFormPanel.tsx` with unified `signInWithGoogle` handler across Sign In and Register tabs, loading feedback spinner, and configuration guidance.
+- [x] Update `src/integrations/supabase/middleware.ts` to allow `/auth/callback` to pass through without interception.
+- [x] Execute 3-step verification loop (`tsc --noEmit`, `npm run lint`, `npm run build`) and test browser flow.
+
+### Milestone 50: Unified Catalog Filter Button & Profile Avatar Card-Style Popover Redesign — [✅ 100% Complete & Verified]
+- [x] Consolidate separate `Filter & Refine` button and separate `All Formats / PDF / ePub / Audio` tabs into a single, compact `Filter` button.
+- [x] Create Shadcn UI `Popover` primitive using `@radix-ui/react-popover` (`src/components/ui/popover.tsx`).
+- [x] Build `CatalogFilterPopover` (`src/components/shared/catalog-filter-popover.tsx`) styled to match the scholar profile avatar card dropdown aesthetic:
+  - Header Card with squircle icon, Default/Active badge, and real-time matching publications count.
+  - Resource Format section with interactive tactile cards for `All Formats`, `PDF`, `ePub`, and `Audio`.
+  - Access & Review Tier segmented options (`All Tiers`, `Open Access`, `Peer Reviewed`).
+  - Publication Era chips with active range highlighting.
+  - Sort Index Order options (`Most Downloaded`, `Recently Added`, `Most Citations`, `Publication Year`).
+  - Footer Action Bar with "Reset All" and "Done" buttons.
+- [x] Wire live reactive updates and active badge indicators on the Filter button when filters or formats are applied.
+- [x] Execute 3-step verification loop (`tsc --noEmit`, `npm run lint`, `npm run build`) and visually verify via browser subagent.

@@ -52,7 +52,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <span>256-Bit SSL Institutional Security Protocol</span>
         </div>
         <div className="flex items-center gap-3">
-          <span>© 2026 LibrisAI Academic Repository</span>
+          <span>© 2026 LibraCore Academic Repository</span>
           <span>•</span>
           <Link href="/" className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors">
             About Platform

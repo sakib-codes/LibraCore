@@ -47,7 +47,7 @@ const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
   },
   {
     id: "notif-2",
-    title: "Libris AI Indexing Complete",
+    title: "LibraCore AI Indexing Complete",
     description: "Full-text token reduction reached 94.2% on Designing Data-Intensive Applications.",
     timestamp: "45m ago",
     type: "ai",
@@ -366,7 +366,7 @@ export function NotificationsPopover() {
             <ExternalLink className="h-3 w-3" />
           </Link>
           <span className="text-[10px] text-muted-foreground font-mono">
-            MIT / LibrisAI Network
+            MIT / LibraCore Network
           </span>
         </div>
       </DropdownMenuContent>

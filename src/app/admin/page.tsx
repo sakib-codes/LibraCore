@@ -159,7 +159,7 @@ const FALLBACK_BOOKS: (Book & { categories?: Category | null })[] = [
     page_count: null,
     duration_seconds: 18450,
     language: "English",
-    publisher: "LibrisAI Classical Editions",
+    publisher: "LibraCore Classical Editions",
     published_year: 2024,
     is_featured: true,
     is_archived: false,
@@ -464,19 +464,19 @@ function AdminDashboardContent() {
       const data = await res.json();
       if (data?.result?.description) {
         setNewDescription(data.result.description);
-        toast.success("✨ Libris AI formulated an academic summary!");
+        toast.success("✨ LibraCore AI formulated an academic summary!");
       }
     } catch {
-      toast.error("Could not reach Libris AI. Please enter description manually.");
+      toast.error("Could not reach LibraCore AI. Please enter description manually.");
     } finally {
       setAiGenerating(false);
     }
   };
 
-  // Libris AI Document Intelligence & Token Optimization
+  // LibraCore AI Document Intelligence & Token Optimization
   const handleProcessWithMarkitdown = async () => {
     if (!newTitle.trim()) {
-      toast.error("Please enter a monograph title before running Libris AI processing.");
+      toast.error("Please enter a monograph title before running LibraCore AI processing.");
       return;
     }
     setMarkitdownProcessing(true);
@@ -502,14 +502,14 @@ function AdminDashboardContent() {
           markdown: data.markdown || "",
         });
         if (!newDescription.trim() && data.markdown) {
-          setNewDescription(`Processed with Libris AI Document Intelligence. Extracted ${data.sections?.length || 0} scholarly sections with high fidelity mathematical proofs, tables, and citations.`);
+          setNewDescription(`Processed with LibraCore AI Document Intelligence. Extracted ${data.sections?.length || 0} scholarly sections with high fidelity mathematical proofs, tables, and citations.`);
         }
-        toast.success(`✨ Libris AI processed document: Saved ${data.percentSaved || 92}% token footprint!`);
+        toast.success(`✨ LibraCore AI processed document: Saved ${data.percentSaved || 92}% token footprint!`);
       } else {
         toast.error("Could not complete document processing.");
       }
     } catch {
-      toast.error("Libris AI document processing error.");
+      toast.error("LibraCore AI document processing error.");
     } finally {
       setMarkitdownProcessing(false);
     }
@@ -682,7 +682,7 @@ function AdminDashboardContent() {
         page_count: newFormat === "AUDIO" ? null : 240,
         duration_seconds: newFormat === "AUDIO" ? 3600 : null,
         language: "English",
-        publisher: "LibrisAI Repository",
+        publisher: "LibraCore Repository",
         download_count: 0,
         view_count: 0,
         published_year: new Date().getFullYear(),
@@ -718,7 +718,7 @@ function AdminDashboardContent() {
           page_count: 240,
           duration_seconds: newFormat === "AUDIO" ? 3600 : null,
           language: "English",
-          publisher: "LibrisAI Repository",
+          publisher: "LibraCore Repository",
           published_year: new Date().getFullYear(),
           is_featured: false,
           is_archived: false,
@@ -829,7 +829,7 @@ function AdminDashboardContent() {
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(books, null, 2));
     const dl = document.createElement("a");
     dl.setAttribute("href", dataStr);
-    dl.setAttribute("download", `librisai_catalog_index_${Date.now()}.json`);
+    dl.setAttribute("download", `libracore_catalog_index_${Date.now()}.json`);
     dl.click();
     toast.success("Repository index exported successfully!");
   };
@@ -1344,7 +1344,7 @@ function AdminDashboardContent() {
             <DialogHeader>
               <DialogTitle>Upload New Digital Resource</DialogTitle>
               <DialogDescription>
-                Publish a document, eBook, or audiobook to the LibrisAI digital repository.
+                Publish a document, eBook, or audiobook to the LibraCore digital repository.
               </DialogDescription>
             </DialogHeader>
 
@@ -1613,7 +1613,7 @@ function AdminDashboardContent() {
               </div>
 
 
-              {/* Libris AI Document Intelligence & Token Optimizer */}
+              {/* LibraCore AI Document Intelligence & Token Optimizer */}
               <div className="p-3.5 rounded-xl border border-primary/20 bg-primary/5 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -1621,7 +1621,7 @@ function AdminDashboardContent() {
                       ⚡
                     </span>
                     <div>
-                      <h4 className="text-xs font-semibold text-foreground">Libris AI Document Intelligence</h4>
+                      <h4 className="text-xs font-semibold text-foreground">LibraCore AI Document Intelligence</h4>
                       <p className="text-[10px] text-muted-foreground">Automated structured text parsing &amp; token-optimized indexing</p>
                     </div>
                   </div>
@@ -1639,7 +1639,7 @@ function AdminDashboardContent() {
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-3.5 w-3.5" /> Auto-Process with Libris AI
+                        <Sparkles className="h-3.5 w-3.5" /> Auto-Process with LibraCore AI
                       </>
                     )}
                   </Button>
@@ -1658,7 +1658,7 @@ function AdminDashboardContent() {
                 )}
               </div>
 
-              {/* Libris AI Description Generator */}
+              {/* LibraCore AI Description Generator */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="desc" className="text-xs font-semibold">Catalog Description</Label>
@@ -1671,7 +1671,7 @@ function AdminDashboardContent() {
                     disabled={aiGenerating}
                   >
                     <Sparkles className="h-3 w-3" />
-                    {aiGenerating ? "Synthesizing with Libris AI..." : "✨ Auto-Generate with Libris AI"}
+                    {aiGenerating ? "Synthesizing with LibraCore AI..." : "✨ Auto-Generate with LibraCore AI"}
                   </Button>
                 </div>
                 <Textarea

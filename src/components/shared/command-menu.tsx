@@ -202,7 +202,7 @@ export function CommandMenu() {
   const navs: CommandItem[] = [
     {
       id: "nav-landing",
-      title: "LibrisAI Platform Overview & Features",
+      title: "LibraCore Platform Overview & Features",
       subtitle: "Discover the neural knowledge synthesis engine & institutional architecture",
       icon: Sparkles,
       section: "Navigation",
@@ -304,15 +304,17 @@ export function CommandMenu() {
   const toolItems: CommandItem[] = [
     {
       id: "tool-ai",
-      title: "Consult Libris AI Librarian",
+      title: "Consult LibraCore AI Librarian",
       subtitle: "Open grounded literature synthesis & question answering assistant",
       badge: "⌘L",
       icon: Sparkles,
       section: "Tools",
       onSelect: () => {
         runCommand(() => {
+          window.dispatchEvent(new CustomEvent("open-libracore-ai-librarian"));
           window.dispatchEvent(new CustomEvent("open-libris-ai-librarian"));
-          const chatBtn = (document.querySelector('button[aria-label="Open LibrisAI Librarian"]') ||
+          const chatBtn = (document.querySelector('button[aria-label="Open LibraCore AI Librarian"]') ||
+            document.querySelector('button[aria-label="Open LibrisAI Librarian"]') ||
             document.querySelector('button[aria-label="Open AI Librarian"]') ||
             document.querySelector('button[data-testid="ai-librarian-trigger"]')) as HTMLButtonElement | null;
           if (chatBtn) chatBtn.click();
@@ -536,7 +538,7 @@ export function CommandMenu() {
               </span>
             </div>
             <div className="flex items-center gap-1 text-[10px] text-primary font-sans font-semibold">
-              <Sparkles className="h-3 w-3" /> LibrisAI Spotlight
+              <Sparkles className="h-3 w-3" /> LibraCore Spotlight
             </div>
           </div>
         </DialogPrimitive.Content>

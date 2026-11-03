@@ -16,7 +16,7 @@ const STATUS_STYLES: Record<string, string> = {
   admin: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
   user: "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20",
   suspended: "bg-destructive/10 text-destructive border-destructive/20",
-  featured: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+  featured: "bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-500/40 font-bold",
 };
 
 export function StatusBadge({
