@@ -308,15 +308,15 @@ export function BookAiPanel({
               )}
 
               {/* LibraCore AI Token Savings Badge - revealed when typing finishes */}
-              {m.markitdownMetrics && !m.isTyping && (
+              {m.markitdownMetrics && !m.isTyping && (m.markitdownMetrics.tokensUsed != null || m.markitdownMetrics.percentSaved != null) && (
                 <div className="flex items-center flex-wrap gap-1.5 text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-md px-2 py-0.5 mt-0.5 animate-in fade-in duration-300">
                   <span className="font-semibold">⚡ LibraCore AI:</span>
                   <span>
-                    Saved {m.markitdownMetrics.percentSaved}% tokens ({m.markitdownMetrics.tokensUsed.toLocaleString()} used vs ~{m.markitdownMetrics.estimatedOriginalTokens.toLocaleString()})
+                    Saved {m.markitdownMetrics.percentSaved ?? 0}% tokens ({(m.markitdownMetrics.tokensUsed ?? 0).toLocaleString()} used vs ~{(m.markitdownMetrics.estimatedOriginalTokens ?? 0).toLocaleString()})
                   </span>
-                  {m.markitdownMetrics.sectionsUsed?.length > 0 && (
+                  {(m.markitdownMetrics.sectionsUsed?.length ?? 0) > 0 && (
                     <span className="text-[9px] text-muted-foreground">
-                      • {m.markitdownMetrics.sectionsUsed.slice(0, 2).join(", ")}
+                      • {m.markitdownMetrics.sectionsUsed!.slice(0, 2).join(", ")}
                     </span>
                   )}
                 </div>
