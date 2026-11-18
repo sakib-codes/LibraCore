@@ -965,11 +965,14 @@ ${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
         {/* Main Canvas Area */}
         <div
           id="document-canvas"
-          className="flex-1 bg-muted/30 p-4 sm:p-8 flex items-center justify-center min-h-[540px] overflow-auto transition-all"
+          className={cn(
+            "flex-1 bg-muted/30 flex items-center justify-center min-h-[540px] transition-all",
+            readerDisplayMode === "pdf" ? "p-0 overflow-hidden" : "p-4 sm:p-8 overflow-auto"
+          )}
         >
           {activeTab === "reader" && readerDisplayMode === "pdf" && fileUrl ? (
             /* Real Binary PDF Canvas Renderer via PDF.js */
-            <div className="w-full h-full min-h-[560px] flex flex-col items-center">
+            <div className="w-full h-full min-h-[560px] flex flex-col">
               <PdfCanvasViewer
                 fileUrl={fileUrl}
                 currentPage={currentPage}

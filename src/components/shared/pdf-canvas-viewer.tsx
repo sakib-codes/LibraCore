@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
 import { motion, AnimatePresence } from "framer-motion";
@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
+import { cn } from "@/lib/utils";
 
 // Configure PDF.js worker
 if (typeof window !== "undefined" && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
@@ -118,6 +119,114 @@ function SingleCanvasPage({
   return <canvas ref={canvasRef} className="block max-w-full" />;
 }
 
+interface ContinuousPageItemProps {
+  doc: PDFDocumentProxy;
+  pageNumber: number;
+  totalPages: number;
+  zoomLevel: number;
+  rotation: number;
+  paperTheme: "paper" | "parchment" | "midnight";
+}
+
+const ContinuousPageItem = React.memo(function ContinuousPageItem({
+  doc,
+  pageNumber,
+  totalPages,
+  zoomLevel,
+  rotation,
+  paperTheme,
+}: ContinuousPageItemProps) {
+  const itemCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [isRendered, setIsRendered] = useState(false);
+
+  useEffect(() => {
+    let isSubCancelled = false;
+    let subRenderTask: RenderTask | null = null;
+
+    async function renderPage() {
+      try {
+        const p = await doc.getPage(pageNumber);
+        if (isSubCancelled || !itemCanvasRef.current) return;
+
+        const canvas = itemCanvasRef.current;
+        const ctx = canvas.getContext("2d", { alpha: false });
+        if (!ctx) return;
+
+        const baseScale = (zoomLevel / 100) * 1.35;
+        const vp = p.getViewport({ scale: baseScale, rotation });
+        const pixelRatio = window.devicePixelRatio || 1;
+
+        canvas.width = Math.floor(vp.width * pixelRatio);
+        canvas.height = Math.floor(vp.height * pixelRatio);
+        canvas.style.width = `${Math.floor(vp.width)}px`;
+        canvas.style.height = `${Math.floor(vp.height)}px`;
+
+        ctx.save();
+        ctx.scale(pixelRatio, pixelRatio);
+        ctx.fillStyle = paperTheme === "midnight" ? "#121620" : "#ffffff";
+        ctx.fillRect(0, 0, vp.width, vp.height);
+
+        subRenderTask = p.render({ canvasContext: ctx, viewport: vp });
+        await subRenderTask.promise;
+        if (!isSubCancelled) {
+          ctx.restore();
+          setIsRendered(true);
+        }
+      } catch (e: any) {
+        if (e?.name !== "RenderingCancelledException") {
+          console.warn(`[PDF Continuous Page ${pageNumber} render error]:`, e);
+        }
+      }
+    }
+
+    renderPage();
+
+    return () => {
+      isSubCancelled = true;
+      if (subRenderTask) {
+        try {
+          subRenderTask.cancel();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, [doc, pageNumber, zoomLevel, rotation, paperTheme]);
+
+  return (
+    <div className="flex flex-col items-center my-3 relative group w-full">
+      <div className="mb-2 text-[10px] font-mono uppercase text-muted-foreground tracking-wider flex items-center gap-2">
+        <span>Page {pageNumber} of {totalPages}</span>
+      </div>
+      <div
+        className={cn(
+          "rounded-xl overflow-hidden shadow-md border transition-all relative",
+          paperTheme === "parchment"
+            ? "border-amber-200/50 shadow-amber-900/5 bg-[#faf6ee]"
+            : paperTheme === "midnight"
+            ? "border-[#222A3A] shadow-2xl bg-[#090D16]"
+            : "border-border/80 shadow-black/5 bg-white"
+        )}
+        style={
+          paperTheme === "midnight"
+            ? { filter: "invert(0.9) hue-rotate(180deg) brightness(0.95)" }
+            : undefined
+        }
+      >
+        {!isRendered && (
+          <div className="w-[600px] max-w-[90vw] aspect-[1/1.35] flex items-center justify-center bg-muted/30 animate-pulse">
+            <span className="text-xs font-mono text-muted-foreground">Streaming Page {pageNumber}...</span>
+          </div>
+        )}
+        <canvas
+          ref={itemCanvasRef}
+          className={cn("block max-w-full", !isRendered && "hidden")}
+        />
+      </div>
+    </div>
+  );
+});
+
 export function PdfCanvasViewer({
   fileUrl,
   currentPage,
@@ -138,6 +247,10 @@ export function PdfCanvasViewer({
   const [rotation, setRotation] = useState<number>(0);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const thumbnailRefs = useRef<Map<number, HTMLButtonElement>>(new Map());
+  const isProgrammaticScrollRef = useRef<boolean>(false);
+  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Direction tracking for 3D page flip
   const prevPageRef = useRef(currentPage);
@@ -200,86 +313,143 @@ export function PdfCanvasViewer({
     };
   }, [resolvedPdfUrl, onTotalPagesLoaded]);
 
-  // Continuous View Page Renderer Subcomponent
-  const ContinuousPageItem = ({
-    pageIndex,
-    docProxy,
-  }: {
-    pageIndex: number;
-    docProxy: PDFDocumentProxy;
-  }) => {
-    const itemCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Handle Page Selection (from thumbnail click or external navigation)
+  const handlePageSelect = useCallback((targetPage: number) => {
+    if (targetPage < 1 || (numPages > 0 && targetPage > numPages)) return;
 
-    useEffect(() => {
-      let isSubCancelled = false;
-      let subRenderTask: RenderTask | null = null;
+    onPageChange?.(targetPage);
 
-      docProxy.getPage(pageIndex).then((p) => {
-        if (isSubCancelled || !itemCanvasRef.current) return;
-        const canvas = itemCanvasRef.current;
-        const ctx = canvas.getContext("2d", { alpha: false });
-        if (!ctx) return;
+    if (viewMode === "single") {
+      if (containerRef.current) {
+        containerRef.current.scrollTop = 0;
+        containerRef.current.scrollLeft = 0;
+      }
+    } else {
+      const pageEl = pageRefs.current.get(targetPage);
+      if (pageEl && containerRef.current) {
+        isProgrammaticScrollRef.current = true;
+        const targetOffsetTop = pageEl.offsetTop;
+        containerRef.current.scrollTo({
+          top: Math.max(0, targetOffsetTop - 16),
+          behavior: "smooth",
+        });
 
-        const baseScale = (zoomLevel / 100) * 1.35;
-        const vp = p.getViewport({ scale: baseScale, rotation });
-        const pixelRatio = window.devicePixelRatio || 1;
+        if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+        scrollTimeoutRef.current = setTimeout(() => {
+          isProgrammaticScrollRef.current = false;
+        }, 800);
+      }
+    }
+  }, [viewMode, numPages, onPageChange]);
 
-        canvas.width = Math.floor(vp.width * pixelRatio);
-        canvas.height = Math.floor(vp.height * pixelRatio);
-        canvas.style.width = `${Math.floor(vp.width)}px`;
-        canvas.style.height = `${Math.floor(vp.height)}px`;
+  // Switch View Mode (Single vs Scroll)
+  const handleSwitchViewMode = useCallback((mode: "single" | "continuous") => {
+    if (mode === viewMode) return;
+    setViewMode(mode);
 
-        ctx.save();
-        ctx.scale(pixelRatio, pixelRatio);
-        ctx.fillStyle = paperTheme === "midnight" ? "#121620" : "#ffffff";
-        ctx.fillRect(0, 0, vp.width, vp.height);
-
-        subRenderTask = p.render({ canvasContext: ctx, viewport: vp });
-        subRenderTask.promise
-          .then(() => ctx.restore())
-          .catch((e) => {
-            if (e?.name !== "RenderingCancelledException") {
-              console.warn("Sub page render warning:", e);
-            }
-          });
-      });
-
-      return () => {
-        isSubCancelled = true;
-        if (subRenderTask) {
-          try {
-            subRenderTask.cancel();
-          } catch {
-            // ignore
+    if (mode === "continuous") {
+      // In continuous mode, ensure we start at page 1 or scroll smoothly to currentPage
+      requestAnimationFrame(() => {
+        const target = currentPage || 1;
+        if (target <= 1) {
+          if (containerRef.current) {
+            containerRef.current.scrollTop = 0;
+          }
+        } else {
+          const el = pageRefs.current.get(target);
+          if (el && containerRef.current) {
+            isProgrammaticScrollRef.current = true;
+            containerRef.current.scrollTo({
+              top: Math.max(0, el.offsetTop - 16),
+              behavior: "auto",
+            });
+            setTimeout(() => {
+              isProgrammaticScrollRef.current = false;
+            }, 300);
           }
         }
-      };
-    }, [pageIndex, docProxy]);
+      });
+    } else {
+      // Single page mode: reset viewport scroll so page is cleanly framed
+      if (containerRef.current) {
+        containerRef.current.scrollTop = 0;
+        containerRef.current.scrollLeft = 0;
+      }
+    }
+  }, [viewMode, currentPage]);
 
-    return (
-      <div className="flex flex-col items-center my-4 relative group">
-        <div className="mb-2 text-[10px] font-mono uppercase text-muted-foreground tracking-wider">
-          Page {pageIndex} of {numPages}
-        </div>
-        <div
-          className={`rounded-xl overflow-hidden shadow-md border transition-all ${
-            paperTheme === "parchment"
-              ? "border-amber-200/50 shadow-amber-900/5"
-              : paperTheme === "midnight"
-              ? "border-[#222A3A] shadow-2xl"
-              : "border-border/80 shadow-black/5"
-          }`}
-          style={
-            paperTheme === "midnight"
-              ? { filter: "invert(0.9) hue-rotate(180deg) brightness(0.95)" }
-              : undefined
-          }
-        >
-          <canvas ref={itemCanvasRef} className="block max-w-full" />
-        </div>
-      </div>
-    );
-  };
+  // Continuous Scroll Sync: detect which page is currently in view and update currentPage
+  const handleScroll = useCallback(() => {
+    if (isProgrammaticScrollRef.current || viewMode !== "continuous" || !containerRef.current) {
+      return;
+    }
+
+    const container = containerRef.current;
+    const currentScrollTop = container.scrollTop;
+    const triggerPoint = currentScrollTop + 140; // Reading focus point below header
+
+    let activePage = currentPage;
+    let minDistance = Infinity;
+
+    for (const [pageNum, el] of pageRefs.current.entries()) {
+      if (!el) continue;
+      const top = el.offsetTop;
+      const bottom = top + el.offsetHeight;
+
+      if (triggerPoint >= top && triggerPoint <= bottom) {
+        activePage = pageNum;
+        break;
+      }
+
+      const dist = Math.abs(top - triggerPoint);
+      if (dist < minDistance) {
+        minDistance = dist;
+        activePage = pageNum;
+      }
+    }
+
+    if (activePage !== currentPage && activePage >= 1 && activePage <= numPages) {
+      onPageChange?.(activePage);
+    }
+  }, [viewMode, currentPage, numPages, onPageChange]);
+
+  // Attach continuous scroll listener via requestAnimationFrame
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || viewMode !== "continuous") return;
+
+    let frameId: number | null = null;
+    const onScroll = () => {
+      if (frameId !== null) return;
+      frameId = requestAnimationFrame(() => {
+        handleScroll();
+        frameId = null;
+      });
+    };
+
+    container.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      container.removeEventListener("scroll", onScroll);
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+    };
+  }, [viewMode, handleScroll]);
+
+  // Ensure active thumbnail is scrolled into view in drawer
+  useEffect(() => {
+    if (!showThumbnails) return;
+    const thumbEl = thumbnailRefs.current.get(currentPage);
+    if (thumbEl) {
+      thumbEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [currentPage, showThumbnails]);
+
+  // Ensure continuous scroll view initializes at page 1 on first load
+  useEffect(() => {
+    if (doc && viewMode === "continuous" && containerRef.current && currentPage <= 1) {
+      containerRef.current.scrollTop = 0;
+    }
+  }, [doc, viewMode, currentPage]);
 
   // Thumbnail Navigation Generator
   const thumbnails = Array.from({ length: numPages || 0 }, (_, i) => i + 1);
@@ -321,7 +491,7 @@ export function PdfCanvasViewer({
   }
 
   return (
-    <div className="relative flex flex-col w-full h-full">
+    <div className="relative flex flex-col w-full h-full min-h-[600px]">
       {/* Canvas Streamer Sub-Toolbar */}
       <div className="flex flex-wrap items-center justify-between border-b border-border/70 bg-card/70 px-3 sm:px-4 py-2 gap-2 text-xs">
         {/* Left: View Mode Toggle & Thumbnail Sidebar Toggle */}
@@ -344,12 +514,13 @@ export function PdfCanvasViewer({
           <div className="flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5 text-[11px]">
             <button
               type="button"
-              onClick={() => setViewMode("single")}
-              className={`flex items-center gap-1 px-2 py-0.5 rounded-md transition-all ${
+              onClick={() => handleSwitchViewMode("single")}
+              className={cn(
+                "flex items-center gap-1 px-2 py-0.5 rounded-md transition-all cursor-pointer",
                 viewMode === "single"
                   ? "bg-card text-foreground font-semibold shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+              )}
               title="Single Page Mode"
             >
               <Columns className="h-3 w-3" />
@@ -357,12 +528,13 @@ export function PdfCanvasViewer({
             </button>
             <button
               type="button"
-              onClick={() => setViewMode("continuous")}
-              className={`flex items-center gap-1 px-2 py-0.5 rounded-md transition-all ${
+              onClick={() => handleSwitchViewMode("continuous")}
+              className={cn(
+                "flex items-center gap-1 px-2 py-0.5 rounded-md transition-all cursor-pointer",
                 viewMode === "continuous"
                   ? "bg-card text-foreground font-semibold shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
-              }`}
+              )}
               title="Continuous Scroll Stream"
             >
               <Scroll className="h-3 w-3" />
@@ -384,7 +556,7 @@ export function PdfCanvasViewer({
             type="button"
             variant="outline"
             size="icon"
-            className="h-7 w-7 rounded-md"
+            className="h-7 w-7 rounded-md cursor-pointer"
             onClick={() => setRotation((r) => (r + 90) % 360)}
             title="Rotate 90 degrees clockwise"
           >
@@ -398,11 +570,11 @@ export function PdfCanvasViewer({
       </div>
 
       {/* Main Content Area: Left Thumbnail Drawer + Canvas Center */}
-      <div className="flex flex-1 w-full overflow-hidden relative min-h-[500px]">
+      <div className="flex flex-1 w-full overflow-hidden relative min-h-[580px] h-[760px] max-h-[85vh]">
         {/* Collapsible Left Thumbnail Jump Drawer */}
         {showThumbnails && (
-          <aside className="w-36 sm:w-44 border-r border-border/70 bg-card/50 overflow-y-auto p-2 space-y-2 shrink-0 animate-in slide-in-from-left-2 duration-200 max-h-[700px]">
-            <div className="text-[10px] font-mono font-bold uppercase text-muted-foreground px-1 pb-1 border-b border-border/50">
+          <aside className="w-36 sm:w-44 border-r border-border/70 bg-card/50 overflow-y-auto p-2 space-y-2 shrink-0 animate-in slide-in-from-left-2 duration-200 h-full">
+            <div className="text-[10px] font-mono font-bold uppercase text-muted-foreground px-1 pb-1 border-b border-border/50 sticky top-0 bg-card/90 backdrop-blur-xs z-10">
               Pages ({numPages})
             </div>
             <div className="grid grid-cols-1 gap-1.5">
@@ -410,14 +582,17 @@ export function PdfCanvasViewer({
                 <button
                   key={p}
                   type="button"
-                  onClick={() => {
-                    if (onPageChange) onPageChange(p);
+                  ref={(el) => {
+                    if (el) thumbnailRefs.current.set(p, el);
+                    else thumbnailRefs.current.delete(p);
                   }}
-                  className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-mono transition-all text-left ${
+                  onClick={() => handlePageSelect(p)}
+                  className={cn(
+                    "flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-mono transition-all text-left cursor-pointer",
                     currentPage === p
                       ? "bg-primary text-primary-foreground font-bold shadow-2xs"
                       : "hover:bg-muted/60 text-muted-foreground hover:text-foreground border border-border/40"
-                  }`}
+                  )}
                 >
                   <span>Page {p}</span>
                   {currentPage === p && <span className="text-[10px]">●</span>}
@@ -430,13 +605,18 @@ export function PdfCanvasViewer({
         {/* Canvas Display Viewport */}
         <div
           ref={containerRef}
-          className="flex-1 overflow-auto p-4 sm:p-8 flex items-center justify-center bg-muted/20"
+          className={cn(
+            "flex-1 overflow-x-auto p-3 sm:p-6 bg-muted/20 flex flex-col items-center",
+            viewMode === "continuous"
+              ? "overflow-y-auto justify-start scroll-smooth"
+              : "overflow-y-auto justify-start"
+          )}
         >
           {viewMode === "single" ? (
             /* Single Page View with 3D Book Page-Flip */
             <div
               style={{ perspective: 1200 }}
-              className="flex flex-col items-center justify-center transition-all py-2 w-full"
+              className="min-h-full flex flex-col items-center justify-center transition-all py-2 w-full my-auto"
             >
               <AnimatePresence mode="wait" custom={effectiveDirection}>
                 <motion.div
@@ -462,13 +642,14 @@ export function PdfCanvasViewer({
                     transformOrigin: effectiveDirection > 0 ? "left center" : "right center",
                     transition: { duration: 0.16 },
                   }}
-                  className={`rounded-2xl overflow-hidden shadow-xl border transition-colors duration-200 transform-gpu relative ${
+                  className={cn(
+                    "rounded-2xl overflow-hidden shadow-xl border transition-colors duration-200 transform-gpu relative",
                     paperTheme === "parchment"
-                      ? "border-amber-200/50 shadow-amber-900/10"
+                      ? "border-amber-200/50 shadow-amber-900/10 bg-[#faf6ee]"
                       : paperTheme === "midnight"
-                      ? "border-[#222A3A] shadow-2xl"
-                      : "border-border/80 shadow-black/10"
-                  }`}
+                      ? "border-[#222A3A] shadow-2xl bg-[#090D16]"
+                      : "border-border/80 shadow-black/10 bg-white"
+                  )}
                   style={{
                     transformStyle: "preserve-3d",
                     ...(paperTheme === "midnight"
@@ -495,10 +676,28 @@ export function PdfCanvasViewer({
             </div>
           ) : (
             /* Continuous Vertical Stream */
-            <div className="flex flex-col items-center w-full py-4 space-y-6">
+            <div className="flex flex-col items-center w-full py-2 space-y-6 justify-start">
               {doc &&
                 thumbnails.map((p) => (
-                  <ContinuousPageItem key={p} pageIndex={p} docProxy={doc} />
+                  <div
+                    key={p}
+                    ref={(el) => {
+                      if (el) pageRefs.current.set(p, el);
+                      else pageRefs.current.delete(p);
+                    }}
+                    id={`pdf-page-${p}`}
+                    data-page-number={p}
+                    className="w-full flex justify-center"
+                  >
+                    <ContinuousPageItem
+                      doc={doc}
+                      pageNumber={p}
+                      totalPages={numPages}
+                      zoomLevel={zoomLevel}
+                      rotation={rotation}
+                      paperTheme={paperTheme}
+                    />
+                  </div>
                 ))}
             </div>
           )}
