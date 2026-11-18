@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   Network,
   Search,
-  Filter,
   Maximize2,
   Minimize2,
   RotateCcw,
@@ -13,14 +12,11 @@ import {
   ZoomOut,
   Play,
   Pause,
-  ExternalLink,
   BookOpen,
   ArrowRight,
   Info,
   Sparkles,
-  Share2,
   Layers,
-  ChevronRight,
   X,
   Compass,
 } from "lucide-react";
@@ -32,7 +28,6 @@ import {
   CitationEdge,
   CitationGraphData,
   fetchCitationGraphData,
-  DISCIPLINE_PALETTE,
 } from "@/lib/citation-graph";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +41,6 @@ export function CitationGraphView({ initialFocusId }: CitationGraphViewProps) {
 
   // Graph Data State
   const [data, setData] = useState<CitationGraphData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
 
   // Interactive Viewport State (Pan & Zoom)
   const [transform, setTransform] = useState({ x: 0, y: 0, scale: 0.95 });
@@ -62,7 +56,7 @@ export function CitationGraphView({ initialFocusId }: CitationGraphViewProps) {
   // Filter & Control State
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedDiscipline, setSelectedDiscipline] = useState<string>("all");
-  const [minCitations, setMinCitations] = useState<number>(0);
+  const [minCitations] = useState<number>(0);
   const [isPhysicsRunning, setIsPhysicsRunning] = useState(true);
   const [filterLibraryOnly, setFilterLibraryOnly] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -76,7 +70,6 @@ export function CitationGraphView({ initialFocusId }: CitationGraphViewProps) {
   useEffect(() => {
     let mounted = true;
     async function loadGraph() {
-      setIsLoading(true);
       const graphData = await fetchCitationGraphData(initialFocusId);
       if (mounted) {
         // Initialize circular or randomized starting positions
@@ -97,7 +90,6 @@ export function CitationGraphView({ initialFocusId }: CitationGraphViewProps) {
         nodesRef.current = graphData.nodes;
         edgesRef.current = graphData.edges;
         setData(graphData);
-        setIsLoading(false);
 
         if (initialFocusId) {
           const target = graphData.nodes.find((n) => n.id === initialFocusId);
@@ -255,8 +247,6 @@ export function CitationGraphView({ initialFocusId }: CitationGraphViewProps) {
       stepPhysics();
 
       const dpr = window.devicePixelRatio || 1;
-      const width = canvas.width / dpr;
-      const height = canvas.height / dpr;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 

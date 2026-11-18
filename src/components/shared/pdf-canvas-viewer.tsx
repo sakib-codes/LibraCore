@@ -3,23 +3,19 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import * as pdfjsLib from "pdfjs-dist";
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from "pdfjs-dist";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2,
-  ChevronLeft,
-  ChevronRight,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
   RotateCw,
   Columns,
   Scroll,
   AlertCircle,
   BookOpen,
   LayoutGrid,
-  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 
 // Configure PDF.js worker
 if (typeof window !== "undefined" && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
@@ -31,9 +27,95 @@ interface PdfCanvasViewerProps {
   currentPage: number;
   zoomLevel: number;
   paperTheme?: "paper" | "parchment" | "midnight";
+  pageDirection?: number;
   onPageChange?: (page: number) => void;
   onTotalPagesLoaded?: (totalPages: number) => void;
   onSwitchToManuscript?: () => void;
+}
+
+interface SingleCanvasPageProps {
+  doc: PDFDocumentProxy;
+  pageNumber: number;
+  zoomLevel: number;
+  rotation: number;
+  paperTheme: "paper" | "parchment" | "midnight";
+  onRenderStateChange?: (rendering: boolean) => void;
+}
+
+function SingleCanvasPage({
+  doc,
+  pageNumber,
+  zoomLevel,
+  rotation,
+  paperTheme,
+  onRenderStateChange,
+}: SingleCanvasPageProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    let isCancelled = false;
+    let renderTask: RenderTask | null = null;
+
+    async function render() {
+      if (!canvasRef.current) return;
+      onRenderStateChange?.(true);
+
+      try {
+        const page: PDFPageProxy = await doc.getPage(pageNumber);
+        if (isCancelled || !canvasRef.current) return;
+
+        const canvas = canvasRef.current;
+        const context = canvas.getContext("2d", { alpha: false });
+        if (!context) return;
+
+        const baseScale = (zoomLevel / 100) * 1.35;
+        const viewport = page.getViewport({ scale: baseScale, rotation });
+        const pixelRatio = window.devicePixelRatio || 1;
+
+        canvas.width = Math.floor(viewport.width * pixelRatio);
+        canvas.height = Math.floor(viewport.height * pixelRatio);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+        context.save();
+        context.scale(pixelRatio, pixelRatio);
+
+        context.fillStyle = paperTheme === "midnight" ? "#090D16" : "#ffffff";
+        context.fillRect(0, 0, viewport.width, viewport.height);
+
+        renderTask = page.render({
+          canvasContext: context,
+          viewport: viewport,
+        });
+
+        await renderTask.promise;
+        context.restore();
+      } catch (err: any) {
+        if (err?.name !== "RenderingCancelledException") {
+          console.error("[PDF Render Page Error]:", err);
+        }
+      } finally {
+        if (!isCancelled) {
+          onRenderStateChange?.(false);
+        }
+      }
+    }
+
+    render();
+
+    return () => {
+      isCancelled = true;
+      if (renderTask) {
+        try {
+          renderTask.cancel();
+        } catch {
+          // ignore cancel exception
+        }
+      }
+    };
+  }, [doc, pageNumber, zoomLevel, rotation, paperTheme, onRenderStateChange]);
+
+  return <canvas ref={canvasRef} className="block max-w-full" />;
 }
 
 export function PdfCanvasViewer({
@@ -41,6 +123,7 @@ export function PdfCanvasViewer({
   currentPage,
   zoomLevel,
   paperTheme = "paper",
+  pageDirection,
   onPageChange,
   onTotalPagesLoaded,
   onSwitchToManuscript,
@@ -54,13 +137,20 @@ export function PdfCanvasViewer({
   const [showThumbnails, setShowThumbnails] = useState<boolean>(false);
   const [rotation, setRotation] = useState<number>(0);
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const activeRenderTaskRef = useRef<RenderTask | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+
+  // Direction tracking for 3D page flip
+  const prevPageRef = useRef(currentPage);
+  const internalDirection = currentPage >= prevPageRef.current ? 1 : -1;
+  const effectiveDirection = pageDirection !== undefined ? pageDirection : internalDirection;
+
+  useEffect(() => {
+    prevPageRef.current = currentPage;
+  }, [currentPage]);
 
   // Derive usable URL (proxy remote URLs to bypass CORS)
   const resolvedPdfUrl = useCallback(() => {
-    if (!fileUrl) return "/sample-monograph.pdf";
+    if (!fileUrl) return null;
     if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
       return `/api/pdf/proxy?url=${encodeURIComponent(fileUrl)}`;
     }
@@ -74,6 +164,11 @@ export function PdfCanvasViewer({
     setLoadError(null);
 
     const targetUrl = resolvedPdfUrl();
+    if (!targetUrl) {
+      setLoadError("No binary PDF file attached for this monograph. The Typeset Manuscript and Structured Markdown views remain accessible.");
+      setLoading(false);
+      return;
+    }
 
     const loadingTask = pdfjsLib.getDocument({
       url: targetUrl,
@@ -93,26 +188,10 @@ export function PdfCanvasViewer({
       .catch((err) => {
         if (isCancelled) return;
         console.warn("[PDF.js Primary Load Warning]:", err);
-        // Secondary fallback to local sample monograph
-        const fallbackTask = pdfjsLib.getDocument("/sample-monograph.pdf");
-        fallbackTask.promise
-          .then((sampleDoc) => {
-            if (isCancelled) return;
-            setDoc(sampleDoc);
-            setNumPages(sampleDoc.numPages);
-            if (onTotalPagesLoaded) {
-              onTotalPagesLoaded(sampleDoc.numPages);
-            }
-            setLoading(false);
-          })
-          .catch((sampleErr) => {
-            if (isCancelled) return;
-            console.error("[PDF.js Sample Fallback Failed]:", sampleErr);
-            setLoadError(
-              "Unable to stream binary PDF file. The digital manuscript preview remains fully available."
-            );
-            setLoading(false);
-          });
+        setLoadError(
+          "Unable to stream binary PDF file directly. You can inspect the manuscript via Typeset Manuscript or Structured Markdown."
+        );
+        setLoading(false);
       });
 
     return () => {
@@ -120,76 +199,6 @@ export function PdfCanvasViewer({
       loadingTask.destroy();
     };
   }, [resolvedPdfUrl, onTotalPagesLoaded]);
-
-  // Render Active Single Page onto Canvas
-  const renderSinglePage = useCallback(
-    async (pageNumber: number) => {
-      if (!doc || !canvasRef.current || viewMode !== "single") return;
-
-      try {
-        setRendering(true);
-
-        // Cancel running render task to prevent concurrency conflict
-        if (activeRenderTaskRef.current) {
-          try {
-            activeRenderTaskRef.current.cancel();
-          } catch {
-            // ignore cancel exception
-          }
-          activeRenderTaskRef.current = null;
-        }
-
-        const page: PDFPageProxy = await doc.getPage(pageNumber);
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const context = canvas.getContext("2d", { alpha: false });
-        if (!context) return;
-
-        // Base scale derived from zoomLevel (100 = 1.0)
-        const baseScale = (zoomLevel / 100) * 1.35;
-        const viewport = page.getViewport({ scale: baseScale, rotation });
-
-        // High-DPI Retina Screen Support
-        const pixelRatio = window.devicePixelRatio || 1;
-        canvas.width = Math.floor(viewport.width * pixelRatio);
-        canvas.height = Math.floor(viewport.height * pixelRatio);
-        canvas.style.width = `${Math.floor(viewport.width)}px`;
-        canvas.style.height = `${Math.floor(viewport.height)}px`;
-
-        context.save();
-        context.scale(pixelRatio, pixelRatio);
-
-        // Clear canvas
-        context.fillStyle = paperTheme === "midnight" ? "#090D16" : "#ffffff";
-        context.fillRect(0, 0, viewport.width, viewport.height);
-
-        const renderContext = {
-          canvasContext: context,
-          viewport: viewport,
-        };
-
-        const renderTask = page.render(renderContext);
-        activeRenderTaskRef.current = renderTask;
-
-        await renderTask.promise;
-        context.restore();
-        setRendering(false);
-      } catch (err: any) {
-        if (err?.name !== "RenderingCancelledException") {
-          console.error("[PDF Render Page Error]:", err);
-        }
-        setRendering(false);
-      }
-    },
-    [doc, zoomLevel, rotation, paperTheme, viewMode]
-  );
-
-  // Trigger render when dependencies update
-  useEffect(() => {
-    if (viewMode === "single" && doc && currentPage >= 1 && currentPage <= numPages) {
-      renderSinglePage(currentPage);
-    }
-  }, [doc, currentPage, numPages, zoomLevel, rotation, paperTheme, viewMode, renderSinglePage]);
 
   // Continuous View Page Renderer Subcomponent
   const ContinuousPageItem = ({
@@ -277,18 +286,11 @@ export function PdfCanvasViewer({
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center p-12 space-y-4 min-h-[460px] text-muted-foreground w-full">
-        <div className="relative flex items-center justify-center">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <Sparkles className="h-4 w-4 text-emerald-500 absolute -top-1 -right-1" />
-        </div>
-        <div className="text-center space-y-1">
-          <p className="text-sm font-semibold text-foreground">Streaming Binary PDF Data...</p>
-          <p className="text-xs text-muted-foreground">
-            Initializing high-DPI HTML5 canvas renderer via pdfjs-dist
-          </p>
-        </div>
-      </div>
+      <PrecisionCenteredLoader
+        label="Streaming Binary PDF Data..."
+        className="min-h-[460px] py-12"
+        size="lg"
+      />
     );
   }
 
@@ -410,7 +412,6 @@ export function PdfCanvasViewer({
                   type="button"
                   onClick={() => {
                     if (onPageChange) onPageChange(p);
-                    if (viewMode === "single") renderSinglePage(p);
                   }}
                   className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-mono transition-all text-left ${
                     currentPage === p
@@ -432,24 +433,65 @@ export function PdfCanvasViewer({
           className="flex-1 overflow-auto p-4 sm:p-8 flex items-center justify-center bg-muted/20"
         >
           {viewMode === "single" ? (
-            /* Single Page View */
-            <div className="flex flex-col items-center justify-center transition-all">
-              <div
-                className={`rounded-2xl overflow-hidden shadow-xl border transition-all ${
-                  paperTheme === "parchment"
-                    ? "border-amber-200/50 shadow-amber-900/10"
-                    : paperTheme === "midnight"
-                    ? "border-[#222A3A] shadow-2xl"
-                    : "border-border/80 shadow-black/10"
-                }`}
-                style={
-                  paperTheme === "midnight"
-                    ? { filter: "invert(0.9) hue-rotate(180deg) brightness(0.95)" }
-                    : undefined
-                }
-              >
-                <canvas ref={canvasRef} className="block max-w-full" />
-              </div>
+            /* Single Page View with 3D Book Page-Flip */
+            <div
+              style={{ perspective: 1200 }}
+              className="flex flex-col items-center justify-center transition-all py-2 w-full"
+            >
+              <AnimatePresence mode="wait" custom={effectiveDirection}>
+                <motion.div
+                  key={currentPage}
+                  custom={effectiveDirection}
+                  initial={{
+                    opacity: 0,
+                    rotateY: effectiveDirection > 0 ? 20 : -20,
+                    transformOrigin: effectiveDirection > 0 ? "left center" : "right center",
+                  }}
+                  animate={{
+                    opacity: 1,
+                    rotateY: 0,
+                    transition: {
+                      type: "spring",
+                      stiffness: 280,
+                      damping: 26,
+                    },
+                  }}
+                  exit={{
+                    opacity: 0,
+                    rotateY: effectiveDirection > 0 ? -20 : 20,
+                    transformOrigin: effectiveDirection > 0 ? "left center" : "right center",
+                    transition: { duration: 0.16 },
+                  }}
+                  className={`rounded-2xl overflow-hidden shadow-xl border transition-colors duration-200 transform-gpu relative ${
+                    paperTheme === "parchment"
+                      ? "border-amber-200/50 shadow-amber-900/10"
+                      : paperTheme === "midnight"
+                      ? "border-[#222A3A] shadow-2xl"
+                      : "border-border/80 shadow-black/10"
+                  }`}
+                  style={{
+                    transformStyle: "preserve-3d",
+                    ...(paperTheme === "midnight"
+                      ? { filter: "invert(0.9) hue-rotate(180deg) brightness(0.95)" }
+                      : {}),
+                  }}
+                >
+                  {/* Subtle Book Spine crease on active reading canvas */}
+                  <div className="absolute left-0 inset-y-0 w-3 bg-gradient-to-r from-black/15 via-black/5 to-transparent pointer-events-none z-10" />
+                  <div className="absolute right-0 inset-y-0 w-2 bg-gradient-to-l from-black/10 to-transparent pointer-events-none z-10" />
+
+                  {doc && (
+                    <SingleCanvasPage
+                      doc={doc}
+                      pageNumber={currentPage}
+                      zoomLevel={zoomLevel}
+                      rotation={rotation}
+                      paperTheme={paperTheme}
+                      onRenderStateChange={setRendering}
+                    />
+                  )}
+                </motion.div>
+              </AnimatePresence>
             </div>
           ) : (
             /* Continuous Vertical Stream */

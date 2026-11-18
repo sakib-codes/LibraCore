@@ -13,6 +13,9 @@ import {
   Check,
   Copy,
   HelpCircle,
+  AlertTriangle,
+  RefreshCw,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
@@ -26,9 +29,9 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { WaveDotMatrix } from "./WaveDotMatrix";
+import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 
 /* ─── Transition Variants ─── */
 const formVariants = {
@@ -76,13 +79,15 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams?.get("redirectTo") || "/";
-  const { signIn, signUp, signInWithGoogle } = useAuth();
+  const { signIn, signUp, signInWithGoogle, loginWithGoogleDemo } = useAuth();
 
   const [activeTab, setActiveTab] = useState<AuthTab>(defaultTab);
   const [direction, setDirection] = useState(0); // +1 = going right (register), -1 = going left (signin)
 
   /* ── Google OAuth State ── */
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isGoogleDemoLoading, setIsGoogleDemoLoading] = useState(false);
+  const [isCheckingProvider, setIsCheckingProvider] = useState(false);
   const [showGoogleSetupHelp, setShowGoogleSetupHelp] = useState(false);
   const [copiedRedirectUri, setCopiedRedirectUri] = useState(false);
 
@@ -230,17 +235,18 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
   const handleGoogleSignIn = async () => {
     setIsGoogleLoading(true);
     try {
-      const destination = redirectTo && redirectTo !== "/" ? redirectTo : "/";
-      const { error } = await signInWithGoogle(destination);
-      if (error) {
+      const destination = redirectTo && redirectTo !== "/" ? redirectTo : "/dashboard";
+      const result = await signInWithGoogle(destination);
+      if (result.error) {
         setIsGoogleLoading(false);
-        const errorMsg = error.message;
+        const errorMsg = result.error.message;
         if (
+          result.isUnconfigured ||
           errorMsg.includes("provider is not enabled") ||
           errorMsg.includes("validation_failed")
         ) {
           toast.error(
-            "Google Authentication is not enabled in your Supabase project yet.",
+            "Google Authentication is not enabled in your Supabase project dashboard yet.",
             { duration: 6000 }
           );
           setShowGoogleSetupHelp(true);
@@ -255,6 +261,38 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
     }
   };
 
+  const handleDemoGoogleSignIn = async () => {
+    setIsGoogleDemoLoading(true);
+    try {
+      await loginWithGoogleDemo();
+      toast.success("Welcome, Dr. Evelyn Reed! Signed in as verified Google Scholar (Demo Mode).");
+      setShowGoogleSetupHelp(false);
+      const target = redirectTo && redirectTo !== "/" ? redirectTo : "/dashboard";
+      router.push(target);
+    } catch {
+      toast.error("Failed to sign in with demo Google Scholar account.");
+    } finally {
+      setIsGoogleDemoLoading(false);
+    }
+  };
+
+  const handleRecheckProvider = async () => {
+    setIsCheckingProvider(true);
+    try {
+      const res = await fetch("/api/auth/google-status");
+      const data = await res.json();
+      if (data.enabled) {
+        toast.success("Google OAuth is enabled and active in Supabase! You can now sign in.");
+      } else {
+        toast.error("Google provider is still disabled in Supabase. Please complete the setup steps.");
+      }
+    } catch {
+      toast.error("Failed to probe Supabase provider status.");
+    } finally {
+      setIsCheckingProvider(false);
+    }
+  };
+
   return (
     <div className="grid w-full lg:h-[650px] grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-2xl md:rounded-3xl border border-slate-200 dark:border-slate-700/60 shadow-xl dark:shadow-[0_12px_48px_rgba(0,0,0,0.6)] bg-white dark:bg-[#0d121f] transition-colors duration-300">
       {/* ── Left Scholarly Branding Panel ── */}
@@ -262,48 +300,52 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
         {/* 3D Wave Particle Dot Matrix Background */}
         <WaveDotMatrix className="absolute inset-0 pointer-events-none z-0" />
 
+        {/* Ambient legibility scrim to soften background dots directly behind text while keeping matrix fully active */}
+        <div className="absolute inset-0 pointer-events-none z-[1] bg-[radial-gradient(ellipse_at_35%_50%,rgba(248,250,252,0.85)_0%,rgba(248,250,252,0.5)_45%,transparent_75%)] dark:bg-[radial-gradient(ellipse_at_35%_50%,rgba(9,13,24,0.85)_0%,rgba(9,13,24,0.5)_45%,transparent_75%)]" />
+
         {/* Top: Clean Logo */}
         <Link
           href="/"
-          className="relative z-10 flex items-center gap-2.5 group w-fit"
+          className="relative z-10 flex items-center gap-2.5 group w-fit px-3 py-1.5 -ml-3 rounded-xl bg-white/60 dark:bg-[#0c1222]/60 backdrop-blur-md border border-slate-200/60 dark:border-slate-800/60 shadow-xs hover:bg-white/80 dark:hover:bg-[#0c1222]/80 transition-all"
           title="Return to LibraCore Platform Overview"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/40 group-hover:scale-105 transition-transform">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-md shadow-indigo-600/30 group-hover:scale-105 transition-transform">
             <BookOpen className="h-4 w-4" />
           </div>
-          <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">
+          <span className="text-base font-extrabold tracking-tight text-slate-950 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors">
             LibraCore
           </span>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 ml-1">
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-500/40 text-indigo-900 dark:text-indigo-200 shadow-xs">
             Academic v2.4
           </span>
         </Link>
 
         {/* Middle: Scholarly Statement */}
-        <div className="relative z-10 my-auto space-y-4.5 max-w-sm">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 px-3 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+        <div className="relative z-10 my-auto space-y-3.5 max-w-sm rounded-2xl bg-white/70 dark:bg-[#0c1222]/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 p-6 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.4)]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200/90 dark:border-indigo-500/40 bg-white/90 dark:bg-indigo-950/70 px-3 py-1 text-xs font-semibold text-indigo-950 dark:text-indigo-200 shadow-xs">
             <Shield className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
             <span>Scholarly Repository Hub</span>
           </div>
 
-          <h2 className="text-2xl lg:text-[26px] font-bold tracking-tight leading-snug text-slate-900 dark:text-white">
-            Access 2.4M+ peer-reviewed articles, datasets, and monographs instantly.
+          <h2 className="text-2xl lg:text-[24px] font-extrabold tracking-tight leading-snug text-slate-950 dark:text-white [text-shadow:0_1px_4px_rgba(255,255,255,0.8)] dark:[text-shadow:0_1px_6px_rgba(0,0,0,0.6)]">
+            Access 2.4M+ peer-reviewed resources instantly.
           </h2>
 
-          <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Empowering global research with lightning-fast citation analysis, secure full-text indexing, and collaborative institutional toolsets.
+          <p className="text-[14px] font-medium text-slate-700 dark:text-slate-300 leading-relaxed [text-shadow:0_1px_3px_rgba(255,255,255,0.9)] dark:[text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
+            Fast citation analysis, full-text indexing, and collaborative research tools.
           </p>
         </div>
 
         {/* Bottom Metrics */}
-        <div className="relative z-10 pt-4 border-t border-slate-200 dark:border-slate-800/80 flex items-center gap-8">
-          <div>
-            <h4 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">1.2M+</h4>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">Downloads / Mo</p>
+        <div className="relative z-10 p-3.5 rounded-2xl bg-white/75 dark:bg-[#0c1222]/75 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs flex items-center justify-between">
+          <div className="px-2">
+            <h4 className="text-xl font-extrabold tracking-tight text-slate-950 dark:text-white">1.2M+</h4>
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Downloads / Month</p>
           </div>
-          <div>
+          <div className="h-8 w-px bg-slate-200 dark:bg-slate-800" />
+          <div className="px-2">
             <h4 className="text-xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">99.9%</h4>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">Index Uptime</p>
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Index Uptime</p>
           </div>
         </div>
       </div>
@@ -355,7 +397,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
             </div>
 
             {/* Pinned Heading & Subtitle slot with smooth text crossfade */}
-            <div className="mt-8 text-center min-h-[52px] flex flex-col justify-center">
+            <div className="mt-4 sm:mt-5 text-center min-h-[48px] flex flex-col justify-center">
               <AnimatePresence mode="wait" initial={false}>
                 {activeTab === "signin" ? (
                   <motion.div
@@ -384,7 +426,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                       Create Reader Account
                     </h1>
                     <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                      Join scholars and researchers utilizing LibrisAI for accelerated literature discovery.
+                      Join scholars accelerating literature discovery.
                     </p>
                   </motion.div>
                 )}
@@ -393,7 +435,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
           </div>
 
           {/* ── Zone 2: Animated Middle Form Content Area ── */}
-          <div className="flex-1 flex flex-col min-h-0 overflow-hidden my-auto py-2">
+          <div className="flex-1 flex flex-col min-h-0 overflow-hidden justify-start pt-1 pb-1">
             <AnimatePresence mode="wait" custom={direction} initial={false}>
               {activeTab === "signin" ? (
                 <motion.div
@@ -403,7 +445,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  className="flex-1 flex flex-col justify-center py-2"
+                  className="flex-1 flex flex-col justify-start pt-2"
                 >
                   <form onSubmit={handleSignIn} className="space-y-4" autoComplete="off">
                     {/* Hidden dummy credentials trap to intercept aggressive Chrome/Safari autofill */}
@@ -494,7 +536,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  className="flex-1 flex flex-col justify-center py-1"
+                  className="flex-1 flex flex-col justify-start pt-1"
                 >
                   <form onSubmit={handleRegister} className="space-y-3.5" autoComplete="off">
                     {/* Hidden dummy credentials trap to intercept aggressive Chrome/Safari autofill */}
@@ -591,7 +633,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                       </div>
                     </div>
 
-                    <div className="pt-3">
+                    <div className="pt-2">
                       <Button
                         type="submit"
                         disabled={registerLoading}
@@ -607,9 +649,9 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
           </div>
 
           {/* ── Zone 3: Pinned Fixed Bottom Area (Divider, Google SSO, Switch Link) ── */}
-          <div className="shrink-0 pt-1 space-y-3">
+          <div className="shrink-0 pt-4 sm:pt-5 space-y-3.5 sm:space-y-4">
             {/* Pinned Divider */}
-            <div className="relative flex items-center justify-center h-4">
+            <div className="relative flex items-center justify-center py-1.5">
               <div className="absolute inset-0 flex items-center" aria-hidden="true">
                 <div className="w-full border-t border-slate-200 dark:border-slate-700/60" />
               </div>
@@ -692,7 +734,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
 
       {/* Google OAuth Setup Help Modal */}
       <Dialog open={showGoogleSetupHelp} onOpenChange={setShowGoogleSetupHelp}>
-        <DialogContent className="max-w-lg border-border/80 bg-background/95 backdrop-blur-xl">
+        <DialogContent className="max-w-xl border-border/80 bg-background/95 backdrop-blur-xl">
           <DialogHeader>
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
@@ -700,19 +742,67 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold">
-                  Enable Google Auth in Supabase
+                  Google Authentication Configuration
                 </DialogTitle>
                 <DialogDescription className="text-xs text-muted-foreground">
-                  Google sign-in requires enabling the Google provider in your Supabase project dashboard.
+                  Google OAuth provider configuration guide &amp; instant demo scholar access.
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
 
           <div className="space-y-3.5 text-xs text-muted-foreground pt-1">
+            {/* Live Error Telemetry Banner */}
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 flex items-start gap-2.5">
+              <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+              <div className="text-xs space-y-1">
+                <p className="font-semibold text-amber-600 dark:text-amber-400">
+                  Supabase Status: Provider &quot;google&quot; is not enabled
+                </p>
+                <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
+                  Supabase GoTrue returned HTTP 400 (<code className="font-mono font-semibold">validation_failed</code>) because Google OAuth credentials have not been configured in your project dashboard (<code className="font-mono text-foreground font-semibold">puqhgzyzvheicbwngjfx</code>).
+                </p>
+              </div>
+            </div>
+
+            {/* Instant Demo Option */}
+            <div className="rounded-xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/50 dark:bg-indigo-950/20 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                  <span className="text-xs font-semibold text-foreground">Want to test immediately?</span>
+                </div>
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
+                  Instant Access
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Experience the complete scholar workspace, reading history, and research collections as a verified Google Scholar without configuring cloud credentials.
+              </p>
+              <Button
+                type="button"
+                onClick={handleDemoGoogleSignIn}
+                disabled={isGoogleDemoLoading}
+                className="w-full h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-md shadow-indigo-600/20 cursor-pointer flex items-center justify-center gap-2"
+              >
+                {isGoogleDemoLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
+                    <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
+                    <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
+                    <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05" />
+                    <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335" />
+                  </svg>
+                )}
+                <span>Continue as Dr. Evelyn Reed (Verified Google Scholar Demo)</span>
+              </Button>
+            </div>
+
+            {/* Step 1 */}
             <div className="rounded-xl border border-border/70 bg-muted/40 p-3 space-y-2">
               <p className="font-semibold text-foreground text-xs flex items-center gap-1.5">
-                <span>Step 1: Google Cloud Console</span>
+                <span>Step 1: Google Cloud Console Credentials</span>
                 <a
                   href="https://console.cloud.google.com/apis/credentials"
                   target="_blank"
@@ -722,7 +812,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                   Open Console <ExternalLink className="h-3 w-3" />
                 </a>
               </p>
-              <p>Create an OAuth 2.0 Client ID (Web Application) and add this Authorized Redirect URI:</p>
+              <p className="text-[11px]">Create an OAuth 2.0 Client ID (Web Application) and add this Authorized Redirect URI:</p>
               <div className="flex items-center gap-2 bg-background/80 rounded-lg p-2 border border-border/60">
                 <code className="text-[11px] font-mono text-foreground flex-1 break-all select-all">
                   https://puqhgzyzvheicbwngjfx.supabase.co/auth/v1/callback
@@ -749,9 +839,10 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
               </div>
             </div>
 
+            {/* Step 2 */}
             <div className="rounded-xl border border-border/70 bg-muted/40 p-3 space-y-2">
               <p className="font-semibold text-foreground text-xs flex items-center gap-1.5">
-                <span>Step 2: Supabase Project Dashboard</span>
+                <span>Step 2: Supabase Project Providers</span>
                 <a
                   href="https://supabase.com/dashboard/project/puqhgzyzvheicbwngjfx/auth/providers"
                   target="_blank"
@@ -761,12 +852,36 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                   Open Providers <ExternalLink className="h-3 w-3" />
                 </a>
               </p>
-              <ol className="list-decimal list-inside space-y-1">
+              <ol className="list-decimal list-inside space-y-1 text-[11px]">
                 <li>Go to <strong>Authentication &rarr; Providers &rarr; Google</strong></li>
                 <li>Toggle on <strong>Enable Google provider</strong></li>
                 <li>Paste your <strong>Client ID</strong> and <strong>Client Secret</strong></li>
                 <li>Click <strong>Save</strong></li>
               </ol>
+            </div>
+
+            {/* Footer Actions */}
+            <div className="flex items-center justify-between pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isCheckingProvider}
+                onClick={handleRecheckProvider}
+                className="h-8 text-xs gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isCheckingProvider ? "animate-spin" : ""}`} />
+                <span>{isCheckingProvider ? "Testing Connection..." : "Re-test Supabase Connection"}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowGoogleSetupHelp(false)}
+                className="h-8 text-xs cursor-pointer"
+              >
+                Close
+              </Button>
             </div>
           </div>
         </DialogContent>
@@ -779,9 +894,10 @@ export default function AuthFormPanel({ defaultTab = "signin" }: AuthFormPanelPr
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[50vh] items-center justify-center">
-          <Loader2 className="h-7 w-7 animate-spin text-indigo-500" />
-        </div>
+        <PrecisionCenteredLoader
+          label="Loading authentication portal..."
+          className="min-h-[420px]"
+        />
       }
     >
       <AuthFormPanelInner defaultTab={defaultTab} />

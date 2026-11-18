@@ -7,9 +7,7 @@ import {
   Bell,
   Sparkles,
   MessageSquare,
-  Network,
   HardDrive,
-  BookOpen,
   CheckCheck,
   Trash2,
   ExternalLink,
@@ -21,99 +19,40 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import {
+  getStoredNotifications,
+  saveStoredNotifications,
+  markNotificationAsRead as markReadInStore,
+  markAllNotificationsAsRead as markAllReadInStore,
+  clearAllNotifications as clearInStore,
+  NOTIFICATIONS_EVENT_NAME,
+  type NotificationItem,
+} from "@/lib/notifications";
 
-export interface NotificationItem {
-  id: string;
-  title: string;
-  description: string;
-  timestamp: string;
-  type: "academic" | "system" | "ai";
-  href: string;
-  read: boolean;
-}
-
-const DEFAULT_NOTIFICATIONS: NotificationItem[] = [
-  {
-    id: "notif-1",
-    title: "Collaborative Marginalia Reply",
-    description: "Prof. Marcus Sterling replied to your critique on Shor's Algorithm.",
-    timestamp: "12m ago",
-    type: "academic",
-    href: "/books/b-crypto",
-    read: false,
-  },
-  {
-    id: "notif-2",
-    title: "LibraCore AI Indexing Complete",
-    description: "Full-text token reduction reached 94.2% on Designing Data-Intensive Applications.",
-    timestamp: "45m ago",
-    type: "ai",
-    href: "/books/b1",
-    read: false,
-  },
-  {
-    id: "notif-3",
-    title: "Citation Graph Expansion",
-    description: "3 new cross-citations linked in Topological Quantum Networks.",
-    timestamp: "2h ago",
-    type: "academic",
-    href: "/catalog/graph",
-    read: false,
-  },
-  {
-    id: "notif-4",
-    title: "Storage Quota Telemetry",
-    description: "Institutional repository storage allocation reached 78% (7.8 GB / 10 GB).",
-    timestamp: "1d ago",
-    type: "system",
-    href: "/admin?tab=settings",
-    read: true,
-  },
-  {
-    id: "notif-5",
-    title: "Monograph Asset Synchronized",
-    description: "Meditations: Audio Edition & Commentary is now cached in high-fidelity audio stream.",
-    timestamp: "2d ago",
-    type: "system",
-    href: "/books/b3",
-    read: true,
-  },
-];
-
-const STORAGE_KEY = "librisai_notifications_state";
+export { type NotificationItem };
 
 export function NotificationsPopover() {
   const router = useRouter();
-  const [notifications, setNotifications] = useState<NotificationItem[]>(DEFAULT_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<"all" | "academic" | "system" | "ai">("all");
   const [open, setOpen] = useState(false);
 
-  // Load persisted state from localStorage on mount
+  // Load and reactively listen to dispatches
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setNotifications(parsed);
-        }
-      }
-    } catch {
-      // Ignore parsing errors
-    }
-  }, []);
+    const sync = () => {
+      setNotifications(getStoredNotifications());
+    };
+    sync();
 
-  const saveNotifications = (items: NotificationItem[]) => {
-    setNotifications(items);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch {
-      // Ignore storage errors
-    }
-  };
+    window.addEventListener(NOTIFICATIONS_EVENT_NAME, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(NOTIFICATIONS_EVENT_NAME, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -123,25 +62,25 @@ export function NotificationsPopover() {
   });
 
   const markAllAsRead = () => {
-    const updated = notifications.map((n) => ({ ...n, read: true }));
-    saveNotifications(updated);
+    markAllReadInStore();
+    setNotifications(getStoredNotifications());
   };
 
   const markAsRead = (id: string) => {
-    const updated = notifications.map((n) =>
-      n.id === id ? { ...n, read: true } : n
-    );
-    saveNotifications(updated);
+    markReadInStore(id);
+    setNotifications(getStoredNotifications());
   };
 
   const dismissNotification = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const updated = notifications.filter((n) => n.id !== id);
-    saveNotifications(updated);
+    saveStoredNotifications(updated);
+    setNotifications(updated);
   };
 
   const clearAll = () => {
-    saveNotifications([]);
+    clearInStore();
+    setNotifications([]);
   };
 
   const handleNotificationClick = (item: NotificationItem) => {

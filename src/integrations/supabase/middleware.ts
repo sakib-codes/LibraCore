@@ -45,13 +45,29 @@ export async function updateSession(request: NextRequest) {
   if (!activeUser) {
     const rawCookie = request.cookies.get("libris_session")?.value;
     if (rawCookie) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(rawCookie));
-        if (parsed?.userId) {
-          activeUser = { id: parsed.userId, email: parsed.email } as any;
-          activeRole = parsed.role || "user";
+      let str = rawCookie;
+      for (let i = 0; i < 5; i++) {
+        try {
+          const parsed = JSON.parse(str);
+          if (parsed && typeof parsed === "object" && (parsed.userId || parsed.id)) {
+            activeUser = { id: parsed.userId || parsed.id, email: parsed.email } as any;
+            activeRole = parsed.role || "user";
+            break;
+          }
+          if (typeof parsed === "string") {
+            str = parsed;
+            continue;
+          }
+        } catch {
+          try {
+            const decoded = decodeURIComponent(str);
+            if (decoded === str) break;
+            str = decoded;
+          } catch {
+            break;
+          }
         }
-      } catch {}
+      }
     }
   }
 
@@ -123,7 +139,7 @@ export async function updateSession(request: NextRequest) {
       return supabaseResponse;
     }
 
-    // Check user_roles table for 'admin' if role not determined from session
+    // Check user_roles and profiles tables for 'admin' if role not determined from session
     if (activeUser && activeUser.id) {
       const { data: roleData } = await supabase
         .from("user_roles")
@@ -132,7 +148,18 @@ export async function updateSession(request: NextRequest) {
         .eq("role", "admin")
         .maybeSingle();
 
-      if (!roleData) {
+      let hasAdmin = !!roleData;
+      if (!hasAdmin) {
+        const { data: profData } = await supabase
+          .from("profiles")
+          .select("role")
+          .eq("id", activeUser.id)
+          .eq("role", "admin")
+          .maybeSingle();
+        hasAdmin = !!profData;
+      }
+
+      if (!hasAdmin) {
         const url = request.nextUrl.clone();
         url.pathname = "/dashboard";
         return NextResponse.redirect(url);

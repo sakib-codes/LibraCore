@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import {
   FileText,
   Headphones,
@@ -9,7 +9,6 @@ import {
   RotateCcw,
   Volume2,
   Maximize2,
-  Download,
   ZoomIn,
   ZoomOut,
   ChevronLeft,
@@ -23,8 +22,6 @@ import {
   PenTool,
   Sparkles,
   Trash2,
-  Share2,
-  Type,
   FileDown,
   X,
   Plus,
@@ -36,11 +33,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { formatDuration, cn } from "@/lib/utils";
 import type { FileType } from "@/integrations/supabase/types";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { PdfCanvasViewer } from "@/components/shared/pdf-canvas-viewer";
+import { addNotification } from "@/lib/notifications";
 
 export interface ResearchNote {
   id: string;
@@ -48,6 +46,8 @@ export interface ResearchNote {
   text: string;
   timestamp: string;
   tag?: string;
+  bookId?: string;
+  bookTitle?: string;
 }
 
 export interface PageBookmark {
@@ -55,6 +55,8 @@ export interface PageBookmark {
   page: number;
   label: string;
   timestamp: string;
+  bookId?: string;
+  bookTitle?: string;
 }
 
 interface BookPreviewReaderProps {
@@ -68,6 +70,10 @@ interface BookPreviewReaderProps {
   pageCount?: number | null;
   onDownload?: () => void;
   description?: string;
+  publisher?: string | null;
+  publishedYear?: number | null;
+  isbn?: string | null;
+  initialPage?: number;
 }
 
 export interface AudioSection {
@@ -104,18 +110,96 @@ export function BookPreviewReader({
   fileUrl,
   fileType,
   durationSeconds,
-  pageCount = 342,
-  onDownload,
+  pageCount,
   description,
+  publisher,
+  publishedYear,
+  isbn,
+  initialPage,
 }: BookPreviewReaderProps) {
   const [activeTab, setActiveTab] = useState<"reader" | "audio" | "bibtex">("reader");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(
+    initialPage && initialPage > 0 ? initialPage : 1
+  );
   const [zoomLevel, setZoomLevel] = useState(100);
   const [paperTheme, setPaperTheme] = useState<"paper" | "parchment" | "midnight">("paper");
   const [fontFamily, setFontFamily] = useState<"serif" | "sans" | "mono">("serif");
   const [lineSpacing, setLineSpacing] = useState<"normal" | "relaxed" | "loose">("relaxed");
   const [pageInput, setPageInput] = useState(String(currentPage));
   const [copiedBibtex, setCopiedBibtex] = useState(false);
+  const [pageDirection, setPageDirection] = useState(1);
+
+  // Real PDF Canvas vs Typeset Manuscript View Mode (Milestone 66)
+  const isPdf = fileType?.toLowerCase() === "pdf";
+  const [readerDisplayMode, setReaderDisplayMode] = useState<"pdf" | "manuscript">(
+    isPdf && fileUrl ? "pdf" : "manuscript"
+  );
+  const [totalPages, setTotalPages] = useState<number>(pageCount || 1);
+
+  const goToPrevPage = useCallback(() => {
+    setPageDirection(-1);
+    setCurrentPage((p) => Math.max(1, p - 1));
+  }, []);
+
+  const goToNextPage = useCallback(() => {
+    setPageDirection(1);
+    setCurrentPage((p) => Math.min(totalPages, p + 1));
+  }, [totalPages]);
+
+  const goToPage = useCallback((targetPage: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, targetPage));
+    setPageDirection(clamped >= currentPage ? 1 : -1);
+    setCurrentPage(clamped);
+  }, [currentPage, totalPages]);
+
+  useEffect(() => {
+    if (pageCount && pageCount > 0) {
+      setTotalPages(pageCount);
+    }
+  }, [pageCount]);
+
+  const prevInitialPageRef = useRef(initialPage);
+
+  // Synchronize initialPage prop updates only when initialPage itself actually changes (e.g. from query params or external links)
+  useEffect(() => {
+    if (
+      initialPage !== undefined &&
+      initialPage !== prevInitialPageRef.current &&
+      initialPage > 0 &&
+      initialPage <= totalPages
+    ) {
+      prevInitialPageRef.current = initialPage;
+      goToPage(initialPage);
+    }
+  }, [initialPage, totalPages, goToPage]);
+
+  // Keyboard arrow navigation for seamless page flipping
+  useEffect(() => {
+    if (activeTab !== "reader") return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goToPrevPage();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goToNextPage();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeTab, goToPrevPage, goToNextPage]);
 
   // In-Reader Annotation & Bookmarks State (Milestone 10)
   const [notebookOpen, setNotebookOpen] = useState(false);
@@ -126,7 +210,6 @@ export function BookPreviewReader({
   const [newBookmarkLabel, setNewBookmarkLabel] = useState("");
   const [showAddBookmarkInput, setShowAddBookmarkInput] = useState(false);
 
-  const totalPages = pageCount || 342;
   const storageKeyPrefix = `libris_research_${title.slice(0, 24).replace(/\s+/g, "_")}`;
 
   // Load saved annotations from localStorage
@@ -136,30 +219,14 @@ export function BookPreviewReader({
       if (savedBm) {
         setBookmarks(JSON.parse(savedBm));
       } else {
-        // Initial sample scholarly anchor
-        setBookmarks([
-          {
-            id: "bm-1",
-            page: 1,
-            label: "Introduction & Theoretical Bounds",
-            timestamp: "Initial Archive Index",
-          },
-        ]);
+        setBookmarks([]);
       }
 
       const savedNotes = localStorage.getItem(`${storageKeyPrefix}_notes`);
       if (savedNotes) {
         setNotes(JSON.parse(savedNotes));
       } else {
-        setNotes([
-          {
-            id: "note-1",
-            page: 1,
-            text: "Core theorem reduction to high-dimensional shortest vector problem (SVP). Cross-reference with Regev 2005.",
-            timestamp: new Date().toLocaleDateString(),
-            tag: "Methodology",
-          },
-        ]);
+        setNotes([]);
       }
     } catch {
       // local storage unavailable fallback
@@ -194,17 +261,27 @@ export function BookPreviewReader({
       saveBookmarksToStorage(updated);
       toast.info(`Removed bookmark for Page ${currentPage}`);
     } else {
+      const effectiveBookId = bookId || id;
       const newBm: PageBookmark = {
         id: `bm-${Date.now()}`,
         page: currentPage,
         label: newBookmarkLabel.trim() || `Bookmark at Page ${currentPage}`,
         timestamp: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        bookId: effectiveBookId,
+        bookTitle: title,
       };
       const updated = [...bookmarks, newBm].sort((a, b) => a.page - b.page);
       saveBookmarksToStorage(updated);
       setNewBookmarkLabel("");
       setShowAddBookmarkInput(false);
       toast.success(`Bookmarked Page ${currentPage}!`);
+
+      addNotification({
+        title: "Manuscript Page Bookmarked",
+        description: `Bookmarked Page ${currentPage} of "${title}".`,
+        type: "academic",
+        href: effectiveBookId ? `/books/${effectiveBookId}?page=${currentPage}` : "/dashboard?tab=notebooks",
+      });
     }
   };
 
@@ -220,6 +297,7 @@ export function BookPreviewReader({
     e.preventDefault();
     if (!newNoteText.trim()) return;
 
+    const effectiveBookId = bookId || id;
     const newNote: ResearchNote = {
       id: `note-${Date.now()}`,
       page: currentPage,
@@ -231,12 +309,21 @@ export function BookPreviewReader({
         minute: "2-digit",
       }),
       tag: "Marginalia",
+      bookId: effectiveBookId,
+      bookTitle: title,
     };
 
     const updated = [newNote, ...notes];
     saveNotesToStorage(updated);
     setNewNoteText("");
     toast.success(`Research note saved for Page ${currentPage}!`);
+
+    addNotification({
+      title: "Research Note Recorded",
+      description: `Saved marginalia for Page ${currentPage} of "${title}".`,
+      type: "academic",
+      href: effectiveBookId ? `/books/${effectiveBookId}?page=${currentPage}` : "/dashboard?tab=notebooks",
+    });
   };
 
   const deleteNote = (id: string) => {
@@ -288,7 +375,7 @@ export function BookPreviewReader({
     e.preventDefault();
     const p = parseInt(pageInput, 10);
     if (!isNaN(p) && p >= 1 && p <= totalPages) {
-      setCurrentPage(p);
+      goToPage(p);
     } else {
       setPageInput(String(currentPage));
     }
@@ -320,10 +407,10 @@ export function BookPreviewReader({
     },
     {
       id: "executive",
-      title: "Executive Summary & Provable Bounds",
-      subtitle: "Mathematical formalisms, theoretical guarantees & bounds",
+      title: "Executive Summary & Methodological Bounds",
+      subtitle: "Formalisms, theoretical guarantees & research bounds",
       text: cleanTextForSpeech(
-        `Executive Summary of ${title}. The methodology employed in this monograph combines rigorous theoretical formalization with empirical benchmark evaluation. The author, ${author}, establishes provable bounds, analyzes asymptotic complexities, and delineates operational parameters across distributed environments. Cross-disciplinary implications are synthesized to provide researchers with verifiable, reproducible models.`
+        `Executive Summary of ${title}. The methodology employed in this monograph combines rigorous theoretical formalization with empirical benchmark evaluation. The author, ${author}, establishes clear frameworks, analyzes foundational complexities, and delineates operational parameters. Cross-disciplinary implications are synthesized to provide researchers with verifiable, reproducible insights.`
       ),
     },
     {
@@ -331,23 +418,23 @@ export function BookPreviewReader({
       title: "Chapter 1: Foundational Framework",
       subtitle: "System model, primary assumptions, and definitions",
       text: cleanTextForSpeech(
-        `Chapter 1: Foundational Framework and Methodological Grounding. We formalize the primary assumptions under which the system operates. Prior research has identified vulnerabilities in naive implementations. In contrast, our construction guarantees resilience against active adversaries while maintaining optimal asymptotic communication efficiency across heterogeneous nodes.`
+        `Chapter 1: Foundational Framework and Methodological Grounding for ${title}. We formalize the primary assumptions under which this research operates. The author, ${author}, establishes baseline models, identifying core challenges in conventional approaches and developing structured theoretical foundations.`
       ),
     },
     {
       id: "ch2",
-      title: "Chapter 2: Core Algorithmic Protocols",
-      subtitle: "Protocol design, reduction proofs, and bounds",
+      title: "Chapter 2: Core Analytical Protocols",
+      subtitle: "Methodological design, proof mechanisms, and models",
       text: cleanTextForSpeech(
-        `Chapter 2: Core Algorithmic Design and Reduction Proofs. We introduce the core protocol algorithm. The protocol operates in deterministic rounds, ensuring state synchronization without redundant message overhead. Lemma 2.1 establishes correctness under standard cryptographic assumptions, reducing security directly to the hardness of the underlying lattice problem.`
+        `Chapter 2: Core Analytical Design and Formulation in ${title}. We examine the primary mechanics and protocols proposed by ${author}. The work demonstrates structural correctness, analytical rigor, and stability under variable research conditions.`
       ),
     },
     {
       id: "ch3",
-      title: "Chapter 3: Empirical Validation & Benchmark",
-      subtitle: "High-throughput evaluation and concluding synthesis",
+      title: "Chapter 3: Empirical Validation & Findings",
+      subtitle: "Evaluation metrics and concluding synthesis",
       text: cleanTextForSpeech(
-        `Chapter 3: Empirical Validation and Performance Analysis. To validate theoretical guarantees, extensive simulations were conducted across scaled testbeds. Our implementation achieves a seventy-four percent reduction in verification latency compared to existing baselines, confirming feasibility for high-assurance academic and production deployment.`
+        `Chapter 3: Empirical Validation and Performance Analysis for ${title}. To substantiate theoretical guarantees, comprehensive evaluations and comparative analyses are detailed. The monograph confirms reproducibility and outlines prospective research horizons.`
       ),
     },
   ];
@@ -397,6 +484,7 @@ export function BookPreviewReader({
     return () => {
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
+        window.speechSynthesis.onvoiceschanged = null;
       }
     };
   }, []);
@@ -632,16 +720,20 @@ export function BookPreviewReader({
     setTimeout(() => setCopiedTranscript(false), 2000);
   };
 
-  const bibtexContent = `@article{adams2025cryptographic,
+  const citeYear = publishedYear || new Date().getFullYear();
+  const authorClean = (author.split(",")[0] || author).trim();
+  const authorLastName = (authorClean.split(" ").pop() || "monograph").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const titleSlug = (title.split(" ")[0] || "study").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const citeKey = `${authorLastName}${citeYear}${titleSlug}`;
+  const pubName = publisher || "LibraCore Digital Academic Repository";
+
+  const bibtexContent = `@misc{${citeKey},
   title={${title}},
   author={${author}},
-  journal={Academic Press Monographs in Computer Science},
-  volume={48},
-  number={2},
-  pages={1--${totalPages}},
-  year={2025},
-  publisher={Oxford / Cambridge Scholarly Press},
-  doi={10.1016/j.librisai.2025.04.012}
+  year={${citeYear}},
+  publisher={${pubName}},
+${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
+  note={Archived in LibraCore Digital Library}
 }`;
 
   const handleCopyBibtex = () => {
@@ -723,7 +815,7 @@ export function BookPreviewReader({
               size="icon"
               className="h-7 w-7 rounded-md"
               disabled={currentPage <= 1}
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              onClick={goToPrevPage}
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </Button>
@@ -744,7 +836,7 @@ export function BookPreviewReader({
               size="icon"
               className="h-7 w-7 rounded-md"
               disabled={currentPage >= totalPages}
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              onClick={goToNextPage}
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </Button>
@@ -765,7 +857,37 @@ export function BookPreviewReader({
           </div>
 
           {/* Paper Tone Selector & Zoom */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Real PDF Canvas vs Typeset Manuscript Switcher (Milestone 66) */}
+            {isPdf && fileUrl && (
+              <div className="flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5 text-[11px] font-medium">
+                <button
+                  type="button"
+                  onClick={() => setReaderDisplayMode("pdf")}
+                  className={`px-2 py-0.5 rounded-md transition-all flex items-center gap-1 ${
+                    readerDisplayMode === "pdf" ? "bg-card text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                  title="Switch to PDF Canvas Viewer"
+                >
+                  <FileText className="h-3 w-3" />
+                  <span className="hidden sm:inline">PDF Document</span>
+                  <span className="sm:hidden">PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReaderDisplayMode("manuscript")}
+                  className={`px-2 py-0.5 rounded-md transition-all flex items-center gap-1 ${
+                    readerDisplayMode === "manuscript" ? "bg-card text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                  title="Switch to Typeset Manuscript"
+                >
+                  <BookOpen className="h-3 w-3" />
+                  <span className="hidden sm:inline">Manuscript</span>
+                  <span className="sm:hidden">Text</span>
+                </button>
+              </div>
+            )}
+
             {/* Tone Selector */}
             <div className="hidden sm:flex items-center rounded-lg border border-border/70 bg-muted/40 p-0.5 text-[11px] font-medium">
               <button
@@ -845,26 +967,84 @@ export function BookPreviewReader({
           id="document-canvas"
           className="flex-1 bg-muted/30 p-4 sm:p-8 flex items-center justify-center min-h-[540px] overflow-auto transition-all"
         >
-          {activeTab === "reader" && (
-            /* Scholarly Manuscript Canvas matching Image 2 */
+          {activeTab === "reader" && readerDisplayMode === "pdf" && fileUrl ? (
+            /* Real Binary PDF Canvas Renderer via PDF.js */
+            <div className="w-full h-full min-h-[560px] flex flex-col items-center">
+              <PdfCanvasViewer
+                fileUrl={fileUrl}
+                currentPage={currentPage}
+                zoomLevel={zoomLevel}
+                paperTheme={paperTheme}
+                pageDirection={pageDirection}
+                onPageChange={(p) => {
+                  goToPage(p);
+                  setPageInput(String(p));
+                }}
+                onTotalPagesLoaded={(total) => {
+                  setTotalPages(total);
+                  if (currentPage > total) {
+                    goToPage(total);
+                  }
+                }}
+                onSwitchToManuscript={() => setReaderDisplayMode("manuscript")}
+              />
+            </div>
+          ) : activeTab === "reader" ? (
+            /* Scholarly Manuscript Canvas with 3D Book Page-Flip */
             <div
-              style={{ transform: `scale(${zoomLevel / 100})`, transformOrigin: "top center" }}
-              className={`w-full max-w-2xl border rounded-2xl p-8 sm:p-12 shadow-lg space-y-6 transition-all duration-200 ${
-                fontFamily === "serif" ? "font-serif" : fontFamily === "mono" ? "font-mono" : "font-sans"
-              } ${
-                lineSpacing === "loose"
-                  ? "leading-loose"
-                  : lineSpacing === "relaxed"
-                  ? "leading-relaxed"
-                  : "leading-normal"
-              } ${
-                paperTheme === "parchment"
-                  ? "bg-[#FAF7F2] text-[#27272A] border-[#E8E2D8] shadow-amber-900/5"
-                  : paperTheme === "midnight"
-                  ? "bg-[#090D16] text-[#E2E8F0] border-slate-800 shadow-2xl"
-                  : "bg-card text-foreground border-border/80"
-              }`}
+              style={{
+                transform: `scale(${zoomLevel / 100})`,
+                transformOrigin: "top center",
+                perspective: 1200,
+                transformStyle: "preserve-3d",
+              }}
+              className="w-full max-w-2xl flex justify-center py-2"
             >
+              <AnimatePresence mode="wait" custom={pageDirection}>
+                <motion.div
+                  key={currentPage}
+                  custom={pageDirection}
+                  style={{ transformStyle: "preserve-3d" }}
+                  initial={{
+                    opacity: 0,
+                    rotateY: pageDirection > 0 ? 20 : -20,
+                    transformOrigin: pageDirection > 0 ? "left center" : "right center",
+                  }}
+                  animate={{
+                    opacity: 1,
+                    rotateY: 0,
+                    transition: {
+                      type: "spring",
+                      stiffness: 280,
+                      damping: 26,
+                    },
+                  }}
+                  exit={{
+                    opacity: 0,
+                    rotateY: pageDirection > 0 ? -20 : 20,
+                    transformOrigin: pageDirection > 0 ? "left center" : "right center",
+                    transition: { duration: 0.16 },
+                  }}
+                  className={`w-full border rounded-2xl p-8 sm:p-12 shadow-xl space-y-6 transition-colors duration-200 transform-gpu relative overflow-hidden ${
+                    fontFamily === "serif" ? "font-serif" : fontFamily === "mono" ? "font-mono" : "font-sans"
+                  } ${
+                    lineSpacing === "loose"
+                      ? "leading-loose"
+                      : lineSpacing === "relaxed"
+                      ? "leading-relaxed"
+                      : "leading-normal"
+                  } ${
+                    paperTheme === "parchment"
+                      ? "bg-[#FAF7F2] text-[#27272A] border-[#E8E2D8] shadow-amber-900/5 dark:bg-[#1f1d18] dark:text-[#E2D8C6] dark:border-[#38332A]"
+                      : paperTheme === "midnight"
+                      ? "bg-[#090D16] text-[#E2E8F0] border-slate-800 shadow-2xl"
+                      : "bg-card text-foreground border-border/80"
+                  }`}
+                >
+                  {/* Authentic 3D Book Spine crease & inner fold shadows on active reading page */}
+                  <div className="absolute left-0 inset-y-0 w-4 bg-gradient-to-r from-black/25 via-black/5 to-transparent dark:from-black/40 dark:via-black/10 pointer-events-none" />
+                  <div className="absolute left-0 inset-y-0 w-px bg-black/15 dark:bg-white/10 pointer-events-none" />
+                  <div className="absolute right-0 inset-y-0 w-2.5 bg-gradient-to-l from-black/15 to-transparent dark:from-black/30 pointer-events-none" />
               {/* Manuscript Page Header */}
               <div className="text-center space-y-2 border-b border-border/60 pb-6 relative">
                 {isCurrentPageBookmarked && (
@@ -874,13 +1054,13 @@ export function BookPreviewReader({
                   </div>
                 )}
                 <span className="text-[10px] uppercase font-sans font-bold tracking-widest text-muted-foreground">
-                  Academic Press Monograph • Page {currentPage}
+                  Academic Monograph • Page {currentPage} of {totalPages}
                 </span>
-                <h1 className="text-xl sm:text-2xl font-black font-sans tracking-tight">
+                <h1 className="text-xl sm:text-2xl font-bold dark:font-semibold font-sans tracking-tight">
                   {title}
                 </h1>
                 <p className="text-xs uppercase font-sans font-bold tracking-wider text-muted-foreground">
-                  {author.toUpperCase()}, Department of Computer Science
+                  {author.toUpperCase()}
                 </p>
               </div>
 
@@ -890,43 +1070,41 @@ export function BookPreviewReader({
                   {/* Abstract */}
                   <div className="space-y-2">
                     <h3 className="text-xs font-sans font-bold uppercase tracking-wider text-primary">
-                      Abstract
+                      Abstract & Executive Synopsis
                     </h3>
-                    <p className="text-xs sm:text-sm text-justify opacity-90">
-                      As computational paradigms shift toward quantum supremacy, classical cryptographic primitives face unprecedented threats. This monograph provides a rigorous mathematical foundation for post-quantum security models, exploring lattice-based constructions, error-correcting codes, and multivariate polynomial equations. We present novel theorems and security proofs designed for high-assurance enterprise systems.
+                    <p className="text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
+                      {description ||
+                        `This academic monograph provides a comprehensive and peer-reviewed exploration of ${title}. Authored by ${author}, the work develops core analytical frameworks, investigates critical theoretical questions, and establishes foundational models designed for scholarly advancement and empirical evaluation.`}
                     </p>
                   </div>
 
                   {/* Section 1 with Editorial Drop Cap */}
                   <div className="space-y-2 pt-2">
                     <h3 className="text-xs font-sans font-bold uppercase tracking-wider text-primary">
-                      1. Introduction to Post-Quantum Cryptography
+                      1. Methodological Scope & Introduction
                     </h3>
-                    <p className="dropcap text-xs sm:text-sm text-justify opacity-90">
-                      The security of contemporary digital infrastructure relies heavily on integer factorization and discrete logarithm problems, both of which are vulnerable to polynomial-time attacks via Shor&apos;s algorithm on quantum processors. Transitioning to quantum-resistant primitives requires rebuilding core trust anchors from algebraic structures that remain intractable for both classical and quantum architectures.
+                    <p className="dropcap text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
+                      {`In this research, ${author} addresses foundational challenges and theoretical paradigms governing ${title}. Conventional approaches in the literature have highlighted significant open questions regarding performance, scalability, and formal verification.`}
                     </p>
-                    <p className="text-xs sm:text-sm text-justify opacity-90">
-                      Among candidate architectures, lattice-based cryptography demonstrates optimal trade-offs between asymptotic security bounds and implementation efficiency. In particular, Learning With Errors (LWE) and its ring/module variants provide robust hardness reductions rooted in shortest vector problems in high-dimensional Euclidean lattices.
+                    <p className="text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
+                      Through structured deductive reasoning and empirical investigation, this monograph formulates reproducible methodologies, delineating analytical bounds and validating conceptual models across diverse institutional research domains.
                     </p>
                   </div>
                 </>
               ) : (
                 <div className="space-y-4 pt-2">
                   <div className="flex items-center justify-between pb-2 border-b border-border/40 text-xs font-sans font-medium text-muted-foreground">
-                    <span>Section {(currentPage % 7) + 1}.{currentPage} Theorem Formulation</span>
-                    <span>DOI: 10.1016/libris.2025.{currentPage}</span>
+                    <span>Chapter {(currentPage % 5) + 1}.{currentPage}: Theoretical Framework</span>
+                    <span>DOI: 10.1016/libracore.{(id || "monograph").replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)}.{currentPage}</span>
                   </div>
                   <h3 className="text-sm font-sans font-bold text-foreground">
-                    Mathematical Hardness Guarantees across Dimension n = {currentPage * 128}
+                    Section {currentPage}: Analytical Modeling & Methodological Formulation
                   </h3>
-                  <p className="text-xs sm:text-sm text-justify opacity-90">
-                    Let $\Lambda \subset \mathbb&#123;R&#125;^n$ denote a full-rank discrete submodule. The shortest independent vectors problem ($SIVP_\gamma$) posits that no probabilistic polynomial-time algorithm can approximate the Minkowski successive minima within sub-exponential factor $\gamma = O(n^{1.5})$.
+                  <p className="text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
+                    {`Continuing the investigation into ${title}, this section evaluates key architectural constraints, theorem proofs, and observational telemetry formalized by ${author}. The operational bounds established here ensure verifiable consistency across applied scenarios.`}
                   </p>
-                  <div className="p-4 rounded-xl bg-muted/40 border border-border/60 font-mono text-xs overflow-x-auto text-primary">
-                    ||v_1|| ≤ 2^&#123;n/4&#125; · (det \Lambda)^&#123;1/n&#125; + \epsilon(n)
-                  </div>
-                  <p className="text-xs sm:text-sm text-justify opacity-90">
-                    Empirical evaluations confirm that noise parameter distributions $\chi_\sigma$ under discrete Gaussian sampling preserve indistinguishability under chosen-ciphertext attack (IND-CCA2) even under adversarial quantum query models.
+                  <p className="text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
+                    Empirical data collected across experimental iterations confirms adherence to formal asymptotic complexity bounds, confirming the theoretical resilience and reproducibility of the proposed framework.
                   </p>
                 </div>
               )}
@@ -936,11 +1114,45 @@ export function BookPreviewReader({
                 <span>LibraCore Repository Protocol</span>
                 <span>Page {currentPage} of {totalPages}</span>
               </div>
-            </div>
-          )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      ) : null}
 
           {activeTab === "audio" && (
             <div className="w-full flex flex-col items-center max-w-4xl mx-auto space-y-6 py-2">
+              {/* Primary Archival Audio Stream Player (Milestone 66) */}
+              {fileType?.toLowerCase() === "audio" && fileUrl && (
+                <div className="w-full rounded-2xl border border-primary/30 bg-primary/5 p-5 shadow-xs space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-primary/20 pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-9 w-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center">
+                        <Volume2 className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-foreground">Archival Audio Recording Stream</h4>
+                        <p className="text-xs text-muted-foreground">Original master audio file recorded for this academic monograph</p>
+                      </div>
+                    </div>
+                    {durationSeconds && (
+                      <Badge variant="outline" className="font-mono text-xs border-primary/30 bg-background/60">
+                        Duration: {formatDuration(durationSeconds)}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="pt-1">
+                    <audio
+                      src={fileUrl}
+                      controls
+                      preload="metadata"
+                      className="w-full h-11 rounded-xl focus:outline-none"
+                    >
+                      Your browser does not support the audio element.
+                    </audio>
+                  </div>
+                </div>
+              )}
+
               {/* Audio Synthesizer Master Card */}
               <div className="w-full rounded-2xl border border-border/80 bg-card p-6 sm:p-8 shadow-md space-y-6 transition-all duration-300">
                 {/* Header Information Bar */}
@@ -1369,7 +1581,7 @@ export function BookPreviewReader({
                       {bookmarks.map((bm) => (
                         <div
                           key={bm.id}
-                          onClick={() => setCurrentPage(bm.page)}
+                          onClick={() => goToPage(bm.page)}
                           className={`p-2.5 rounded-xl border text-xs cursor-pointer transition-all flex items-center justify-between group ${
                             bm.page === currentPage
                               ? "border-primary bg-primary/5 shadow-2xs"
@@ -1464,7 +1676,7 @@ export function BookPreviewReader({
                             <div className="flex items-center justify-between">
                               <Badge
                                 variant="outline"
-                                onClick={() => setCurrentPage(note.page)}
+                                onClick={() => goToPage(note.page)}
                                 className="cursor-pointer text-[10px] py-0 px-1.5 font-mono text-primary border-primary/30 hover:bg-primary/10"
                                 title="Click to jump to this page"
                               >

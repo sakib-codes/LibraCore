@@ -1,18 +1,22 @@
-import { NextResponse } from "next/server";
-import { createClient } from "@/integrations/supabase/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import type { Database } from "@/integrations/supabase/types";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const error = searchParams.get("error");
   const errorDescription = searchParams.get("error_description");
 
-  // Determine redirect target (default to root catalog /)
-  let next = searchParams.get("next") ?? "/";
+  // Determine redirect target (default to scholar dashboard)
+  let next = searchParams.get("next") ?? "/dashboard";
   if (!next.startsWith("/") || next.startsWith("//")) {
-    next = "/";
+    next = "/dashboard";
+  }
+  if (next === "/" || next.startsWith("/login")) {
+    next = "/dashboard";
   }
 
   // Handle explicit OAuth errors from provider
@@ -25,7 +29,34 @@ export async function GET(request: Request) {
   }
 
   if (code) {
-    const supabase = await createClient();
+    const forwardedHost = request.headers.get("x-forwarded-host");
+    const isLocalEnv = process.env.NODE_ENV === "development";
+    let targetOrigin = origin;
+    if (!isLocalEnv && forwardedHost) {
+      targetOrigin = `https://${forwardedHost}`;
+    }
+
+    const redirectUrl = `${targetOrigin}${next}`;
+    const response = NextResponse.redirect(redirectUrl);
+
+    // Create Supabase SSR client directly bound to the redirect response
+    // so ALL session tokens (access_token, refresh_token, sb-*-auth-token) are written to response headers
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://puqhgzyzvheicbwngjfx.supabase.co";
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+
+    const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet: Array<{ name: string; value: string; options?: any }>) {
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options);
+          });
+        },
+      },
+    });
+
     const { data, error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!exchangeError && data?.session?.user) {
@@ -37,8 +68,7 @@ export async function GET(request: Request) {
         [metadata.given_name, metadata.family_name].filter(Boolean).join(" ");
       const displayName =
         rawFullName?.trim() || user.email?.split("@")[0] || "Scholar";
-      const avatarUrl =
-        metadata.avatar_url || metadata.picture || null;
+      const avatarUrl = metadata.avatar_url || metadata.picture || null;
 
       let userRole = "user";
 
@@ -52,14 +82,12 @@ export async function GET(request: Request) {
 
         if (existingProfile) {
           userRole = (existingProfile as any).role || "user";
-          // Update avatar if previously empty and Google provides one
           if (avatarUrl && !(existingProfile as any).avatar_url) {
             await (supabase.from("profiles") as any)
               .update({ avatar_url: avatarUrl })
               .eq("id", user.id);
           }
         } else {
-          // Create profile for new Google sign up
           await (supabase.from("profiles") as any).insert({
             id: user.id,
             name: displayName,
@@ -78,27 +106,19 @@ export async function GET(request: Request) {
             ],
           });
 
-          await (supabase.from("user_roles") as any).insert({
-            user_id: user.id,
-            role: "user",
-          });
+          await (supabase.from("user_roles") as any)
+            .insert({
+              user_id: user.id,
+              role: "user",
+            })
+            .select()
+            .maybeSingle();
         }
       } catch (profileErr) {
         console.error("Profile sync error in auth/callback:", profileErr);
       }
 
-      // Determine proper origin for redirect (support Cloudflare reverse proxies)
-      const forwardedHost = request.headers.get("x-forwarded-host");
-      const isLocalEnv = process.env.NODE_ENV === "development";
-      let targetOrigin = origin;
-      if (!isLocalEnv && forwardedHost) {
-        targetOrigin = `https://${forwardedHost}`;
-      }
-
-      const redirectUrl = `${targetOrigin}${next}`;
-      const response = NextResponse.redirect(redirectUrl);
-
-      // Persist session cookie so middleware and client have immediate credentials
+      // Persist libris_session cookie for fast client hydration
       const sessionData = {
         userId: user.id,
         email: user.email || "",
@@ -107,18 +127,79 @@ export async function GET(request: Request) {
         avatarUrl: avatarUrl || undefined,
       };
 
-      response.cookies.set(
-        "libris_session",
-        encodeURIComponent(JSON.stringify(sessionData)),
-        {
+      const projectRef = (() => {
+        try {
+          return new URL(supabaseUrl).hostname.split(".")[0];
+        } catch {
+          return "puqhgzyzvheicbwngjfx";
+        }
+      })();
+
+      const encodedSessionData = encodeURIComponent(JSON.stringify(sessionData));
+
+      // Build HTML hydration bridge response with Set-Cookie headers
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Authenticating Scholar | LibraCore</title>
+</head>
+<body style="margin:0;background:#090d16;color:#e2e8f0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="text-align:center;">
+    <div style="display:inline-block;width:38px;height:38px;border:3px solid rgba(99,102,241,0.25);border-top-color:#6366f1;border-radius:50%;animation:spin 0.75s linear infinite;"></div>
+    <p style="margin-top:16px;font-size:13px;letter-spacing:0.04em;color:#94a3b8;font-family:ui-monospace,monospace;">Synchronizing scholar credentials...</p>
+  </div>
+  <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+  <script>
+    (function() {
+      try {
+        var data = ${JSON.stringify(sessionData)};
+        localStorage.setItem("libris_session", JSON.stringify(data));
+        sessionStorage.setItem("libris_session", JSON.stringify(data));
+        var sbKey = "sb-${projectRef}-auth-token";
+        var rawSession = ${JSON.stringify(data.session)};
+        if (rawSession) {
+          localStorage.setItem(sbKey, JSON.stringify(rawSession));
+        }
+      } catch (e) {
+        console.warn("[OAuth Bridge] Storage write notice:", e);
+      }
+      window.location.replace(${JSON.stringify(redirectUrl)});
+    })();
+  </script>
+</body>
+</html>`;
+
+      const bridgeResponse = new NextResponse(html, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      });
+
+      // Transfer all Supabase session cookies
+      response.cookies.getAll().forEach((cookie) => {
+        bridgeResponse.cookies.set(cookie.name, cookie.value, {
           path: "/",
-          maxAge: 604800, // 7 days
+          maxAge: 604800,
           sameSite: "lax",
           secure: !isLocalEnv,
-        }
-      );
+          httpOnly: false,
+        });
+      });
 
-      return response;
+      // Set libris_session cookie
+      bridgeResponse.cookies.set("libris_session", encodedSessionData, {
+        path: "/",
+        maxAge: 604800,
+        sameSite: "lax",
+        secure: !isLocalEnv,
+        httpOnly: false,
+      });
+
+      return bridgeResponse;
     }
 
     if (exchangeError) {

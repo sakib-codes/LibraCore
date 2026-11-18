@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 
 type ResetMode = "request" | "submitted" | "update" | "success";
 
@@ -405,9 +406,10 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-[400px] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
-        </div>
+        <PrecisionCenteredLoader
+          label="Loading password recovery..."
+          className="min-h-[400px]"
+        />
       }
     >
       <ResetPasswordContent />

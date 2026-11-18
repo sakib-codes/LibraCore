@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   Bookmark,
@@ -10,39 +11,23 @@ import {
   ArrowRight,
   Download,
   Loader2,
-  Calendar,
-  Clock,
-  Sparkles,
   Layers,
-  LayoutDashboard,
   ExternalLink,
   Trash2,
-  User,
-  Mail,
-  ShieldCheck,
-  HardDrive,
-  GraduationCap,
-  Filter,
   Plus,
   RotateCcw,
-  Eye,
-  FileSpreadsheet,
-  FileText,
-  ChevronLeft,
-  ChevronRight,
-  Share2,
   FolderPlus,
   FolderKanban,
-  FolderCheck,
   FolderOpen,
+  PenTool,
+  Search,
+  Copy,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { RoleLayout } from "@/components/layout/role-layout";
-import { PageHeader } from "@/components/shared/page-header";
-import { BookCard } from "@/components/shared/book-card";
 import { EmptyState } from "@/components/shared/empty-state";
-import { FileTypeBadge } from "@/components/shared/status-badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -63,11 +48,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { addNotification } from "@/lib/notifications";
 import {
   fetchUserCollections,
   createUserCollection,
   COLLECTION_COLORS,
-  SEED_COLLECTIONS,
   type CollectionWithCount,
 } from "@/lib/collections";
 import type { CollectionColor } from "@/integrations/supabase/types";
@@ -77,111 +62,8 @@ import { ProfileSettings } from "@/components/shared/profile-settings";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import type { Book, Category, FileType } from "@/integrations/supabase/types";
-import { getCoverUrl, cn } from "@/lib/utils";
+import { getCoverUrl } from "@/lib/utils";
 import { motion } from "framer-motion";
-
-// Seed fallback data matching the generated UI mockups
-const SAVED_BOOKS_SEED: (Book & { categories?: Category | null })[] = [
-  {
-    id: "b-crypto",
-    title: "Cryptographic Security: Foundations and Practice",
-    author: "Dr. Eliza V. Adams",
-    isbn: "978-0198834921",
-    description: "A comprehensive academic monograph exploring modern cryptographic protocols, post-quantum cryptography resistance, and lattice-based cryptography.",
-    ai_summary: "Post-quantum cryptographic transitions, lattice constructions, and provable security models.",
-    category_id: "c-crypto",
-    cover_url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "PDF",
-    file_size_bytes: 14200000,
-    page_count: 342,
-    duration_seconds: null,
-    language: "English",
-    publisher: "Academic Press (Oxford / Cambridge)",
-    published_year: 2024,
-    is_featured: true,
-    is_archived: false,
-    download_count: 9800,
-    view_count: 14200,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c-crypto",
-      name: "Cryptography",
-      slug: "cryptography",
-      description: "Mathematical cryptography and defensive networks",
-      icon: "Shield",
-      display_order: 1,
-      created_at: "",
-    },
-  },
-  {
-    id: "b-neural",
-    title: "Advanced Neural Circuitry & Memory Models",
-    author: "Prof. Marcus Sterling",
-    isbn: "978-0262039559",
-    description: "Bio-inspired neural architectures, attention manifolds, and synaptic weight plasticity in synthetic cognitive engines.",
-    ai_summary: "Associative memory networks, transformer memory consolidation, and cognitive substrate emulation.",
-    category_id: "c-neural",
-    cover_url: "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "EPUB",
-    file_size_bytes: 8500000,
-    page_count: 420,
-    duration_seconds: null,
-    language: "English",
-    publisher: "LibraCore Press",
-    published_year: 2024,
-    is_featured: true,
-    is_archived: false,
-    download_count: 3450,
-    view_count: 8900,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c-neural",
-      name: "Neural Systems",
-      slug: "neural-systems",
-      description: "Deep learning representations and neural architectures",
-      icon: "Cpu",
-      display_order: 2,
-      created_at: "",
-    },
-  },
-  {
-    id: "b-topology",
-    title: "Topological Data Analysis in Quantum States",
-    author: "Dr. Sarah Jenkins",
-    isbn: "978-1108424264",
-    description: "Persistent homology and topological quantum state classification for high-density information arrays.",
-    ai_summary: "Algebraic topology applied to quantum entanglement spaces and manifold learning.",
-    category_id: "c-topology",
-    cover_url: "https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "PDF",
-    file_size_bytes: 22100000,
-    page_count: 512,
-    duration_seconds: null,
-    language: "English",
-    publisher: "Cambridge Monograph Series",
-    published_year: 2023,
-    is_featured: true,
-    is_archived: false,
-    download_count: 2100,
-    view_count: 6700,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c-topology",
-      name: "Topological Math",
-      slug: "topological-math",
-      description: "Abstract geometries and quantum mathematical methods",
-      icon: "Binary",
-      display_order: 3,
-      created_at: "",
-    },
-  },
-];
 
 interface DownloadRecord {
   id: string;
@@ -194,51 +76,8 @@ interface DownloadRecord {
   date: string;
 }
 
-const DOWNLOAD_HISTORY_SEED: DownloadRecord[] = [
-  {
-    id: "d1",
-    book_id: "b-crypto",
-    book_title: "Cryptographic Security: Foundations and Practice",
-    author: "Dr. Eliza V. Adams",
-    file_type: "PDF",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    category_name: "Cryptography",
-    date: "Oct 24, 2026 • 14:22 UTC",
-  },
-  {
-    id: "d2",
-    book_id: "b-neural",
-    book_title: "Advanced Neural Circuitry & Memory Models",
-    author: "Prof. Marcus Sterling",
-    file_type: "EPUB",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    category_name: "Neural Systems",
-    date: "Oct 22, 2026 • 09:15 UTC",
-  },
-  {
-    id: "d3",
-    book_id: "b-topology",
-    book_title: "Topological Data Analysis in Quantum States",
-    author: "Dr. Sarah Jenkins",
-    file_type: "PDF",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    category_name: "Topological Math",
-    date: "Oct 19, 2026 • 18:40 UTC",
-  },
-  {
-    id: "d4",
-    book_id: "b-distributed",
-    book_title: "Algorithmic Complexity in Distributed Ledgers",
-    author: "Dr. Arthur Pendelton",
-    file_type: "PDF",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    category_name: "Cryptography",
-    date: "Oct 15, 2026 • 11:05 UTC",
-  },
-];
-
 function StudentDashboardContent() {
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") || "overview";
 
@@ -251,16 +90,15 @@ function StudentDashboardContent() {
   }, [user, authLoading, router]);
 
   const [activeTab, setActiveTab] = useState(tabParam);
-  const [savedBooks, setSavedBooks] = useState<(Book & { categories?: Category | null })[]>(SAVED_BOOKS_SEED);
-  const [downloads, setDownloads] = useState<DownloadRecord[]>(DOWNLOAD_HISTORY_SEED);
-  const [loading, setLoading] = useState(false);
+  const [savedBooks, setSavedBooks] = useState<(Book & { categories?: Category | null })[]>([]);
+  const [downloads, setDownloads] = useState<DownloadRecord[]>([]);
   const [sortBy, setSortBy] = useState("recent");
   const [collectionModalOpen, setCollectionModalOpen] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState("");
   const [newColDesc, setNewColDesc] = useState("");
   const [newColColor, setNewColColor] = useState<CollectionColor>("indigo");
   const [creatingCollection, setCreatingCollection] = useState(false);
-  const [collections, setCollections] = useState<CollectionWithCount[]>(SEED_COLLECTIONS);
+  const [collections, setCollections] = useState<CollectionWithCount[]>([]);
   const [selectedCollectionId, setSelectedCollectionId] = useState<string>("all");
   const [manageCollectionsOpen, setManageCollectionsOpen] = useState(false);
   const [targetBookForCollection, setTargetBookForCollection] = useState<{ id: string; title: string } | null>(null);
@@ -301,24 +139,155 @@ function StudentDashboardContent() {
     }
   }, [collectionParam]);
 
+  // Aggregated Notebook Annotations State (Milestone 66)
+  const [annotations, setAnnotations] = useState<Array<{
+    id: string;
+    storageKey: string;
+    type: "note" | "bookmark";
+    bookTitle: string;
+    bookId?: string;
+    page: number;
+    text: string;
+    timestamp: string;
+  }>>([]);
+  const [annotationSearch, setAnnotationSearch] = useState("");
+
+  const loadNotebookAnnotations = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const items: Array<{
+      id: string;
+      storageKey: string;
+      type: "note" | "bookmark";
+      bookTitle: string;
+      bookId?: string;
+      page: number;
+      text: string;
+      timestamp: string;
+    }> = [];
+
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+
+        if (key.startsWith("libris_research_") && key.endsWith("_notes")) {
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            const parsedNotes = JSON.parse(raw);
+            const bookTitlePart = key.replace(/^libris_research_/, "").replace(/_notes$/, "").replace(/_/g, " ");
+            const matchedBook = savedBooks.find((b) =>
+              b.title.toLowerCase().includes(bookTitlePart.toLowerCase().slice(0, 10))
+            );
+            if (Array.isArray(parsedNotes)) {
+              parsedNotes.forEach((n: any) => {
+                items.push({
+                  id: n.id || String(Math.random()),
+                  storageKey: key,
+                  type: "note",
+                  bookTitle: matchedBook?.title || bookTitlePart,
+                  bookId: matchedBook?.id,
+                  page: n.page || 1,
+                  text: n.text || "",
+                  timestamp: n.timestamp || new Date().toISOString(),
+                });
+              });
+            }
+          }
+        } else if (key.startsWith("libris_research_") && key.endsWith("_bookmarks")) {
+          const raw = localStorage.getItem(key);
+          if (raw) {
+            const parsedBookmarks = JSON.parse(raw);
+            const bookTitlePart = key.replace(/^libris_research_/, "").replace(/_bookmarks$/, "").replace(/_/g, " ");
+            const matchedBook = savedBooks.find((b) =>
+              b.title.toLowerCase().includes(bookTitlePart.toLowerCase().slice(0, 10))
+            );
+            if (Array.isArray(parsedBookmarks)) {
+              parsedBookmarks.forEach((b: any) => {
+                items.push({
+                  id: b.id || String(Math.random()),
+                  storageKey: key,
+                  type: "bookmark",
+                  bookTitle: matchedBook?.title || bookTitlePart,
+                  bookId: matchedBook?.id,
+                  page: b.page || 1,
+                  text: b.label || `Page ${b.page} Bookmark`,
+                  timestamp: b.timestamp || new Date().toISOString(),
+                });
+              });
+            }
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    setAnnotations(
+      items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    );
+  }, [savedBooks]);
+
+  useEffect(() => {
+    if (activeTab === "notebooks") {
+      loadNotebookAnnotations();
+    }
+  }, [activeTab, loadNotebookAnnotations]);
+
+  const handleDeleteAnnotation = (annotation: { id: string; storageKey: string }) => {
+    try {
+      const raw = localStorage.getItem(annotation.storageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const filtered = parsed.filter((item: any) => item.id !== annotation.id);
+        localStorage.setItem(annotation.storageKey, JSON.stringify(filtered));
+        loadNotebookAnnotations();
+        toast.success("Entry removed from notebook.");
+      }
+    } catch {
+      toast.error("Could not remove entry.");
+    }
+  };
+
+  const handleExportNotebook = () => {
+    if (annotations.length === 0) {
+      toast.info("No research notes to export.");
+      return;
+    }
+    const md =
+      `# LibraCore Research Notebook Export\nGenerated: ${new Date().toLocaleString()}\n\n` +
+      annotations
+        .map(
+          (a) =>
+            `### ${a.bookTitle} (Page ${a.page})\n**Type:** ${a.type.toUpperCase()} • **Date:** ${new Date(
+              a.timestamp
+            ).toLocaleString()}\n\n> ${a.text}\n\n---`
+        )
+        .join("\n\n");
+    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `libracore-research-notes-${Date.now()}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Research notebook exported to Markdown.");
+  };
+
   // Load live bookmarks and history from Supabase if available
   useEffect(() => {
     async function loadUserData() {
       if (!user) return;
       try {
-        setLoading(true);
         const { data: bookmarkRows } = await (supabase
           .from("saved_books") as any)
           .select("book_id, created_at, books(*, categories(*))")
           .eq("user_id", user.id);
 
-        if (bookmarkRows && bookmarkRows.length > 0) {
+        if (bookmarkRows) {
           const mapped = bookmarkRows
             .map((b: any) => b.books)
             .filter(Boolean) as (Book & { categories?: Category | null })[];
-          // Combine with seed to provide a rich desktop workspace
-          const merged = [...mapped, ...SAVED_BOOKS_SEED.filter(s => !mapped.some(m => m.id === s.id))];
-          setSavedBooks(merged);
+          setSavedBooks(mapped);
         }
 
         const { data: historyRows } = await (supabase
@@ -342,12 +311,10 @@ function StudentDashboardContent() {
               year: "numeric",
             }),
           }));
-          setDownloads([...mappedHist, ...DOWNLOAD_HISTORY_SEED.filter(s => !mappedHist.some(m => m.id === s.id))]);
+          setDownloads(mappedHist);
         }
       } catch (err) {
         console.warn("Using offline seed workspace data:", err);
-      } finally {
-        setLoading(false);
       }
     }
     loadUserData();
@@ -387,6 +354,13 @@ function StudentDashboardContent() {
     link.click();
     document.body.removeChild(link);
     toast.success("Download history exported as CSV successfully!");
+
+    addNotification({
+      title: "Download Audit Exported",
+      description: `Exported ${downloads.length} download logs to CSV file.`,
+      type: "system",
+      href: "/dashboard?tab=history",
+    });
   };
 
   const handleCreateCollection = async (e: React.FormEvent) => {
@@ -402,6 +376,14 @@ function StudentDashboardContent() {
       });
       await loadCollections();
       toast.success(`Research collection "${newCollectionName.trim()}" created!`);
+
+      addNotification({
+        title: "Research Collection Created",
+        description: `Created collection "${newCollectionName.trim()}".`,
+        type: "academic",
+        href: "/dashboard?tab=collections",
+      });
+
       setNewCollectionName("");
       setNewColDesc("");
       setNewColColor("indigo");
@@ -413,6 +395,13 @@ function StudentDashboardContent() {
       setCreatingCollection(false);
     }
   };
+
+  const categoriesExploredCount = new Set(
+    [
+      ...savedBooks.map((b) => b.category_id || b.categories?.name),
+      ...downloads.map((d) => d.category_name),
+    ].filter(Boolean)
+  ).size;
 
   const filteredAndSortedBooks = (() => {
     let list = savedBooks;
@@ -432,13 +421,27 @@ function StudentDashboardContent() {
     return sorted;
   })();
 
-  if (authLoading || !user) {
-    return (
-      <div className="min-h-[calc(100vh-14rem)] flex flex-col items-center justify-center space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-xs text-muted-foreground font-mono">Verifying scholar session...</p>
-      </div>
-    );
+  // Safety timeout guard: Never show the verifying spinner for more than 1 second
+  const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSessionCheckTimedOut(true);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if ((!authLoading || sessionCheckTimedOut) && !user) {
+      router.replace("/login?redirectTo=/dashboard");
+    }
+  }, [authLoading, sessionCheckTimedOut, user, router]);
+
+  if (authLoading && !sessionCheckTimedOut && !user) {
+    return <PrecisionCenteredLoader label="Verifying scholar session..." />;
+  }
+
+  if (!user) {
+    return <PrecisionCenteredLoader label="Redirecting to login portal..." />;
   }
 
   return (
@@ -450,11 +453,6 @@ function StudentDashboardContent() {
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
         const newUrl = tab === "overview" ? "/dashboard" : `/dashboard?tab=${tab}`;
         window.history.replaceState(null, "", newUrl);
-      }}
-      collections={collections}
-      selectedCollectionId={selectedCollectionId}
-      onSelectCollection={(colId) => {
-        setSelectedCollectionId(colId);
       }}
     >
       <div className="space-y-6 min-h-[calc(100vh-14rem)]">
@@ -481,33 +479,22 @@ function StudentDashboardContent() {
             </div>
 
             {/* Screen Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 sm:pb-3.5 border-b border-border/60">
               <div>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95">
                   Research Workspace Overview
                 </h1>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Executive scholarly metrics, recent monograph queue additions, and digital asset bandwidth.
+                  Manage research monographs, collections, and academic download activity.
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full border-border/80 bg-secondary/60 hover:bg-secondary text-foreground/90 shadow-2xs"
-                  asChild
-                >
-                  <Link href="/">
-                    <Filter className="h-3.5 w-3.5 text-muted-foreground" /> Filter Catalog
-                  </Link>
-                </Button>
-                <Button
-                  size="sm"
-                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                  className="h-9 px-3.5 text-xs gap-2 font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all hover:shadow-primary/20 hover:shadow-sm"
                   onClick={() => setCollectionModalOpen(true)}
                 >
-                  <Plus className="h-3.5 w-3.5" /> New Collection
+                  <Plus className="h-4 w-4" /> New Collection
                 </Button>
               </div>
             </div>
@@ -528,12 +515,12 @@ function StudentDashboardContent() {
                   <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground/95">
                     {savedBooks.length}
                   </h3>
-                  <span className="inline-flex items-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 py-0.2 text-[10px] font-semibold">
-                    +3 this week
+                  <span className="inline-flex items-center rounded-full bg-primary/10 text-primary border border-primary/20 px-2 py-0.2 text-[10px] font-semibold">
+                    Personal Queue
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground truncate">
-                  Across active research subjects
+                  Monographs pinned for study
                 </p>
               </div>
 
@@ -549,14 +536,14 @@ function StudentDashboardContent() {
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
                   <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground/95">
-                    {downloads.length + 138}
+                    {downloads.length}
                   </h3>
                   <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.2 text-[10px] font-medium text-muted-foreground border border-border/60 font-mono">
-                    PDF & EPUB
+                    Audited Transfers
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground truncate">
-                  Zero rate limit warnings recorded
+                  Verified institutional downloads
                 </p>
               </div>
 
@@ -572,14 +559,14 @@ function StudentDashboardContent() {
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
                   <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground/95">
-                    8
+                    {categoriesExploredCount}
                   </h3>
                   <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.2 text-[10px] font-medium text-muted-foreground border border-border/60">
                     Domains
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground truncate">
-                  Primary focus: Cryptography & AI
+                  Across saved & downloaded publications
                 </p>
               </div>
             </div>
@@ -589,10 +576,10 @@ function StudentDashboardContent() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Bookmark className="h-4 w-4 text-primary" />
-                  <h2 className="text-xs sm:text-sm font-bold tracking-tight text-foreground">
+                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-foreground">
                     Recent Saved Monographs
                   </h2>
-                  <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-muted/70 text-muted-foreground">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
                     {savedBooks.length} queued
                   </span>
                 </div>
@@ -610,66 +597,111 @@ function StudentDashboardContent() {
               </div>
 
               {savedBooks.length > 0 ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                   {savedBooks.slice(0, 3).map((book) => {
-                    const bookCollections = collections.filter((c) => c.book_ids.includes(book.id));
                     return (
                       <div
                         key={book.id}
-                        className="group relative flex flex-col justify-between rounded-xl border border-border/75 bg-card p-3 transition-all duration-200 hover:border-primary/40 hover:shadow-xs"
+                        className="group relative flex flex-col justify-between rounded-2xl border border-border/75 bg-card p-3 transition-all duration-300 transform-gpu hover:shadow-lg hover:-translate-y-0.5 [perspective:1000px]"
                       >
                         <div>
-                          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-muted border border-border/60">
-                            <img
-                              src={getCoverUrl(book.cover_url)}
-                              alt={book.title}
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                            />
-                            <div className="absolute top-2 right-2">
-                              <span className="rounded-full bg-background/90 backdrop-blur-md px-2 py-0.5 text-[9px] font-bold text-foreground border border-border/70 shadow-sm font-mono">
+                          {/* Physical 3D Book Cover Architecture (Tall 2:3 Vertical Proportion) */}
+                          <div className="relative w-full aspect-[2/3] overflow-hidden rounded-r-xl rounded-l-xs bg-muted/80 shadow-[2px_4px_16px_-2px_rgba(0,0,0,0.28)] group-hover:shadow-[4px_8px_24px_-2px_rgba(0,0,0,0.38)] transition-all duration-500 transform-gpu group-hover:[transform:rotateY(-6deg)_rotateX(2deg)_translateZ(4px)] [transform-style:preserve-3d]">
+                            {/* Physical Book Spine & Hinge Crease (Dual contrast deboss & highlight) */}
+                            <div className="absolute left-0 inset-y-0 w-3.5 bg-gradient-to-r from-black/45 via-black/15 to-transparent z-10 pointer-events-none rounded-l-xs" />
+                            <div className="absolute left-3 inset-y-0 w-[1px] bg-black/40 z-10 pointer-events-none" />
+                            <div className="absolute left-3.5 inset-y-0 w-[1px] bg-white/20 dark:bg-white/10 z-10 pointer-events-none" />
+
+                            {/* Right Page Edge Rim Simulation */}
+                            <div className="absolute right-0 inset-y-0 w-1 bg-gradient-to-l from-black/30 via-black/10 to-transparent z-10 pointer-events-none" />
+
+                            {book.cover_url ? (
+                              <Image
+                                src={getCoverUrl(book.cover_url)}
+                                alt={book.title}
+                                fill
+                                className="object-cover transition-transform duration-500 group-hover:scale-105"
+                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full flex-col justify-between p-4 text-center bg-gradient-to-b from-indigo-950/85 via-slate-900 to-indigo-950/90 text-white relative">
+                                <div className="absolute inset-2.5 rounded-sm border border-amber-400/30 pointer-events-none" />
+                                <div className="pt-2">
+                                  <span className="text-[9px] uppercase tracking-widest text-amber-300/80 font-mono block">
+                                    {book.categories?.name || "Academic"}
+                                  </span>
+                                </div>
+                                <div className="py-2 space-y-1.5 px-2">
+                                  <BookOpen className="h-5 w-5 text-amber-400/70 mx-auto" />
+                                  <p className="text-xs font-serif font-bold text-amber-100 line-clamp-3 leading-snug drop-shadow-sm">
+                                    {book.title}
+                                  </p>
+                                  <div className="w-8 h-[1px] bg-amber-400/40 mx-auto" />
+                                  <p className="text-[10px] text-amber-200/80 uppercase tracking-wider font-medium line-clamp-1">
+                                    {book.author}
+                                  </p>
+                                </div>
+                                <div className="pb-1 text-[8px] text-amber-300/60 uppercase tracking-widest font-mono">
+                                  LibraCore Archival Series
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Top contrast scrim gradient */}
+                            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/10 to-transparent pointer-events-none" />
+
+                            {/* Top badges */}
+                            <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none z-20">
+                              <span className="rounded-full bg-background/90 backdrop-blur-md px-2 py-0.5 text-[10px] font-bold text-foreground border border-border/70 shadow-sm font-mono">
                                 {book.file_type}
                               </span>
+                              {book.is_featured && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-amber-950 font-bold border border-amber-200/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2 py-0.5 text-[10px] tracking-tight">
+                                  <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
+                                </span>
+                              )}
                             </div>
                           </div>
 
-                          <div className="mt-3 space-y-1">
+                          <div className="mt-2.5 space-y-0.5">
                             <div className="flex items-center gap-1.5">
-                              <Badge variant="outline" className="text-[9px] py-0 px-1.5 text-primary border-primary/30 font-medium bg-primary/5">
+                              <Badge variant="outline" className="text-[10px] py-0 px-2 text-primary border-primary/30 font-medium bg-primary/5">
                                 {book.categories?.name || "Academic"}
                               </Badge>
                               <span className="text-[10px] text-muted-foreground font-mono">
-                                {book.published_year || "2024"}
+                                • {book.published_year || "2024"}
                               </span>
                             </div>
 
-                            <h3 className="text-xs font-bold text-foreground tracking-tight line-clamp-1 group-hover:text-primary transition-colors">
-                              <Link href={`/books/${book.id}`}>{book.title}</Link>
+                            <h3 className="min-h-[2.5rem] w-full flex items-center text-xs sm:text-[13px] font-semibold text-foreground tracking-tight group-hover:text-primary transition-colors">
+                              <Link href={`/books/${book.id}`} className="line-clamp-2 leading-snug block w-full break-words [overflow-wrap:anywhere]">
+                                {book.title}
+                              </Link>
                             </h3>
 
-                            <p className="text-[11px] text-muted-foreground line-clamp-1 font-medium">
+                            <p className="text-xs text-muted-foreground line-clamp-1 font-medium">
                               {book.author}
                             </p>
                           </div>
                         </div>
 
-                        <div className="mt-3 flex items-center gap-2 pt-2.5 border-t border-border/50">
+                        <div className="mt-auto flex items-center gap-2 pt-2.5 border-t border-border/60">
                           <Button
                             asChild
-                            size="sm"
-                            className="flex-1 h-7 text-[11px] font-semibold bg-primary text-primary-foreground gap-1 shadow-2xs hover:bg-primary/90"
+                            className="flex-1 h-[34px] text-xs font-semibold rounded-xl bg-primary text-primary-foreground gap-1.5 shadow-xs hover:bg-primary/90 transition-all active:scale-[0.98]"
                           >
                             <Link href={`/books/${book.id}`}>
-                              <BookOpen className="h-3 w-3" /> Read
+                              <BookOpen className="h-3.5 w-3.5" /> Read
                             </Link>
                           </Button>
                           <Button
                             variant="outline"
                             size="icon"
-                            className="h-7 w-7 shrink-0 text-primary border-primary/30 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-colors"
+                            className="h-[34px] w-[34px] shrink-0 rounded-xl text-primary border-border/80 bg-background/80 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-all shadow-2xs"
                             title="Remove Bookmark"
                             onClick={() => handleRemoveBookmark(book.id)}
                           >
-                            <Bookmark className="h-3 w-3 fill-primary text-primary" />
+                            <Bookmark className="h-3.5 w-3.5 fill-primary text-primary" />
                           </Button>
                         </div>
                       </div>
@@ -677,7 +709,12 @@ function StudentDashboardContent() {
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground italic">No saved monographs yet.</p>
+                <div className="py-6 text-center space-y-2">
+                  <p className="text-xs text-muted-foreground italic">No saved monographs in your queue yet.</p>
+                  <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+                    <Link href="/">Browse Catalog</Link>
+                  </Button>
+                </div>
               )}
             </div>
 
@@ -686,10 +723,10 @@ function StudentDashboardContent() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <History className="h-4 w-4 text-primary" />
-                  <h2 className="text-xs sm:text-sm font-bold tracking-tight text-foreground">
+                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-foreground">
                     Recent Download Activity
                   </h2>
-                  <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-muted/70 text-muted-foreground">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
                     {downloads.length} items logged
                   </span>
                 </div>
@@ -707,66 +744,74 @@ function StudentDashboardContent() {
               </div>
 
               <div className="overflow-x-auto rounded-xl border border-border/70">
-                <Table className="min-w-[650px]">
+                <Table className="min-w-[680px]">
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableHead className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <TableHead className="w-[38%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         Book Title
                       </TableHead>
-                      <TableHead className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <TableHead className="w-[24%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         Author
                       </TableHead>
-                      <TableHead className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <TableHead className="w-[12%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         Format
                       </TableHead>
-                      <TableHead className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <TableHead className="w-[18%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                         Timestamp
                       </TableHead>
-                      <TableHead className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-right">
+                      <TableHead className="w-[8%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-right">
                         Action
                       </TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {downloads.slice(0, 4).map((item) => (
-                      <TableRow key={item.id} className="hover:bg-muted/30">
-                        <TableCell className="py-2.5">
-                          <div className="flex items-center gap-2.5">
-                            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
-                              <BookOpen className="h-3.5 w-3.5" />
-                            </div>
-                            <span className="font-semibold text-xs text-foreground line-clamp-1">
-                              {item.book_title}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-medium py-2.5">
-                          {item.author}
-                        </TableCell>
-                        <TableCell className="py-2.5">
-                          <span className="text-[10px] font-mono font-semibold text-muted-foreground px-2 py-0.5 rounded-md bg-muted/60">
-                            {item.file_type}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-mono py-2.5">
-                          {item.date}
-                        </TableCell>
-                        <TableCell className="text-right py-2.5">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                            title="Re-open / Download"
-                            onClick={() => {
-                              if (item.file_url) window.open(item.file_url, "_blank");
-                              toast.success(`Re-downloading ${item.book_title}`);
-                            }}
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                          </Button>
+                    {downloads.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={5} className="py-8 text-center text-xs text-muted-foreground">
+                          No download activity recorded yet. Publications you stream or export will appear here.
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ) : (
+                      downloads.slice(0, 4).map((item) => (
+                        <TableRow key={item.id} className="hover:bg-muted/30">
+                          <TableCell className="py-2.5">
+                            <div className="flex items-center gap-2.5">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
+                                <BookOpen className="h-3.5 w-3.5" />
+                              </div>
+                              <span className="font-semibold text-xs text-foreground line-clamp-1">
+                                {item.book_title}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground font-medium py-2.5">
+                            {item.author}
+                          </TableCell>
+                          <TableCell className="py-2.5">
+                            <span className="text-[10px] font-mono font-semibold text-muted-foreground px-2 py-0.5 rounded-md bg-muted/60">
+                              {item.file_type}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground font-mono py-2.5">
+                            {item.date}
+                          </TableCell>
+                          <TableCell className="text-right py-2.5">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                              title="Re-open / Download"
+                              onClick={() => {
+                                if (item.file_url) window.open(item.file_url, "_blank");
+                                toast.success(`Re-downloading ${item.book_title}`);
+                              }}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
                   </TableBody>
                 </Table>
               </div>
@@ -815,21 +860,19 @@ function StudentDashboardContent() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full border-border/80 bg-secondary/60 hover:bg-secondary text-foreground/90 shadow-2xs"
+                  className="h-9 px-3.5 text-xs gap-2 font-medium rounded-xl border-border/80 bg-background/80 hover:bg-secondary text-foreground shadow-2xs hover:border-border transition-all"
                   onClick={() => setManageCollectionsOpen(true)}
                 >
                   <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> Manage Collections
                 </Button>
                 <Button
-                  size="sm"
-                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                  className="h-9 px-3.5 text-xs gap-2 font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all hover:shadow-primary/20 hover:shadow-sm"
                   onClick={() => setCollectionModalOpen(true)}
                 >
-                  <Plus className="h-3.5 w-3.5" /> New Collection
+                  <Plus className="h-4 w-4" /> New Collection
                 </Button>
               </div>
             </div>
@@ -923,34 +966,81 @@ function StudentDashboardContent() {
                   return (
                     <div
                       key={book.id}
-                      className="group relative flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-4 transition-all duration-200 hover:border-primary/40 hover:shadow-md"
+                      className="group relative flex flex-col justify-between rounded-2xl border border-border/80 bg-card p-3 transition-all duration-300 transform-gpu hover:shadow-lg hover:-translate-y-0.5 [perspective:1000px]"
                     >
                       <div>
-                        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted border border-border/60">
-                          <img
-                            src={getCoverUrl(book.cover_url)}
-                            alt={book.title}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
-                          <div className="absolute top-2.5 right-2.5">
-                            <span className="rounded-full bg-background/90 backdrop-blur-md px-2.5 py-1 text-[10px] font-bold text-foreground border border-border/70 shadow-sm font-mono">
+                        {/* Physical 3D Book Cover Architecture (Tall 2:3 Vertical Proportion) */}
+                        <div className="relative w-full aspect-[2/3] overflow-hidden rounded-r-xl rounded-l-xs bg-muted/80 shadow-[2px_4px_16px_-2px_rgba(0,0,0,0.28)] group-hover:shadow-[4px_8px_24px_-2px_rgba(0,0,0,0.38)] transition-all duration-500 transform-gpu group-hover:[transform:rotateY(-6deg)_rotateX(2deg)_translateZ(4px)] [transform-style:preserve-3d]">
+                          {/* Physical Book Spine & Hinge Crease (Dual contrast deboss & highlight) */}
+                          <div className="absolute left-0 inset-y-0 w-3.5 bg-gradient-to-r from-black/45 via-black/15 to-transparent z-10 pointer-events-none rounded-l-xs" />
+                          <div className="absolute left-3 inset-y-0 w-[1px] bg-black/40 z-10 pointer-events-none" />
+                          <div className="absolute left-3.5 inset-y-0 w-[1px] bg-white/20 dark:bg-white/10 z-10 pointer-events-none" />
+
+                          {/* Right Page Edge Rim Simulation */}
+                          <div className="absolute right-0 inset-y-0 w-1 bg-gradient-to-l from-black/30 via-black/10 to-transparent z-10 pointer-events-none" />
+
+                          {book.cover_url ? (
+                            <Image
+                              src={getCoverUrl(book.cover_url)}
+                              alt={book.title}
+                              fill
+                              className="object-cover transition-transform duration-500 group-hover:scale-105"
+                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full flex-col justify-between p-4 text-center bg-gradient-to-b from-indigo-950/85 via-slate-900 to-indigo-950/90 text-white relative">
+                              <div className="absolute inset-2.5 rounded-sm border border-amber-400/30 pointer-events-none" />
+                              <div className="pt-2">
+                                <span className="text-[9px] uppercase tracking-widest text-amber-300/80 font-mono block">
+                                  {book.categories?.name || "Academic"}
+                                </span>
+                              </div>
+                              <div className="py-2 space-y-1.5 px-2">
+                                <BookOpen className="h-5 w-5 text-amber-400/70 mx-auto" />
+                                <p className="text-xs font-serif font-bold text-amber-100 line-clamp-3 leading-snug drop-shadow-sm">
+                                  {book.title}
+                                </p>
+                                <div className="w-8 h-[1px] bg-amber-400/40 mx-auto" />
+                                <p className="text-[10px] text-amber-200/80 uppercase tracking-wider font-medium line-clamp-1">
+                                  {book.author}
+                                </p>
+                              </div>
+                              <div className="pb-1 text-[8px] text-amber-300/60 uppercase tracking-widest font-mono">
+                                LibraCore Archival Series
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Top contrast scrim gradient */}
+                          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/10 to-transparent pointer-events-none" />
+
+                          {/* Top badges */}
+                          <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none z-20">
+                            <span className="rounded-full bg-background/90 backdrop-blur-md px-2 py-0.5 text-[10px] font-bold text-foreground border border-border/70 shadow-sm font-mono">
                               {book.file_type} • {book.file_size_bytes ? `${(book.file_size_bytes / 1000000).toFixed(1)} MB` : "14.2 MB"}
                             </span>
+                            {book.is_featured && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-amber-950 font-bold border border-amber-200/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2 py-0.5 text-[10px] tracking-tight">
+                                <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
+                              </span>
+                            )}
                           </div>
                         </div>
 
-                        <div className="mt-3.5 space-y-1.5">
-                          <div className="flex items-center gap-2">
+                        <div className="mt-2.5 space-y-0.5">
+                          <div className="flex items-center gap-1.5">
                             <Badge variant="outline" className="text-[10px] py-0 px-2 text-primary border-primary/30 font-medium bg-primary/5">
                               {book.categories?.name || "Cryptography"}
                             </Badge>
-                            <span className="text-[10px] text-muted-foreground">
+                            <span className="text-[10px] text-muted-foreground font-mono">
                               • {book.published_year || "2024"} Edition
                             </span>
                           </div>
 
-                          <h3 className="text-sm font-bold text-foreground tracking-tight line-clamp-1 group-hover:text-primary transition-colors">
-                            <Link href={`/books/${book.id}`}>{book.title}</Link>
+                          <h3 className="min-h-[2.5rem] w-full flex items-center text-xs sm:text-[13px] font-semibold text-foreground tracking-tight group-hover:text-primary transition-colors">
+                            <Link href={`/books/${book.id}`} className="line-clamp-2 leading-snug block w-full break-words [overflow-wrap:anywhere]">
+                              {book.title}
+                            </Link>
                           </h3>
 
                           <p className="text-xs text-muted-foreground line-clamp-1 font-medium">
@@ -977,11 +1067,10 @@ function StudentDashboardContent() {
                         </div>
                       </div>
 
-                      <div className="mt-4 flex items-center gap-2 pt-3 border-t border-border/50">
+                      <div className="mt-auto flex items-center gap-2 pt-3 border-t border-border/50">
                         <Button
                           asChild
-                          size="sm"
-                          className="flex-1 text-xs font-semibold bg-primary text-primary-foreground gap-1.5 shadow-2xs hover:bg-primary/90"
+                          className="flex-1 h-[34px] text-xs font-semibold rounded-xl bg-primary text-primary-foreground gap-1.5 shadow-xs hover:bg-primary/90 transition-all active:scale-[0.98]"
                         >
                           <Link href={`/books/${book.id}`}>
                             <BookOpen className="h-3.5 w-3.5" /> Read
@@ -990,7 +1079,7 @@ function StudentDashboardContent() {
                         <Button
                           variant="outline"
                           size="icon"
-                          className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors"
+                          className="h-[34px] w-[34px] shrink-0 rounded-xl text-muted-foreground hover:text-primary hover:border-primary/40 border-border/80 bg-background/80 transition-all shadow-2xs"
                           title="Add to Research Collection"
                           onClick={() => setTargetBookForCollection({ id: book.id, title: book.title })}
                         >
@@ -999,7 +1088,7 @@ function StudentDashboardContent() {
                         <Button
                           variant="outline"
                           size="icon"
-                          className="h-8 w-8 shrink-0 text-primary border-primary/30 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-colors"
+                          className="h-[34px] w-[34px] shrink-0 rounded-xl text-primary border-border/80 bg-background/80 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-all shadow-2xs"
                           title="Remove Bookmark"
                           onClick={() => handleRemoveBookmark(book.id)}
                         >
@@ -1104,56 +1193,66 @@ function StudentDashboardContent() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {downloads.map((item) => (
-                      <TableRow key={item.id} className="hover:bg-muted/30">
-                        <TableCell className="py-3">
-                          <div className="flex items-center gap-3">
-                            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
-                              <BookOpen className="h-4 w-4" />
-                            </div>
-                            <span className="font-semibold text-xs text-foreground line-clamp-1">
-                              {item.book_title}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-medium">
-                          {item.author}
-                        </TableCell>
-                        <TableCell>
-                          <span className="inline-block rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2.5 py-0.5 text-[10px] font-bold border border-indigo-500/20">
-                            {item.category_name}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="text-xs font-mono font-semibold text-muted-foreground">
-                            {item.file_type}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-mono">
-                          {item.date}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                            title="Re-open / Download"
-                            onClick={() => {
-                              if (item.file_url) window.open(item.file_url, "_blank");
-                              toast.success(`Re-downloading ${item.book_title}`);
-                            }}
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                          </Button>
+                    {downloads.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="py-12 text-center text-xs text-muted-foreground">
+                          <History className="h-8 w-8 mx-auto mb-2 text-muted-foreground/60" />
+                          <p className="font-semibold text-foreground">No downloads recorded</p>
+                          <p className="text-[11px] mt-0.5">Publications you stream or export will be logged here for offline auditing.</p>
                         </TableCell>
                       </TableRow>
-                    ))}
+                    ) : (
+                      downloads.map((item) => (
+                        <TableRow key={item.id} className="hover:bg-muted/30">
+                          <TableCell className="py-3">
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
+                                <BookOpen className="h-4 w-4" />
+                              </div>
+                              <span className="font-semibold text-xs text-foreground line-clamp-1">
+                                {item.book_title}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground font-medium">
+                            {item.author}
+                          </TableCell>
+                          <TableCell>
+                            <span className="inline-block rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2.5 py-0.5 text-[10px] font-bold border border-indigo-500/20">
+                              {item.category_name}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <span className="text-xs font-mono font-semibold text-muted-foreground">
+                              {item.file_type}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground font-mono">
+                            {item.date}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
+                              title="Re-open / Download"
+                              onClick={() => {
+                                if (item.file_url) window.open(item.file_url, "_blank");
+                                toast.success(`Re-downloading ${item.book_title}`);
+                              }}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
                   </TableBody>
                 </Table>
               </div>
 
               <div className="flex items-center justify-between text-xs text-muted-foreground pt-2">
-                <span>Showing {downloads.length} of 142 total downloads</span>
+                <span>Showing {downloads.length} {downloads.length === 1 ? 'download' : 'downloads'} logged</span>
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" className="h-8 px-3 text-xs" disabled>
                     Previous
@@ -1200,82 +1299,260 @@ function StudentDashboardContent() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full border-border/80 bg-secondary/60 hover:bg-secondary text-foreground/90 shadow-2xs"
+                  className="h-9 px-3.5 text-xs gap-2 font-medium rounded-xl border-border/80 bg-background/80 hover:bg-secondary text-foreground shadow-2xs hover:border-border transition-all"
                   onClick={() => setManageCollectionsOpen(true)}
                 >
                   <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> Manage Folders
                 </Button>
                 <Button
-                  size="sm"
-                  className="h-7.5 px-3 text-xs gap-1.5 font-medium rounded-full bg-primary text-primary-foreground shadow-xs hover:bg-primary/90"
+                  className="h-9 px-3.5 text-xs gap-2 font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all hover:shadow-primary/20 hover:shadow-sm"
                   onClick={() => setCollectionModalOpen(true)}
                 >
-                  <Plus className="h-3.5 w-3.5" /> New Collection
+                  <Plus className="h-4 w-4" /> New Collection
                 </Button>
               </div>
             </div>
 
             {/* Collections Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
-              {collections.map((col) => {
-                const colorMeta = COLLECTION_COLORS[col.color as CollectionColor] || COLLECTION_COLORS.indigo;
-                return (
-                  <div
-                    key={col.id}
-                    className="rounded-xl border border-border/70 bg-card p-4 shadow-2xs hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between space-y-3"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${colorMeta.badgeClass}`}>
-                          <span className={`h-2 w-2 rounded-full ${colorMeta.dotClass}`} />
-                          <span className="capitalize">{col.color} Cluster</span>
-                        </span>
-                        <span className="text-[11px] font-mono text-muted-foreground">
-                          {col.book_count} {col.book_count === 1 ? "monograph" : "monographs"}
-                        </span>
+            {collections.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
+                {collections.map((col) => {
+                  const colorMeta = COLLECTION_COLORS[col.color as CollectionColor] || COLLECTION_COLORS.indigo;
+                  return (
+                    <div
+                      key={col.id}
+                      className="rounded-xl border border-border/70 bg-card p-4 shadow-2xs hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between space-y-3"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${colorMeta.badgeClass}`}>
+                            <span className={`h-2 w-2 rounded-full ${colorMeta.dotClass}`} />
+                            <span className="capitalize">{col.color} Cluster</span>
+                          </span>
+                          <span className="text-[11px] font-mono text-muted-foreground">
+                            {col.book_count} {col.book_count === 1 ? "monograph" : "monographs"}
+                          </span>
+                        </div>
+
+                        <h3 className="text-base font-bold text-foreground tracking-tight line-clamp-1">
+                          {col.name}
+                        </h3>
+
+                        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                          {col.description || "Custom scholarly collection curated for focused academic research and bibliographic indexing."}
+                        </p>
                       </div>
 
-                      <h3 className="text-base font-bold text-foreground tracking-tight">
-                        {col.name}
-                      </h3>
+                      <div className="pt-3 border-t border-border/60 flex items-center justify-between">
+                        <Button
+                          size="sm"
+                          variant="default"
+                          className="text-xs font-semibold gap-1.5"
+                          onClick={() => {
+                            setSelectedCollectionId(col.id);
+                            setActiveTab("saved");
+                            router.replace(`/dashboard?tab=saved&collection=${col.id}`, { scroll: false });
+                          }}
+                        >
+                          <BookOpen className="h-3.5 w-3.5" />
+                          <span>View Monographs</span>
+                        </Button>
 
-                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                        {col.description || "Custom scholarly collection curated for focused academic research and bibliographic indexing."}
-                      </p>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-xs text-muted-foreground hover:text-foreground"
+                          onClick={() => setManageCollectionsOpen(true)}
+                        >
+                          Settings
+                        </Button>
+                      </div>
                     </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState
+                icon={FolderOpen}
+                title="No thematic collections created"
+                description="Organize your research by creating collections for specific theses, literature reviews, or seminars."
+                action={
+                  <Button size="sm" onClick={() => setCollectionModalOpen(true)}>
+                    <Plus className="h-4 w-4 mr-2" /> Create First Collection
+                  </Button>
+                }
+              />
+            )}
+          </motion.div>
+        )}
 
-                    <div className="pt-3 border-t border-border/60 flex items-center justify-between">
-                      <Button
-                        size="sm"
-                        variant="default"
-                        className="text-xs font-semibold gap-1.5"
-                        onClick={() => {
-                          setSelectedCollectionId(col.id);
-                          setActiveTab("saved");
-                          router.replace(`/dashboard?tab=saved&collection=${col.id}`, { scroll: false });
-                        }}
-                      >
-                        <BookOpen className="h-3.5 w-3.5" />
-                        <span>View Monographs</span>
-                      </Button>
-
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-xs text-muted-foreground hover:text-foreground"
-                        onClick={() => setManageCollectionsOpen(true)}
-                      >
-                        Settings
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
+        {/* ========================================================================= */}
+        {/* SCREEN: CENTRALIZED RESEARCH NOTEBOOKS (Milestone 66) */}
+        {/* ========================================================================= */}
+        {activeTab === "notebooks" && (
+          <motion.div
+            key="notebooks"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.12, ease: "easeOut" }}
+            className="space-y-4"
+          >
+            {/* Breadcrumb */}
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <Link href="/" className="hover:text-foreground transition-colors">
+                LibraCore Repository
+              </Link>
+              <span>/</span>
+              <span className="text-muted-foreground">Research Workspace</span>
+              <span>/</span>
+              <span className="font-semibold text-primary">Research Notebooks</span>
             </div>
+
+            {/* Screen Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
+              <div>
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95 flex items-center gap-2">
+                  <PenTool className="h-5 w-5 text-primary" />
+                  Research Notebooks & Marginalia
+                </h1>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Aggregated annotations, theorem quotes, and reader bookmarks captured across your study monographs.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-3 text-xs gap-1.5 font-medium shadow-2xs"
+                  onClick={handleExportNotebook}
+                  disabled={annotations.length === 0}
+                >
+                  <Download className="h-3.5 w-3.5 text-muted-foreground" /> Export Notes (.md)
+                </Button>
+              </div>
+            </div>
+
+            {/* Search Filter Bar */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+              <div className="relative flex-1 max-w-md">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  placeholder="Filter annotations by keyword or book title..."
+                  value={annotationSearch}
+                  onChange={(e) => setAnnotationSearch(e.target.value)}
+                  className="pl-9 h-9 text-xs rounded-xl bg-card border-border/70"
+                />
+              </div>
+              <span className="text-xs font-mono text-muted-foreground self-center sm:self-auto">
+                {annotations.length} {annotations.length === 1 ? "entry" : "entries"} recorded
+              </span>
+            </div>
+
+            {/* Annotations Cards Grid */}
+            {annotations.filter((a) => {
+              if (!annotationSearch) return true;
+              const q = annotationSearch.toLowerCase();
+              return a.bookTitle.toLowerCase().includes(q) || a.text.toLowerCase().includes(q);
+            }).length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 pt-1">
+                {annotations
+                  .filter((a) => {
+                    if (!annotationSearch) return true;
+                    const q = annotationSearch.toLowerCase();
+                    return a.bookTitle.toLowerCase().includes(q) || a.text.toLowerCase().includes(q);
+                  })
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-border/70 bg-card p-4 shadow-2xs hover:border-primary/40 hover:shadow-xs transition-all flex flex-col justify-between space-y-3"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" />
+                            <h3 className="text-xs font-bold text-foreground truncate" title={item.bookTitle}>
+                              {item.bookTitle}
+                            </h3>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Badge variant="outline" className="text-[10px] font-mono py-0 px-1.5 border-border">
+                              Page {item.page}
+                            </Badge>
+                            <span
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                                item.type === "note"
+                                  ? "bg-primary/10 text-primary"
+                                  : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                              }`}
+                            >
+                              {item.type === "note" ? "Marginalia" : "Bookmark"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <blockquote className="text-xs text-foreground/90 bg-muted/30 p-2.5 rounded-lg border-l-2 border-primary font-serif leading-relaxed italic whitespace-pre-wrap">
+                          &quot;{item.text}&quot;
+                        </blockquote>
+
+                        <p className="text-[10px] font-mono text-muted-foreground">
+                          Recorded: {new Date(item.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                        </p>
+                      </div>
+
+                      <div className="pt-2 border-t border-border/50 flex items-center justify-between">
+                        {item.bookId ? (
+                          <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs font-semibold text-primary hover:bg-primary/5 gap-1">
+                            <Link href={`/books/${item.bookId}?page=${item.page}`}>
+                              <span>Open Page {item.page}</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </Link>
+                          </Button>
+                        ) : (
+                          <span className="text-[11px] text-muted-foreground italic">In-Reader Note</span>
+                        )}
+
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                            onClick={() => {
+                              navigator.clipboard.writeText(item.text);
+                              toast.success("Note copied to clipboard!");
+                            }}
+                            title="Copy note text"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                            onClick={() => handleDeleteAnnotation(item)}
+                            title="Delete note"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <EmptyState
+                icon={PenTool}
+                title="No research notes found"
+                description={
+                  annotationSearch
+                    ? "No marginalia or bookmarks match your search query."
+                    : "Capture marginalia and bookmark critical theorem pages inside any monograph reader to compile your personal research notebook."
+                }
+              />
+            )}
           </motion.div>
         )}
 
@@ -1434,7 +1711,7 @@ function StudentDashboardContent() {
 
 export default function StudentDashboardPage() {
   return (
-    <Suspense fallback={<div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+    <Suspense fallback={<PrecisionCenteredLoader label="Loading scholar dashboard..." />}>
       <StudentDashboardContent />
     </Suspense>
   );

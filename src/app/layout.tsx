@@ -44,6 +44,17 @@ export default function RootLayout({
                     document.documentElement.classList.remove('dark');
                   }
                 } catch (e) {}
+
+                // Proactively unregister any legacy service workers on localhost
+                try {
+                  if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+                    navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                      for (var i = 0; i < registrations.length; i++) {
+                        registrations[i].unregister();
+                      }
+                    });
+                  }
+                } catch (e) {}
               })();
             `,
           }}

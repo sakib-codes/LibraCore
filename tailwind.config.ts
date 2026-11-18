@@ -70,6 +70,14 @@ const config: Config = {
           5: "hsl(var(--chart-5))",
         },
       },
+      boxShadow: {
+        "2xs": "0 1px 2px 0 rgba(0, 0, 0, 0.04)",
+      },
+      spacing: {
+        "0.2": "0.05rem",
+        "7.5": "1.875rem",
+        "8.5": "2.125rem",
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",

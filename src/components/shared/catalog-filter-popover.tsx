@@ -8,8 +8,6 @@ import {
   Calendar,
   Shield,
   FileText,
-  Star,
-  ArrowUpDown,
   BookOpen,
   Headphones,
   Layers,
@@ -26,7 +24,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export interface FilterCriteria {
@@ -34,7 +31,6 @@ export interface FilterCriteria {
   maxYear: number;
   accessTier: "all" | "open-access" | "peer-reviewed";
   format: "ALL" | "PDF" | "EPUB" | "AUDIO";
-  minRating: number;
   sortBy: "popular" | "recent" | "citations" | "year";
 }
 
@@ -43,7 +39,6 @@ export const DEFAULT_FILTER_CRITERIA: FilterCriteria = {
   maxYear: 2026,
   accessTier: "all",
   format: "ALL",
-  minRating: 0,
   sortBy: "popular",
 };
 
@@ -66,7 +61,6 @@ export function CatalogFilterPopover({
     criteria.minYear > 2010 || criteria.maxYear < 2026,
     criteria.accessTier !== "all",
     criteria.format !== "ALL",
-    criteria.minRating > 0,
     criteria.sortBy !== "popular",
   ].filter(Boolean).length;
 
@@ -138,7 +132,7 @@ export function CatalogFilterPopover({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="w-[360px] sm:w-[410px] max-h-[85vh] overflow-y-auto scrollbar-none rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-xl shadow-xl shadow-black/10 dark:shadow-black/50 p-2.5 sm:p-3 space-y-3 text-popover-foreground"
+        className="w-[calc(100vw-2rem)] sm:w-[410px] max-w-[410px] max-h-[85vh] overflow-y-auto scrollbar-none rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-xl shadow-xl shadow-black/10 dark:shadow-black/50 p-2.5 sm:p-3 space-y-3 text-popover-foreground"
       >
         {/* Header Card (Matching Scholar Profile Identity Card Style) */}
         <div className="rounded-xl p-3 bg-secondary/35 border border-border/60 transition-colors">

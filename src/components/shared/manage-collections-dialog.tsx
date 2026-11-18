@@ -7,8 +7,6 @@ import {
   Plus,
   Loader2,
   FolderOpen,
-  Edit2,
-  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -18,7 +16,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,7 +47,6 @@ export function ManageCollectionsDialog({
   onCollectionsUpdated,
   onCollectionsChange,
   userId,
-  onCreateClick,
 }: ManageCollectionsDialogProps) {
   const { user } = useAuth();
   const notifyUpdated = () => {

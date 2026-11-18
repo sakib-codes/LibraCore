@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Bot,
   RotateCcw,
@@ -407,12 +408,14 @@ export function ChatWidget() {
                                 className="flex items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-muted/40 p-2.5 hover:bg-muted/70 hover:border-primary/40 transition-all group"
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <div className="h-8 w-6 rounded bg-muted overflow-hidden shrink-0 border border-border/60">
+                                  <div className="relative h-8 w-6 rounded bg-muted overflow-hidden shrink-0 border border-border/60">
                                     {m.recommendedResource.coverUrl ? (
-                                      <img
+                                      <Image
                                         src={m.recommendedResource.coverUrl}
-                                        alt=""
-                                        className="h-full w-full object-cover"
+                                        alt={m.recommendedResource.title || "Book Cover"}
+                                        fill
+                                        className="object-cover"
+                                        sizes="24px"
                                       />
                                     ) : (
                                       <BookOpen className="h-3.5 w-3.5 m-1 text-primary" />

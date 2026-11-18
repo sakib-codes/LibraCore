@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import {
   GraduationCap,
   Building2,
@@ -13,7 +14,6 @@ import {
   Lock,
   Download,
   ShieldCheck,
-  Sparkles,
   Loader2,
   HardDrive,
   FileText,
@@ -100,26 +100,17 @@ export function ProfileSettings() {
   useEffect(() => {
     if (profile) {
       setFullName(profile.full_name || profile.name || "");
-      setAcademicTitle(profile.academic_title || "Doctoral Research Fellow");
-      setInstitution(profile.institution || "Oxford-Stanford Joint AI Research Center");
-      setDepartment(profile.department || "Department of Computer Science & Cryptography");
+      setAcademicTitle(profile.academic_title || "");
+      setInstitution(profile.institution || "");
+      setDepartment(profile.department || "");
       setPhone(profile.phone || "");
-      setBio(
-        profile.bio ||
-          "Doctoral candidate focusing on post-quantum lattice cryptography, computational complexity, and secure multi-party communication."
-      );
+      setBio(profile.bio || "");
       const cleanAvatar =
         profile.avatar_url && !profile.avatar_url.includes("images.unsplash.com")
           ? profile.avatar_url
           : "";
       setAvatarUrl(cleanAvatar);
-      setResearchInterests(
-        profile.research_interests || [
-          "Lattice Cryptography",
-          "Quantum Algorithms",
-          "Information Security",
-        ]
-      );
+      setResearchInterests(profile.research_interests || []);
     }
   }, [profile]);
 
@@ -128,20 +119,14 @@ export function ProfileSettings() {
     if (!profile) return false;
     return (
       fullName !== (profile.full_name || profile.name || "") ||
-      academicTitle !== (profile.academic_title || "Doctoral Research Fellow") ||
-      institution !== (profile.institution || "Oxford-Stanford Joint AI Research Center") ||
-      department !== (profile.department || "Department of Computer Science & Cryptography") ||
+      academicTitle !== (profile.academic_title || "") ||
+      institution !== (profile.institution || "") ||
+      department !== (profile.department || "") ||
       phone !== (profile.phone || "") ||
       bio !== (profile.bio || "") ||
       avatarUrl !== (profile.avatar_url || "") ||
       JSON.stringify(researchInterests) !==
-        JSON.stringify(
-          profile.research_interests || [
-            "Lattice Cryptography",
-            "Quantum Algorithms",
-            "Information Security",
-          ]
-        )
+        JSON.stringify(profile.research_interests || [])
     );
   })();
 
@@ -201,9 +186,10 @@ export function ProfileSettings() {
       }
 
       toast.success("Profile photo uploaded successfully!");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Avatar upload error:", err);
-      toast.error(err?.message || "Failed to upload profile photo.");
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      toast.error(errorMsg || "Failed to upload profile photo.");
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) {
@@ -262,9 +248,10 @@ export function ProfileSettings() {
       }
 
       toast.success("✨ Scholar profile & research credentials updated successfully!");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Save profile error:", err);
-      toast.error(err?.message || "Failed to save profile changes. Please try again.");
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      toast.error(errorMsg || "Failed to save profile changes. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -274,9 +261,9 @@ export function ProfileSettings() {
   const handleReset = () => {
     if (!profile) return;
     setFullName(profile.full_name || profile.name || "");
-    setAcademicTitle(profile.academic_title || "Doctoral Research Fellow");
-    setInstitution(profile.institution || "Oxford-Stanford Joint AI Research Center");
-    setDepartment(profile.department || "Department of Computer Science & Cryptography");
+    setAcademicTitle(profile.academic_title || "");
+    setInstitution(profile.institution || "");
+    setDepartment(profile.department || "");
     setPhone(profile.phone || "");
     setBio(profile.bio || "");
     setAvatarUrl(profile.avatar_url || "");
@@ -313,9 +300,10 @@ export function ProfileSettings() {
       toast.success("🔒 Institutional account password updated successfully!");
       setNewPassword("");
       setConfirmPassword("");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Password change error:", err);
-      toast.error(err?.message || "Could not update password. Please check your credentials.");
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      toast.error(errorMsg || "Could not update password. Please check your credentials.");
     } finally {
       setIsChangingPassword(false);
     }
@@ -500,15 +488,19 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               </span>
             </div>
 
-            <p className="text-xs sm:text-sm font-medium text-foreground/90 flex items-center gap-1.5">
-              <GraduationCap className="h-4 w-4 shrink-0 text-primary" />
-              <span>{academicTitle || "Doctoral Research Fellow"}</span>
-            </p>
+            {academicTitle ? (
+              <p className="text-xs sm:text-sm font-medium text-foreground/90 flex items-center gap-1.5">
+                <GraduationCap className="h-4 w-4 shrink-0 text-primary" />
+                <span>{academicTitle}</span>
+              </p>
+            ) : null}
 
-            <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-              <Building2 className="h-3.5 w-3.5 shrink-0" />
-              <span>{department || "Department of Informatics"}</span> • <span>{institution || "Institute of Advanced Scientific Research"}</span>
-            </p>
+            {department || institution ? (
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <Building2 className="h-3.5 w-3.5 shrink-0" />
+                <span>{[department, institution].filter(Boolean).join(" • ")}</span>
+              </p>
+            ) : null}
           </div>
         </div>
       </div>
@@ -938,10 +930,12 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
           <div className="my-5 flex items-center justify-center">
             <div className="relative h-52 w-52 sm:h-60 sm:w-60 overflow-hidden rounded-full border-4 border-border/80 bg-muted shadow-2xl ring-4 ring-primary/20 flex items-center justify-center">
               {avatarUrl && !avatarUrl.includes("images.unsplash.com") ? (
-                <img
+                <Image
                   src={avatarUrl}
                   alt={fullName || "Scholar Profile"}
-                  className="h-full w-full object-cover"
+                  fill
+                  unoptimized
+                  className="object-cover"
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center text-muted-foreground p-4">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Sparkles, Send, Bot, User, RotateCcw, BookOpen, ExternalLink, Loader2 } from "lucide-react";
+import { Sparkles, Send, Bot, RotateCcw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -71,30 +71,7 @@ export function BookAiPanel({
     {
       id: "init-1",
       role: "assistant",
-      text: `Hello! I've indexed **${bookTitle}** by ${author} with LibraCore AI Document Intelligence. Ask me any question, and I'll cite exact passages without wasting tokens!`,
-      markitdownMetrics: {
-        sectionsUsed: ["Abstract", "Chapter 1 Overview"],
-        tokensUsed: 620,
-        estimatedOriginalTokens: 18500,
-        percentSaved: 97,
-      },
-    },
-    {
-      id: "demo-user",
-      role: "user",
-      text: "What are the key takeaways regarding post-quantum cryptography in this monograph?",
-    },
-    {
-      id: "demo-assistant",
-      role: "assistant",
-      text: `Based on Chapters 1 through 4, Dr. Adams emphasizes three core pillars for post-quantum transition:\n\n• **Lattice-Based Constructions**: Highlighting Module-LWE as the most efficient replacement for RSA and ECC.\n• **Provable Security**: Standardizing reduction proofs against quantum adversary models.\n• **Implementation Hardening**: Mitigating side-channel vulnerabilities during hardware deployment.`,
-      citations: ["Chapter 1, p. 14", "Chapter 3, p. 89"],
-      markitdownMetrics: {
-        sectionsUsed: ["Section 1.3: Cryptanalysis", "Section 3.2: Module-LWE"],
-        tokensUsed: 840,
-        estimatedOriginalTokens: 24200,
-        percentSaved: 96,
-      },
+      text: `Hello! I've indexed **${bookTitle}** by ${author} with LibraCore AI Document Intelligence. Ask me any question regarding the theoretical foundations, methodology, or core findings, and I will synthesize grounded answers with page citations!`,
     },
   ]);
   const [input, setInput] = useState("");

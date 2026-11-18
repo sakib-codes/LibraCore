@@ -5,7 +5,6 @@ import {
   Sparkles,
   TrendingUp,
   AlertTriangle,
-  CheckCircle2,
   Download,
   RefreshCw,
   BookOpen,
@@ -16,7 +15,6 @@ import {
   Check,
   ShieldCheck,
   Layers,
-  ArrowUpRight,
 } from "lucide-react";
 import {
   Dialog,

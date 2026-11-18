@@ -12,10 +12,7 @@ import {
   Loader2,
   Quote,
   MapPin,
-  Filter,
   Check,
-  ChevronDown,
-  UserCheck,
   PlusCircle,
   X,
 } from "lucide-react";
@@ -23,12 +20,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { UserAvatar } from "@/components/shared/user-avatar";
-import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { addNotification } from "@/lib/notifications";
 import {
   fetchMonographComments,
   createMonographComment,
@@ -36,7 +32,7 @@ import {
   toggleCommentResolved,
   likeComment,
 } from "@/lib/comments";
-import type { MonographComment, CommentReply, ReviewTag } from "@/integrations/supabase/types";
+import type { MonographComment, ReviewTag } from "@/integrations/supabase/types";
 
 interface MonographPeerReviewProps {
   bookId: string;
@@ -187,6 +183,13 @@ export function MonographPeerReview({
       setNewSelectedPassage("");
       setIsFormOpen(false);
       toast.success("Peer-review annotation published to collaborative thread.");
+
+      addNotification({
+        title: "Peer Review Published",
+        description: `Submitted review annotation on "${bookTitle}".`,
+        type: "academic",
+        href: `/books/${bookId}#peer-reviews`,
+      });
     } catch {
       toast.error("Could not post comment. Please try again.");
     } finally {

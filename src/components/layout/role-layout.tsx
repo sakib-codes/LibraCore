@@ -4,11 +4,9 @@ import { useEffect, type ReactNode } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Loader2,
   ShieldAlert,
   LayoutDashboard,
   Bookmark,
-  History,
   BookOpen,
   FolderTree,
   Users,
@@ -18,28 +16,23 @@ import {
   User,
   Sparkles,
   Shield,
-  Layers,
   Network,
   ArrowUpRight,
   FolderKanban,
+  PenTool,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import type { AppRole, CollectionColor } from "@/integrations/supabase/types";
+import type { AppRole } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 import { CatalogIntelligenceModal } from "@/components/admin/catalog-intelligence-modal";
-import { COLLECTION_COLORS, SEED_COLLECTIONS, type CollectionWithCount } from "@/lib/collections";
 
 interface RoleLayoutProps {
   allow: AppRole;
   children: ReactNode;
   activeTab?: string;
   onTabChange?: (tab: string) => void;
-  collections?: CollectionWithCount[];
-  selectedCollectionId?: string;
-  onSelectCollection?: (colId: string) => void;
 }
 
 export function RoleLayout({
@@ -47,9 +40,6 @@ export function RoleLayout({
   children,
   activeTab: controlledActiveTab,
   onTabChange,
-  collections: controlledCollections,
-  selectedCollectionId,
-  onSelectCollection,
 }: RoleLayoutProps) {
   const { user, profile, role, loading, isSuspended } = useAuth();
   const router = useRouter();
@@ -76,17 +66,13 @@ export function RoleLayout({
   }, [user, role, loading, allow, router, isPreview]);
 
   if (!isPreview && (loading || !user || (allow === "admin" && role !== "admin"))) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <Loader2 className="h-7 w-7 animate-spin text-primary" />
-      </div>
-    );
+    return <PrecisionCenteredLoader label="Verifying scholar permissions..." />;
   }
 
   // Suspended Account Screen
   if (isSuspended && role !== "admin") {
     return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center text-center px-4">
+      <div className="flex-1 flex w-full flex-col items-center justify-center my-auto min-h-[calc(100vh-14rem)] text-center px-4">
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive mb-4">
           <ShieldAlert className="h-8 w-8" />
         </div>
@@ -105,17 +91,18 @@ export function RoleLayout({
   const userWorkspaceTabs = [
     { id: "overview", label: "Dashboard", icon: LayoutDashboard },
     { id: "saved", label: "Saved Resources", icon: Bookmark },
-    { id: "history", label: "My Downloads", icon: Download },
     { id: "collections", label: "Collections", icon: FolderKanban },
+    { id: "notebooks", label: "Research Notebooks", icon: PenTool },
+    { id: "history", label: "My Downloads", icon: Download },
     { id: "profile", label: "Scholar Profile", icon: User },
   ];
 
   return (
     <div className="flex min-h-[calc(100vh-5rem)] w-full flex-col lg:flex-row items-start gap-6 xl:gap-8 pt-0 pb-8">
-      {/* Role Sidebar Column Placeholder (Preserves horizontal grid layout) */}
-      <div className="w-full lg:w-64 xl:w-72 shrink-0">
-        <aside className="w-full lg:w-64 xl:w-72 flex flex-col rounded-2xl border border-border/70 bg-card p-3.5 shadow-2xs space-y-3 lg:fixed lg:top-20 z-20 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-none">
-          <div className="space-y-3">
+      {/* Role Sidebar Column */}
+      <div className="w-full lg:w-72 xl:w-80 2xl:w-[340px] shrink-0">
+        <aside className="w-full lg:w-72 xl:w-80 2xl:w-[340px] flex flex-col rounded-2xl border border-border/70 bg-card p-4 shadow-2xs space-y-4 lg:sticky lg:top-20 z-20 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-none">
+          <div className="space-y-3.5">
           {/* Header Title */}
           <div className="border-b border-border/60 pb-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -238,94 +225,6 @@ export function RoleLayout({
             )}
           </nav>
 
-          {/* User Dashboard Collections Rail */}
-          {isUserDashboard && (
-            <div className="hidden lg:block space-y-2 pt-2.5 border-t border-border/70">
-              <div className="flex items-center justify-between px-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Collections
-                </p>
-                {onTabChange ? (
-                  <button
-                    type="button"
-                    onClick={() => onTabChange("collections")}
-                    className="text-[10px] font-semibold text-primary hover:underline cursor-pointer"
-                  >
-                    View All
-                  </button>
-                ) : (
-                  <Link
-                    href="/dashboard?tab=collections"
-                    className="text-[10px] font-semibold text-primary hover:underline"
-                  >
-                    View All
-                  </Link>
-                )}
-              </div>
-              <div className="space-y-1 text-xs">
-                {(controlledCollections && controlledCollections.length > 0
-                  ? controlledCollections
-                  : SEED_COLLECTIONS
-                ).slice(0, 5).map((col) => {
-                  const isColActive = currentTab === "saved" && selectedCollectionId === col.id;
-                  const colorMeta = COLLECTION_COLORS[col.color as CollectionColor] || COLLECTION_COLORS.indigo;
-
-                  if (onSelectCollection && onTabChange) {
-                    return (
-                      <button
-                        key={col.id}
-                        type="button"
-                        onClick={() => {
-                          onTabChange("saved");
-                          onSelectCollection(col.id);
-                        }}
-                        className={cn(
-                          "w-full flex items-center justify-between px-2.5 h-8 rounded-lg transition-colors duration-150 text-left cursor-pointer border",
-                          isColActive
-                            ? "bg-secondary text-foreground font-medium border-border/70 shadow-2xs"
-                            : "text-muted-foreground border-transparent hover:text-foreground hover:bg-secondary/60"
-                        )}
-                      >
-                        <span className="flex items-center gap-2 min-w-0">
-                          <span className={cn("h-2 w-2 rounded-full shrink-0", colorMeta.dotClass)} />
-                          <span className="truncate">{col.name}</span>
-                        </span>
-                        {col.book_count !== undefined && col.book_count > 0 && (
-                          <span className="text-[10px] font-mono text-muted-foreground/80 px-1.5 py-0.2 rounded-full bg-muted/60">
-                            {col.book_count}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  }
-
-                  return (
-                    <Link
-                      key={col.id}
-                      href={`/dashboard?tab=saved&collection=${col.id}`}
-                      className={cn(
-                        "flex items-center justify-between px-2.5 h-8 rounded-lg transition-colors duration-150 border",
-                        isColActive
-                          ? "bg-secondary text-foreground font-medium border-border/70 shadow-2xs"
-                          : "text-muted-foreground border-transparent hover:text-foreground hover:bg-secondary/60"
-                      )}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <span className={cn("h-2 w-2 rounded-full shrink-0", colorMeta.dotClass)} />
-                        <span className="truncate">{col.name}</span>
-                      </span>
-                      {col.book_count !== undefined && col.book_count > 0 && (
-                        <span className="text-[10px] font-mono text-muted-foreground/80 px-1.5 py-0.2 rounded-full bg-muted/60">
-                          {col.book_count}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {/* External Repository Discovery */}
           {isUserDashboard && (
             <div className="hidden lg:block space-y-1.5 pt-2.5 border-t border-border/70">
@@ -359,22 +258,28 @@ export function RoleLayout({
         </div>
 
         {/* Bottom Feature Widget (Mockup Image 3 & Image 4) */}
-        <div className="hidden lg:block pt-2.5 border-t border-border/70">
+        <div className="hidden lg:block pt-3 border-t border-border/70">
           {isUserDashboard ? (
-            <div className="rounded-xl border border-border/70 bg-secondary/40 p-2.5 space-y-1.5">
-              <div className="flex items-center gap-2 text-primary font-medium text-xs">
-                <Shield className="h-3.5 w-3.5" /> Institutional Tier
+            <div className="rounded-xl border border-border/70 bg-secondary/35 p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-foreground font-semibold text-xs tracking-tight">
+                  <Shield className="h-3.5 w-3.5 text-primary" />
+                  <span>Institutional Tier</span>
+                </div>
+                <span className="text-[10px] font-medium px-2 py-0.2 rounded-full bg-primary/10 text-primary border border-primary/20 truncate max-w-[120px]">
+                  {profile?.institution ? `${profile.institution.split(" ")[0]} Scholar` : "Verified Scholar"}
+                </span>
               </div>
-              <p className="text-[10.5px] text-muted-foreground leading-normal">
-                Unlimited full-text index access via MIT Scholarly Network.
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Unlimited full-text indexing &amp; high-speed archival bandwidth.
               </p>
-              <div className="space-y-1 pt-0.5">
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono">
-                  <span>Storage quota</span>
-                  <span className="font-medium text-foreground/90">7.8 GB / 10 GB</span>
+              <div className="space-y-1.5 pt-1 border-t border-border/50">
+                <div className="flex items-center justify-between text-[10px] font-mono">
+                  <span className="text-muted-foreground">Archival status</span>
+                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">Verified Active</span>
                 </div>
                 <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
-                  <div className="h-full bg-primary/70 rounded-full" style={{ width: "78%" }} />
+                  <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: "100%" }} />
                 </div>
               </div>
             </div>

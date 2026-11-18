@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test:e2e": "tsx e2e/runner.ts",
     "preview": "opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare deploy",
     "open-next:build": "opennextjs-cloudflare build",
@@ -51,6 +52,7 @@
     "eslint-config-next": "^15.1.7",
     "postcss": "^8.5.2",
     "tailwindcss": "^3.4.17",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3",
     "wrangler": "^4.152.0"
   }

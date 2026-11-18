@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Maximize2, ExternalLink, User as UserIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -85,7 +86,7 @@ export function UserAvatar({
 
           <div className="my-4 flex items-center justify-center">
             <div className="relative h-56 w-56 sm:h-64 sm:w-64 overflow-hidden rounded-full border-4 border-border bg-muted shadow-xl ring-4 ring-primary/20">
-              <img src={path!} alt={name} className="h-full w-full object-cover" />
+              <Image src={path!} alt={name} fill unoptimized className="object-cover" />
             </div>
           </div>
 

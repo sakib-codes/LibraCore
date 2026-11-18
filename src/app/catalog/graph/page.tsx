@@ -6,15 +6,10 @@ import Link from "next/link";
 import {
   Network,
   ArrowLeft,
-  Sparkles,
   BookOpen,
-  Share2,
-  Info,
   Layers,
-  Compass,
   GraduationCap,
   GitBranch,
-  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +23,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { useAuth } from "@/hooks/use-auth";
 import { CitationGraphView } from "@/components/catalog/citation-graph-view";
+import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 
 function GraphContent() {
   const searchParams = useSearchParams();
@@ -100,14 +96,7 @@ export default function CitationGraphPage() {
   }, [user, authLoading, router]);
 
   if (authLoading || !user) {
-    return (
-      <div className="min-h-[calc(100vh-14rem)] flex flex-col items-center justify-center space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-xs text-muted-foreground font-mono">
-          Verifying citation topology access permissions...
-        </p>
-      </div>
-    );
+    return <PrecisionCenteredLoader label="Verifying citation topology access permissions..." />;
   }
 
   return (
@@ -148,7 +137,7 @@ export default function CitationGraphPage() {
       </div>
 
       {/* Main Content Container */}
-      <main className="mx-auto max-w-[1720px] px-4 sm:px-6 lg:px-8 pt-6">
+      <div className="w-full pt-4">
         {/* Page Hero Header */}
         <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
@@ -179,15 +168,17 @@ export default function CitationGraphPage() {
         {/* Suspense-guarded Graph Component for searchParams */}
         <Suspense
           fallback={
-            <div className="h-[800px] w-full rounded-2xl border border-border/80 bg-secondary/20 flex flex-col items-center justify-center gap-3">
-              <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <p className="text-xs text-muted-foreground">Initializing academic network simulation…</p>
+            <div className="min-h-[calc(100vh-14rem)] w-full rounded-2xl border border-border/80 bg-secondary/20 flex items-center justify-center p-6">
+              <PrecisionCenteredLoader
+                label="Initializing academic network simulation…"
+                className="min-h-0"
+              />
             </div>
           }
         >
           <GraphContent />
         </Suspense>
-      </main>
+      </div>
     </div>
   );
 }

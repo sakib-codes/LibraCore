@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isRestrictedHost } from "@/lib/ssrf";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +15,8 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // Support local public assets directly
-    if (targetUrl.startsWith("/") && !targetUrl.startsWith("//")) {
+    // Support local public assets directly (preventing self-proxy recursion loops)
+    if (targetUrl.startsWith("/") && !targetUrl.startsWith("//") && !targetUrl.startsWith("/api/")) {
       const origin = req.nextUrl.origin;
       const res = await fetch(`${origin}${targetUrl}`);
       if (!res.ok) {
@@ -34,21 +35,81 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Validate valid HTTP/HTTPS protocol
-    const parsed = new URL(targetUrl);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return NextResponse.json(
-        { error: "Invalid URL protocol. Only HTTP and HTTPS are permitted." },
-        { status: 400 }
-      );
+    // SSRF Sentinel: Validated redirect following loop
+    let currentUrl = targetUrl;
+    const maxRedirects = 3;
+    let response: Response | null = null;
+
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+      let parsed: URL;
+      try {
+        parsed = new URL(currentUrl);
+      } catch {
+        return NextResponse.json(
+          { error: "Malformed URL provided. Only valid HTTP and HTTPS URLs are permitted." },
+          { status: 400 }
+        );
+      }
+
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return NextResponse.json(
+          { error: "Invalid URL protocol. Only HTTP and HTTPS are permitted." },
+          { status: 400 }
+        );
+      }
+
+      // SSRF Sentinel: Reject private, loopback, or cloud instance metadata targets
+      if (isRestrictedHost(parsed.hostname)) {
+        return NextResponse.json(
+          { error: "Access to internal, loopback, or cloud metadata network addresses is prohibited." },
+          { status: 403 }
+        );
+      }
+
+      const res = await fetch(currentUrl, {
+        redirect: "manual",
+        headers: {
+          "User-Agent": "LibrisAI-Academic-Proxy/1.0",
+          Accept: "application/pdf,application/octet-stream,*/*",
+        },
+      });
+
+      // Handle HTTP redirects securely by validating every redirection target
+      if (res.status >= 300 && res.status < 400) {
+        if (hop === maxRedirects) {
+          return NextResponse.json(
+            { error: "Too many redirects encountered while fetching PDF." },
+            { status: 508 }
+          );
+        }
+        const location = res.headers.get("location");
+        if (!location) {
+          return NextResponse.json(
+            { error: `Redirect response from ${parsed.hostname} missing Location header.` },
+            { status: 502 }
+          );
+        }
+        try {
+          currentUrl = new URL(location, currentUrl).toString();
+        } catch {
+          return NextResponse.json(
+            { error: "Invalid redirect Location URL encountered." },
+            { status: 400 }
+          );
+        }
+        continue;
+      }
+
+      response = res;
+      break;
     }
 
-    const response = await fetch(targetUrl, {
-      headers: {
-        "User-Agent": "LibrisAI-Academic-Proxy/1.0",
-        Accept: "application/pdf,application/octet-stream,*/*",
-      },
-    });
+    if (!response) {
+      return NextResponse.json(
+        { error: "Failed to obtain response from upstream resource." },
+        { status: 502 }
+      );
+    }
 
     if (!response.ok) {
       return NextResponse.json(
@@ -68,10 +129,11 @@ export async function GET(req: NextRequest) {
         "Cache-Control": "public, max-age=86400, s-maxage=86400",
       },
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[PDF Proxy Error]:", err);
+    const errorMessage = err instanceof Error ? err.message : String(err);
     return NextResponse.json(
-      { error: err?.message || "Internal server error fetching PDF" },
+      { error: errorMessage || "Internal server error fetching PDF" },
       { status: 500 }
     );
   }

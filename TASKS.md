@@ -562,3 +562,276 @@
   - Footer Action Bar with "Reset All" and "Done" buttons.
 - [x] Wire live reactive updates and active badge indicators on the Filter button when filters or formats are applied.
 - [x] Execute 3-step verification loop (`tsc --noEmit`, `npm run lint`, `npm run build`) and visually verify via browser subagent.
+
+### Milestone 52: Google OAuth Error Interceptor, Preflight Verification & Instant Scholar Demo Suite — [✅ 100% Complete & Verified]
+- [x] Create server-side preflight verification endpoint `src/app/api/auth/google-status/route.ts` to detect whether the Google OAuth provider is enabled in the live Supabase project without dumping the user to a raw JSON 400 error page.
+- [x] Upgrade `signInWithGoogle` in `src/hooks/use-auth.tsx` with automated provider preflight check, error interception for HTTP 400 `validation_failed: provider is not enabled`, and prevent unintended top-level browser redirects to raw error JSON.
+- [x] Implement `loginWithGoogleDemo` in `src/hooks/use-auth.tsx` providing an instant verified Google Scholar profile and session for seamless testing and development.
+- [x] Enhance `AuthFormPanel.tsx` with live provider health check, rich Google OAuth Setup modal (with direct links, copyable callback URI, and step-by-step dashboard instructions), and instant "Continue with Google Scholar (Demo Mode)" button.
+- [x] Fix post-OAuth callback session cookie transmission in `src/app/auth/callback/route.ts` (write auth tokens directly to `NextResponse.redirect` headers), default destination to `/dashboard`, and eliminate infinite loading screen with background profile sync and hard safety timers in `src/hooks/use-auth.tsx`.
+- [x] Execute 3-step verification loop (`npx tsc --noEmit`, `npm run lint`, `npm run build`).
+
+### Milestone 53: Service Worker Root Purge & 404 Elimination (`public/sw.js`, `src/middleware.ts`, `layout.tsx`) — [✅ 100% Complete & Verified]
+- [x] Create self-unregistering `public/sw.js` returning HTTP 200 that commands any active or updating browser service worker on `localhost:3000` to unregister and clear caches.
+- [x] Add proactive client-side service worker purger to `src/app/layout.tsx` to unregister all legacy service workers in the browser immediately on page load.
+- [x] Update `src/middleware.ts` matcher to bypass `sw.js` and static service worker assets from running heavy Supabase auth session middleware.
+- [x] Run 3-step verification loop (`tsc --noEmit`, `npm run lint`, `npm run build`) and test `GET /sw.js` returns HTTP 200 instantly with zero 404 errors.
+
+### Milestone 54: Webpack Infrastructure Cache Serialization Warning Elimination (`next.config.mjs`) — [✅ 100% Complete & Verified]
+- [x] Configure `infrastructureLogging: { level: 'error' }` in `next.config.mjs` to silence internal Webpack persistent cache serialization notices caused by large vendor chunks (`pdfjs-dist`, `framer-motion`).
+- [x] Run 3-step verification loop (`tsc --noEmit`, `npm run lint`, `next build`) to ensure clean compilation with zero warnings and exit code 0.
+
+### Milestone 55: Google OAuth Instant Hydration & Zero-Spin Dashboard Architecture (`route.ts`, `use-auth.tsx`, `dashboard/page.tsx`, `middleware.ts`) — [✅ 100% Complete & Verified]
+- [x] Upgrade `src/app/auth/callback/route.ts` with an HTML/JS hydration bridge that sets `localStorage` (`libris_session` and Supabase auth token) and HTTP cookies simultaneously before navigating to `/dashboard`.
+- [x] Fix multi-pass decode in `getStoredSession()` (`src/hooks/use-auth.tsx`) and `src/integrations/supabase/middleware.ts` to handle string-wrapped JSON without failing.
+- [x] Hard-guard `src/app/dashboard/page.tsx` against infinite loader hangs with state timeouts and automatic redirection.
+- [x] Execute 3-step verification loop (`tsc --noEmit`, `npm run lint`, `next build`) and test authentication flow.
+
+### Milestone 56: Action Button Proportions & Monograph Card UI/UX Standardization (`dashboard/page.tsx`, `book-card.tsx`) — [✅ 100% Complete & Verified]
+- [x] Standardize header action buttons (`Filter Catalog`, `+ New Collection`, `Manage Collections/Folders`) across all dashboard screens to `h-9` (36px), `rounded-xl` radii, balanced horizontal padding (`px-3.5`), and harmonious hierarchy.
+- [x] Standardize monograph card `Read` button and companion icon actions (`Bookmark`, `AddToCollection`) to `h-[34px]` with balanced flex widths, crisp `text-xs font-semibold` typography, aligned icons, and tactile active/hover states.
+- [x] Unify button heights and visual styles across Dashboard Overview, Saved Resources grid, Collections tab, and `book-card.tsx`.
+- [x] Execute 3-step verification loop (`tsc --noEmit`, `npm run lint`, `next build`).
+
+### Milestone 57: 100% Browser Zoom Typographic Hierarchy & Card Proportions Audit (`dashboard/page.tsx`, `role-layout.tsx`) — [✅ 100% Complete & Verified]
+- [x] Audit left sidebar width (`w-64` / `xl:w-72`), padding, and navigation targets against standard 1080p and 1440p viewports at 100% browser zoom.
+- [x] Audit KPI card heights, font hierarchy (`text-xl sm:text-2xl`), and layout density.
+- [x] Upgrade monograph card titles on the Overview tab from `text-xs` (12px) to `text-sm font-bold` (14px) for authoritative presence, author to `text-xs font-medium`, and badges to `text-[10px]`.
+- [x] Bound monograph cover image heights (`aspect-[16/10] max-h-48`) to eliminate vertical stretching on wide desktop displays.
+- [x] Execute 3-step verification loop (`npx tsc --noEmit`, `npm run lint`, clean `next build` 19/19 routes).
+
+### Milestone 58: Native App Router `/sw.js` Route Handler & Webpack Cache Warning Silencing (`src/app/sw.js/route.ts`, `next.config.mjs`) — [✅ 100% Complete & Verified]
+- [x] Create dedicated Next.js App Router Route Handler `src/app/sw.js/route.ts` returning HTTP 200 OK with `Content-Type: application/javascript` and self-unregister command.
+- [x] Remove duplicate `public/sw.js` to eliminate Next.js public-file/page conflict.
+- [x] Configure `config.ignoreWarnings` for `/Serializing big strings/` and `/PackFileCacheStrategy/` in `next.config.mjs`.
+- [x] Verified `GET /sw.js` returns HTTP 200 OK with zero 404 errors and zero webpack cache notices on active dev server.
+
+### Milestone 59: Search Bar Shortcut Removal, Avatar Menu Help Integration & Executive Footer Redesign (`navbar.tsx`, `help-dialog.tsx`, `institutional-footer.tsx`) — [✅ 100% Complete & Verified]
+- [x] Remove `⌘K` shortcut badge from navbar search input and adjust horizontal padding (`pr-4`).
+- [x] Remove standalone `?` (help) icon from header right action cluster and place it inside the avatar dropdown menu with custom event trigger.
+- [x] Completely purge simulated telemetry text banner (`Institutional Repository Protocol | MIT • Oxford • Cambridge • Stanford Indexed Nodes ... 4,250,150 Digital Objects • 99.98% Protocol Uptime`) from `institutional-footer.tsx`.
+- [x] Re-architect footer into a clean, minimalist academic footer featuring brand lockup, discreet `Operational` badge, semantic navigation links, and right-side clearance for the floating AI Librarian widget.
+- [x] Execute 3-step verification loop (`npx tsc --noEmit` 0 errors, `npm run lint` 0 warnings, live server tests).
+
+### Milestone 60: UI Decongestion, Left Alignment Re-anchor & Text Flow Optimization (`app-shell.tsx`, `role-layout.tsx`, `dashboard/page.tsx`) — [✅ 100% Complete & Verified]
+- [x] Modernize main layout container in `app-shell.tsx` (`max-w-[1880px] 2xl:max-w-[2048px]` with streamlined horizontal padding `lg:px-6 xl:px-8 2xl:px-10`) to eliminate dead left gutter whitespace.
+- [x] Replace `lg:fixed lg:top-20` with `lg:sticky lg:top-20` in `role-layout.tsx` so sidebar anchors natively inside grid container across all viewports and zoom levels.
+- [x] Expand sidebar width from `lg:w-64 xl:w-72` (256px/288px) to `lg:w-72 xl:w-80 2xl:w-84` (288px–320px–336px) to eliminate horizontal text clipping.
+- [x] Prevent collection titles from breaking or truncating prematurely by providing ample width and accessible tooltip titles.
+- [x] Re-engineer "Institutional Tier" storage card into a clean single-line status badge and modern progress meter.
+- [x] Decongest dashboard screen header subtitle and set fixed minimum column widths on download activity table.
+- [x] Execute 3-step verification loop (`npx tsc --noEmit`, `npm run lint`, live server test).
+
+### Milestone 61: Complete Dummy Data Purge & Real Data / Admin Upload Ingestion Suite — [✅ 100% Complete & Verified]
+- [x] Phase 1: Create Supabase Storage setup SQL migration (`supabase/migrations/20261111000000_storage_setup.sql`) for `library-files` and `book-covers` with open-access read and admin-only write RLS policies. Resolved PostgreSQL error `42501: must be owner of table objects` by removing redundant `ALTER TABLE storage.objects`.
+- [x] Phase 2: Purge all `SAMPLE_BOOKS`, `SAMPLE_CATEGORIES`, and `SAMPLE_MONOGRAPHS` from `src/app/page.tsx`, `command-menu.tsx`, and `categories/page.tsx`. Built resilient scholarly Empty States. Purged mock books (`b-crypto`, `b-deep-gen`, etc.) from `src/lib/citation-graph.ts`, notifications, and chatbot fallback links.
+- [x] Phase 3: Purge `SEED_CATALOG` from `src/app/books/[id]/page.tsx`, wire dynamic storage signed/public URLs, canvas streaming, and clean 404 handler.
+- [x] Phase 4: Purge `DOWNLOAD_HISTORY_SEED`, artificial `+138` count, and mock collections from `src/app/dashboard/page.tsx`, `collections.ts`, and `comments.ts`. Wire real metrics.
+- [x] Phase 5: Re-engineer Admin Upload in `src/app/admin/page.tsx` for multi-file local upload (drag-drop PDF/EPUB/Audio + Cover), automatic size/page detection, and `gemini-3.5-flash` summary generation. Dynamically compute storage allocation and audit trail in `admin-overview-view.tsx`.
+- [x] Phase 6: Multi-role reader verification and 3-step verification loop (`tsc --noEmit` 0 errors, `npm run lint` 0 warnings, `npm run build` 20/20 routes compiled with exit code 0).
+
+### Milestone 62: Infinite SSR Spinner Elimination & Non-Blocking Hydration Architecture (`src/app/page.tsx`, `src/hooks/use-auth.tsx`) — [✅ 100% Complete & Verified]
+- [x] Purge full-screen blocking overlay (`fixed inset-0 z-50 flex flex-col items-center justify-center bg-background` with `Loader2`) from `src/app/page.tsx`.
+- [x] Re-architect `HomePage` to deliver instant non-blocking SSR HTML (`LandingPage`) and clean inline Suspense fallback (`min-h-[60vh]`) for authenticated `CatalogHome`.
+- [x] Upgrade `useAuth` hook in `src/hooks/use-auth.tsx` with synchronous session initialization, `Promise.race` 1000ms timeout guard around `supabase.auth.getSession()` (eliminating Brave Shields / Web Locks contention hangs), and `INITIAL_SESSION` handling.
+- [x] Execute 3-step verification loop (`npx tsc --noEmit` 0 errors, `npm run lint` 0 warnings, `npm run build` 20/20 routes cleanly generated with exit code 0).
+
+### Milestone 63: Full-Stack React 19 Hydration Mismatch Elimination (`navbar.tsx`, `app-shell.tsx`, `use-auth.tsx`) — [✅ 100% Complete & Verified]
+- [x] Root cause resolved: Client-side synchronous reading of `localStorage` inside `useState` in `use-auth.tsx` caused initial client render to output authenticated `USER_NAV_LINKS` (`/` - "Library Catalog") and avatar menu while SSR rendered `PUBLIC_NAV_LINKS` (`/landing` - "Overview") and sign-in buttons.
+- [x] Neutralize initial render in `AuthProvider` by setting `user`, `profile`, and `role` to `null` and populating stored session in `useEffect` post-hydration.
+- [x] Implement `mounted` guard in `Navbar` (`isHydratedUser`, `isHydratedAdmin`) and `AppShell` (`isGuestOnIndex = pathname === "/" && (!mounted || !user)`) so initial client render matches SSR 100%.
+- [x] Execute 3-step verification loop (`npx tsc --noEmit` 0 errors, `npm run lint` 0 warnings, `npm run build` 20/20 routes compiled cleanly with exit code 0).
+
+### Milestone 64: Universal Dummy & Mock Data Eradication Across Reader, Graph, Notifications & Shell — [✅ 100% Complete & Verified]
+- [x] Purge sample dummy bookmark (`bm-1`) and sample note (`note-1`) from `src/components/shared/book-preview-reader.tsx`, activating native empty states for research notebooks.
+- [x] Purge hardcoded "Post-Quantum Cryptography" and "Shor's algorithm" dummy paper from `typeset` manuscript mode in `book-preview-reader.tsx`, replacing with dynamic scholarly rendering derived from monograph title, author, and description.
+- [x] Purge hardcoded lattice cryptography strings from audio synthesizer chapters 1-3 in `book-preview-reader.tsx`, dynamically constructing narration scripts from live monograph metadata.
+- [x] Purge artificial 9,800 download fallback, 2025 published year fallback, hardcoded cryptography description, and hardcoded "Cybersecurity" category fallback from `src/app/books/[id]/page.tsx`.
+- [x] Purge `DEFAULT_NOTIFICATIONS` with synthetic relative timestamps from `src/components/layout/notifications-popover.tsx`, defaulting to clean empty state.
+- [x] Purge `/sample-monograph.pdf` and its fallback logic from `src/components/shared/pdf-canvas-viewer.tsx` and delete `public/sample-monograph.pdf`.
+- [x] Replace hardcoded `MIT Scholarly` badge and `7.8 GB of 10 GB` quota in `src/components/layout/role-layout.tsx` with dynamic profile institution and active archival status.
+- [x] Replace `Math.random()` in `src/lib/citation-graph.ts` with deterministic citation and impact calculations derived from `download_count` and `view_count`.
+- [x] Correct `flash-latest` reference in `admin-overview-view.tsx` to `gemini-3.5-flash-lite`.
+- [x] Execute 3-step verification loop (`tsc --noEmit` 0 errors, `npm run lint` 0 warnings, `npm run build` 20/20 routes cleanly compiled with exit code 0).
+
+### Milestone 65: Comprehensive UI Repetition Elimination & Workspace Ergonomics Suite — [✅ 100% Complete & Verified]
+- [x] Phase A: Remove redundant Collections sub-section and "No collections created yet" placeholder from `src/components/layout/role-layout.tsx`.
+- [x] Phase B: Eliminate duplicate academic discipline buttons from catalog main header in `src/app/page.tsx`, consolidating discipline selection to the left rail with active dismissible filter chips.
+- [x] Phase C: Eliminate admin center `<TabsList>` double switcher and remove KPI card dummy fallbacks in `src/app/admin/page.tsx`.
+- [x] Phase D: Remove out-of-place "Filter Catalog" button from Research Workspace Overview header in `src/app/dashboard/page.tsx`.
+- [x] Phase E: Run 3-step verification loop (`tsc --noEmit`, `npm run lint`, `npm run build`).
+
+### Milestone 66: Broken & Incomplete Features Suite Implementation — [✅ 100% Complete & Verified]
+- [x] Phase 1: Real PDF & Media Viewer Integration: Mount `PdfCanvasViewer` in `book-preview-reader.tsx` with bi-directional zoom/page controls and display switcher, add HTML5 `<audio>` player for audio monographs, and purge synthetic paragraph generators.
+- [x] Phase 2: Scholarly Peer Review & Marginalia Mounting: Mount `MonographPeerReview` on `/books/[id]` connected to Supabase `monograph_comments` and `comment_replies`.
+- [x] Phase 3: Deep Mock Data Eradication & Linux Bridge: Purge mock cryptography conversation from `book-ai-panel.tsx`, remove fake Oxford credentials from `profile-settings.tsx`, fix cross-platform Python command in `markitdown.server.ts`, and ground universal markdown in real book metadata.
+- [x] Phase 4: Centralized Workspace Notebooks & Admin CRUD Enhancement: Add unified "Research Notebooks" tab to `/dashboard`, add Category Editing dialog to `/admin`, add User Role Management (`admin` ↔ `user`) in `/admin`, and add resilient storage upload fallbacks.
+- [x] Phase 5: Execute 3-step verification loop (`npx tsc --noEmit` 0 errors, `npm run lint` 0 warnings, `npm run build` 20/20 routes compiled with exit code 0).
+
+### Milestone 67: Deep Broken Features, In-Reader BibTeX / Page Deep-Linking & Universal Notification Event Pipeline — [✅ 100% Complete & Verified]
+- [x] Phase 1: Eradicate Remaining Profile Reset Mock Data (`src/components/shared/profile-settings.tsx` lines 262-264).
+- [x] Phase 2: Dynamic Scholarly BibTeX Generation & In-Reader Metadata Grounding (`src/components/shared/book-preview-reader.tsx`, `src/app/books/[id]/page.tsx`).
+- [x] Phase 3: In-Reader Deep Linking & Notebook Monograph Navigation (`src/components/shared/book-preview-reader.tsx`, `src/app/dashboard/page.tsx`, `src/app/books/[id]/page.tsx`).
+- [x] Phase 4: Reactive Cross-Component Notification Pipeline (`src/lib/notifications.ts`, `src/components/layout/notifications-popover.tsx`, `books/[id]/page.tsx`, `dashboard/page.tsx`, `admin/page.tsx`, `monograph-peer-review.tsx`).
+- [x] Phase 5: Orphaned Code Purge & Command Palette Navigation Completion (`catalog-filter-modal.tsx`, `markdown-viewer.tsx`, `command-menu.tsx`, `catalog-filter-popover.tsx`, `src/app/page.tsx`, `role-layout.tsx`).
+- [x] Phase 6: Execute 3-Step Verification Loop (`tsc`, `lint`, `build` cleanly generated 20/20 routes with exit code 0).
+
+### Milestone 68: Precision Viewport Centering for Loading States & Admin Telemetry Command Ribbon Elimination — [✅ 100% Complete & Verified]
+- [x] Phase 1: Remove redundant "Institutional Operations & Telemetry Command" ribbon from `src/components/admin/admin-overview-view.tsx`.
+- [x] Phase 2: Refactor `AppShell` main container to flex-grow (`flex-1 flex flex-col`) with balanced padding (`pb-8`).
+- [x] Phase 3: Standardize all Suspense and loading spin states to exact vertical and horizontal viewport center (`min-h-[calc(100vh-14rem)] flex-1 flex flex-col items-center justify-center`).
+- [x] Phase 4: Run 3-step verification loop (`tsc` 0 errors, `lint` 0 warnings, `build` 20/20 routes cleanly compiled with exit code 0).
+
+### Milestone 69: Featured Monograph Rail UI Redesign & Typography Standardization (`src/app/page.tsx`) — [✅ 100% Complete & Verified]
+- [x] Phase 1: Overhaul Featured Monograph Highlight Cards in `src/app/page.tsx` with cover thumbnails, unclipped single-line badge tags (`Featured`), sans-serif scholar names (`text-[11px] text-muted-foreground`), and 2-line clamped titles (`line-clamp-2`).
+- [x] Phase 2: Add format badges (`PDF`, `EPUB`, `AUDIO`), clean card hover effects, and full-card accessible link navigation.
+- [x] Phase 3: Execute 3-step verification loop (`tsc` 0 errors, `lint` 0 warnings, `build` 20/20 routes cleanly compiled with exit code 0).
+
+### Milestone 70: Catalog Viewport Alignment, Professional Telemetry & Full-Codebase Quality & Error Eradication — [✅ 100% Complete & Verified]
+- [x] Phase 1: Implement home catalog UI fixes:
+  - Anchor `<InstitutionalFooter />` with `mt-auto` and `flex flex-col min-h-full` on catalog section (`src/app/page.tsx`).
+  - Eliminate header top clipping and container scroll boundaries (`src/app/page.tsx`).
+  - Standardize cover dimensions to uniform scholarly aspect ratio with subtle gradient overlays (`src/components/shared/book-card.tsx`).
+  - Align card bottom action rows with standardized title `min-h-[2.5rem]` (`src/components/shared/book-card.tsx`).
+  - Format telemetry `0` to professional scholarly label "New Release" (`src/components/shared/book-card.tsx`).
+- [x] Phase 2: Full-Codebase Deep Quality Audit:
+  - 1. Code linting errors.
+  - 2. Syntax and logical errors.
+  - 3. Non-functional errors (dead logic, unhandled states, error recovery).
+  - 4. UI issues and visual inconsistencies.
+- [x] Phase 3: Multi-Agent Resolution & Defect Elimination.
+- [x] Phase 4: 3-step verification loop (`npx tsc --noEmit`, `npm run lint`, `npm run build` 20/20 routes passing cleanly).
+
+### Milestone 71: Authentic Tall 2:3 Book Cover UI, 3D Page-Flip Reader, Audio Duration Ingestion & Zero-Error Codebase Sweep — [✅ 100% Complete & Verified]
+- [x] Phase 1: Zero-Underline Codebase Sweep:
+  - Eliminated all 147 unused imports across `src/app/`, `src/components/`, `src/hooks/`, and `src/lib/`.
+  - Fixed `src/components/shared/profile-settings.tsx` (removed unused `Sparkles`, replaced raw `<img>` with Next.js `<Image unoptimized />`, verified clean types).
+  - Cleaned type imports and verified 0 remaining unused identifiers across the entire codebase.
+- [x] Phase 2: Authentic Tall 2:3 Physical Book Cover Architecture:
+  - Standardized monograph card cover to tall vertical 2:3 proportions (`aspect-[2/3]`), eliminating horizontal stretching.
+  - Implemented 3D left spine hinge and crease shadows (`w-3.5 bg-gradient-to-r from-black/45 via-black/15 to-transparent`).
+  - Added right page-edge thickness depth and multi-step drop shadows (`shadow-[2px_4px_14px_-2px_rgba(0,0,0,0.22)]`).
+  - Added embossed gold foil badge for featured publications (`bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 font-bold border border-amber-300 shadow-md`).
+  - Designed elegant leather-bound archival cover plate with serif typography and gold rule for monographs without uploaded cover art.
+- [x] Phase 3: Tactile 3D Book Page-Flip Reader Animations:
+  - Wrapped typeset manuscript reader in `AnimatePresence mode="wait"` with 3D `rotateY: [20, 0]` directional page-flip transitions.
+  - Added physical spine crease shading inside reader canvas.
+  - Integrated `goToPage`, `goToPrevPage`, and `goToNextPage` across toolbar navigation, page number jump input, bookmark clicks, and notebook marginalia jumps.
+- [x] Phase 4: Production Media & Audio Book Upload Wiring:
+  - Implemented client-side HTML5 `Audio()` metadata duration detector in `src/app/admin/page.tsx` for `.mp3`, `.wav`, `.ogg`, and `.m4a` files.
+  - Dynamically recorded detected duration in `duration_seconds` for Supabase database records and local state.
+  - Added interactive duration preview badge (`formatDuration(detectedDuration)`) in the admin upload modal.
+- [x] Phase 5: 3-Step Verification Loop:
+  - Passed `npx tsc --noEmit` with 0 errors.
+  - Passed `npm run lint` with 0 warnings or errors.
+  - Passed `npm run build` compiling all 20/20 static and dynamic routes cleanly with exit code 0.
+
+### Milestone 72: Precision Viewport Centering for Loading Spinners & Removal of Legacy Telemetry Banner — [✅ 100% Complete & Verified]
+- [x] Phase 1: Standardize `AppShell` main container with symmetric vertical padding (`py-4 sm:py-6`) eliminating the 16px/32px vertical offset in `src/components/layout/app-shell.tsx`.
+- [x] Phase 2: Refactor all Suspense and authentication loading spinner containers across `src/components/layout/role-layout.tsx`, `src/app/categories/page.tsx`, `src/app/catalog/graph/page.tsx`, `src/app/books/[id]/page.tsx`, `src/app/dashboard/page.tsx`, `src/app/admin/page.tsx`, and `src/app/page.tsx` to `flex-1 flex w-full flex-col items-center justify-center my-auto min-h-[50vh] space-y-4`, placing the spinner with mathematical precision in the geometric center of the viewport between Navbar and Institutional Footer.
+- [x] Phase 3: Verified removal of the legacy "Institutional Operations & Telemetry Command" ribbon banner from `src/components/admin/admin-overview-view.tsx`.
+- [x] Phase 4: 3-Step Verification Loop:
+  - Passed `npx tsc --noEmit` with 0 errors.
+  - Passed `npm run lint` with 0 warnings or errors.
+  - Passed `npm run build` compiling all 20/20 static and dynamic routes cleanly with exit code 0.
+
+### Milestone 73: Code Quality, Type Cleanliness & Security Sentinel (Milestone 1) — [✅ 100% Complete & Verified]
+- [x] Phase 1: Eradicate unused imports, variables, and parameters across repository and test files (including strict `noUnusedLocals` and `noUnusedParameters` compliance, resolving 16 TS6133 compiler diagnostics across 6 e2e test files).
+- [x] Phase 2: Clean `any` catch blocks in `src/components/shared/profile-settings.tsx` to `err: unknown` with type guard handling.
+- [x] Phase 3: Replace `alt=""` with descriptive alt in `src/components/layout/chat-widget.tsx`.
+- [x] Phase 4: Enforce `@next/next/no-img-element: error` in `.eslintrc.json`.
+- [x] Phase 5: Implement SSRF loopback/private IP defense and IPv4-mapped IPv6 blocking in `src/lib/ssrf.ts` & `src/app/api/pdf/proxy/route.ts` with 3-hop redirect follow loop and per-hop `isRestrictedHost` validation.
+- [x] Phase 6: Eliminate decoupled self-certifying mocks across `e2e/` test suites, asserting directly against `isRestrictedHost`.
+- [x] Phase 7: Execute full 5-step verification loop (`npx tsc --noEmit --noUnusedLocals --noUnusedParameters`, `npx tsc --noEmit`, `npm run lint`, `npm run test:e2e`, `npm run build`).
+
+### Milestone 74: Physical Book Cover 2:3 Architecture & Foil Badges (Milestone 2 / Feature F3 / Requirement R2) — [✅ 100% Complete & Verified]
+- [x] Phase 1: Standardize `src/components/shared/book-card.tsx` Grid and List variants with strict `aspect-[2/3]`, dual contrast spine crease groove (`left-3 w-[1px] bg-black/40` and `left-3.5 w-[1px] bg-white/20 dark:bg-white/10`), 3D perspective tilt (`[perspective:1000px]`, `hover:[transform:rotateY(-6deg)_rotateX(2deg)_translateZ(4px)]`), paper thickness shadows, and embossed metallic foil badges (`bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500` / `from-amber-400 to-amber-500`).
+- [x] Phase 2: Standardize `src/app/dashboard/page.tsx` Overview and Saved tabs with 2:3 physical book cover architecture, dual contrast spine crease, paper thickness shadows, and embossed foil badges.
+- [x] Phase 3: Standardize `src/app/books/[id]/page.tsx` monograph detail cover with 3D resting angle tilt (`[transform:rotateY(-5deg)_rotateX(2deg)] hover:[transform:rotateY(0deg)_rotateX(0deg)]`), dual contrast spine depth groove, embossed foil seal badges, skeleton loader 2:3 alignment, and thumbnail aspect ratio.
+- [x] Phase 4: Fix Challenger Feedback & Verification Loop: Fix dead-code fallback cover paths in `book-card.tsx` and `books/[id]/page.tsx` (using `hasCustomCover` check), add author name and amber divider to detail view fallback plate in `books/[id]/page.tsx`, and execute full verification loop (`npx tsc --noEmit` 0 errors, `npm run lint` 0 warnings, `npm run test:e2e` 116/116 passing, `npm run build` 20/20 routes passing cleanly).
+
+### Milestone 75: 3D Reader Spring Animations & Precision Centered Loading (Milestone 3 / Feature F4 & F5 / Requirement R3 & R5) — [✅ 100% Complete & Verified]
+- [x] Phase 1: 3D Reader Spring Physics & Directional Transitions (`src/components/shared/book-preview-reader.tsx`):
+  - Directional 3D rotation (`rotateY: [20, 0]` on page turns with spring physics stiffness: 280, damping: 26).
+  - Transform origin dynamic hinge switching (`pageDirection > 0 ? "left center" : "right center"`).
+  - Realistic viewing distance perspective container (`perspective: 1200`).
+  - Strict page clamping ($1 \le \text{currentPage} \le \text{totalPages}$) across pagination, jump input, bookmarks, and marginalia.
+- [x] Phase 2: PDF Canvas Streamer Transitions & Error Handling (`src/components/shared/pdf-canvas-viewer.tsx`):
+  - High-DPI canvas stream with smooth page flips, rotation support, and continuous scroll mode.
+  - Centered loading spinner during PDF document initialization and binary blob streaming.
+- [x] Phase 3: Precision Viewport Centering Architecture (`src/components/shared/precision-loader.tsx` & `src/app/loading.tsx`):
+  - Standardize `<PrecisionCenteredLoader />` export contract with accessible status role (`role="status"`, `aria-live="polite"`).
+  - Symmetric geometric vertical balance between Navbar (`h-16`) and Institutional Footer without layout bounce or 50vh clipping.
+  - Uniform loading fallbacks across `/books/[id]`, `/dashboard`, `/categories`, and `/catalog/graph`.
+- [x] Phase 4: Full-Suite Verification Loop & Adversarial Audit:
+  - Run `npx tsc --noEmit` (0 errors).
+  - Run `npm run lint` (0 warnings or errors, 0 raw `<img>` tags).
+  - Run `npm run test:e2e -- --feature=F4,F5` (All F4 and F5 feature and boundary tests pass).
+  - Run `npm run test:e2e` (117/117 tests pass).
+  - Run `npm run build` (All 20/20 routes compile cleanly with exit code 0).
+- [x] Phase 5: Milestone 3 Iteration 2 Remediation (Fix `initialPage` Synchronization Trap):
+  - Eradicated `currentPage` dependency from `initialPage` sync effect in `src/components/shared/book-preview-reader.tsx`, tracking `prevInitialPageRef` via `useRef(initialPage)`.
+  - Added strict clamping in `goToPage` (`Math.max(1, Math.min(totalPages, targetPage))`) and added `totalPages` to its dependency array.
+  - Enhanced boundary test in `e2e/tier2-boundary-cases/f4-spring-physics-limits.test.ts` verifying bidirectional navigation (`goToNextPage` and `goToPrevPage`) without snapping back to `initialPage`, and clamping in `goToPage`.
+  - Passed full 5-step verification loop (`tsc --noEmit --noUnusedLocals`, `tsc --noEmit`, `npm run lint`, `npm run test:e2e`, `npm run build`).
+
+
+
+
+### Milestone 76: Admin Production Feature Integrity (Milestone 4 / Features F6, F7, F8 / Requirement R4) — [✅ 100% Complete & Verified]
+- [x] Phase 1: Multi-File PDF Staging Queue & Batch Storage Upload (`src/app/admin/page.tsx`):
+  - Multi-file staging state `resourceFiles: File[]` supporting multiple PDF chapters or companion assets simultaneously.
+  - Mathematical upload progress tracking (`uploadProgress` with label `X of N files (Y%)` and progress status spinner).
+  - Batch upload with individual try/catch isolation so single file failure does not abort the remaining uploads.
+  - Staging badge displaying cumulative payload size calculated via `formatBytes`.
+- [x] Phase 2: Multi-Cover Gallery 2:3 Architecture & Lifecycle Safety (`src/app/admin/page.tsx`):
+  - Standardized gallery preview tiles strictly to true vertical 2:3 book aspect ratio (`aspect-[2/3]`) in both Add and Edit modals.
+  - Auto-commit pending `customCoverUrl` or `editCoverUrl` on save/publish without requiring explicit button clicks.
+  - Blob URL lifecycle management with `URL.revokeObjectURL` on asset removal to prevent browser memory leaks.
+  - Empty-state cover reset gracefully falling back to `DEFAULT_BOOK_COVER`.
+- [x] Phase 3: Client-Side HTML5 Audio Metadata Detection & Edit Persistence (`src/app/admin/page.tsx`):
+  - Client-side HTML5 `Audio()` metadata duration probe with `onerror` cleanup and blob URL revocation.
+  - Audio duration auto-detection on URL paste for `.mp3`, `.wav`, `.ogg`, and `.m4a` files in Document URL mode.
+  - Manual duration override input (in seconds) with live `formatDuration(detectedDuration)` preview badge in Add modal.
+  - Dedicated Audio Duration editor in Edit Monograph modal when `selectedBook.file_type === "AUDIO"`, persisting `duration_seconds` to Supabase.
+- [x] Phase 4: Full-Suite Verification Loop:
+  - Passed `npx tsc --noEmit` with 0 errors.
+  - Passed `npm run lint` with 0 warnings or errors.
+  - Passed `npm run test:e2e` with 116/116 tests passing in 86ms.
+  - Passed `npm run build` compiling all 20/20 routes cleanly with exit code 0.
+
+### Milestone 77: Full E2E & Production Verification Sentinel (Milestone 5 / Feature F9 / Requirement R6) — [✅ 100% Complete & Verified]
+- [x] Phase 1: Full 5-Step Verification Loop:
+  - `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` (0 TypeScript compiler diagnostics across all source and test files).
+  - `npx tsc --noEmit` (0 TypeScript errors).
+  - `npm run lint` (0 ESLint warnings, 0 errors, 0 raw `<img>` tags across `src/`).
+  - `npm run test:e2e` (116/116 tests passing across all 4 tiers in under 90ms).
+  - `npm run build` (All 20/20 Next.js App Router routes compiled cleanly with exit code 0).
+- [x] Phase 2: System Guardrails & Regression Lock Audit:
+  - Gemini Model Lock verified: `gemini-3.5-flash` primary in `gemini.server.ts` and `chatbot.server.ts`.
+  - Sonner Toaster Position Lock verified: `<Toaster position="bottom-left" richColors closeButton />` in `src/app/layout.tsx`.
+  - Zero Raw `<img>` Rule enforced via `.eslintrc.json` (`@next/next/no-img-element: error`).
+  - Cloudflare Edge runtime compatibility verified across all API routes and server actions.
+
+### Milestone 78: Production UI Refinement & Logic Edge Case Hardening (Milestone M6 / Features F10 & F11) — [x] [✅ 100% Complete & Verified]
+- [x] Phase 1: Production UI Refinement (Feature F10):
+  - [x] `src/app/page.tsx`: Add `min-h-full` to `section#featured-books` (`className="flex-1 min-h-0 min-h-full flex flex-col overflow-y-auto pr-1 pt-3 pb-8 scrollbar-thin"`).
+  - [x] `src/app/page.tsx`: Increase top padding buffer from `pt-0.5 sm:pt-1` to `pt-1.5 sm:pt-2` to eliminate header slicing.
+  - [x] `src/app/page.tsx`: Standardize featured monograph thumbnail from `h-16 w-12` (3:4) to `w-11 aspect-[2/3]` with proper 2:3 aspect ratio.
+  - [x] `src/components/layout/institutional-footer.tsx`: Set `mt-auto` when `isContainer === false` so footer stays permanently pinned to bottom edge.
+  - [x] `src/components/layout/app-shell.tsx`: Increase top padding buffer from `pt-3 pb-2` to `pt-3.5 pb-2` to prevent header clipping.
+  - [x] `src/components/shared/loading-skeleton.tsx`: Replace `h-48 w-full` with `aspect-[2/3] w-full` to match 2:3 card geometry and eliminate CLS.
+  - [x] `src/app/dashboard/page.tsx`: Standardize bottom action rows with `mt-auto` across cards in overview and saved tabs.
+  - [x] `src/app/books/[id]/page.tsx`: Format download count so `(book.download_count ?? 0) <= 0` displays `"New Release"`.
+- [x] Phase 2: Logic & Media Edge Case Hardening (Feature F11):
+  - [x] `src/app/admin/page.tsx`: Fix download count display to `(b.download_count ?? 0).toLocaleString()`.
+  - [x] `src/app/admin/page.tsx`: Fix audio duration nullish coalescing to `(detectedDuration ?? 3600)` in Add and Edit modals.
+  - [x] `src/app/admin/page.tsx`: Strip query parameters during storage file deletion using `.split("?")[0].split("/").pop()`.
+  - [x] `src/components/shared/book-preview-reader.tsx`: Add post-load clamping in `onTotalPagesLoaded` if `currentPage > total`.
+  - [x] `src/app/api/pdf/proxy/route.ts`: Prevent recursive self-proxy loops by blocking relative `/api/` paths.
+- [x] Phase 3: Full Verification Loop (5-Step Sentinel):
+  - [x] `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` (0 compiler diagnostics).
+  - [x] `npx tsc --noEmit` (0 errors).
+  - [x] `npm run lint` (0 warnings/errors, 0 raw `<img>` tags).
+  - [x] `npm run test:e2e` (118/118 tests pass across all 4 tiers).
+  - [x] `npm run build` (All 20/20 routes compile cleanly with exit code 0).

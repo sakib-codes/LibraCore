@@ -1,17 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   HelpCircle,
   BookOpen,
   Sparkles,
-  Command,
   FileText,
   Search,
   Network,
   ShieldCheck,
   Mail,
-  ExternalLink,
 } from "lucide-react";
 import {
   Dialog,
@@ -21,24 +19,51 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
-export function HelpDialog() {
-  const [open, setOpen] = useState(false);
+interface HelpDialogProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+  trigger?: React.ReactNode;
+}
+
+export function HelpDialog({
+  open: controlledOpen,
+  onOpenChange: setControlledOpen,
+  hideTrigger = false,
+  trigger,
+}: HelpDialogProps = {}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = isControlled ? setControlledOpen! : setInternalOpen;
+
+  useEffect(() => {
+    const handleOpen = () => setOpen(true);
+    window.addEventListener("open-libracore-help-dialog", handleOpen);
+    window.addEventListener("open-libris-help-dialog", handleOpen);
+    return () => {
+      window.removeEventListener("open-libracore-help-dialog", handleOpen);
+      window.removeEventListener("open-libris-help-dialog", handleOpen);
+    };
+  }, [setOpen]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer active:scale-95"
-          title="Academic Repository Help & Protocol"
-          aria-label="Academic Repository Help"
-        >
-          <HelpCircle className="h-4 w-4" />
-        </button>
-      </DialogTrigger>
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          {trigger || (
+            <button
+              type="button"
+              className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer active:scale-95"
+              title="Academic Repository Help & Protocol"
+              aria-label="Academic Repository Help"
+            >
+              <HelpCircle className="h-4 w-4" />
+            </button>
+          )}
+        </DialogTrigger>
+      )}
 
       <DialogContent className="max-w-xl rounded-2xl border border-border/80 bg-card/95 backdrop-blur-xl p-6 shadow-2xl">
         <DialogHeader className="pb-3 border-b border-border/60">

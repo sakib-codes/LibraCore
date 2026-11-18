@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -8,14 +8,10 @@ import {
   Menu,
   LogOut,
   User as UserIcon,
-  Shield,
   LayoutDashboard,
   Bookmark,
-  Sparkles,
   Search,
-  Bell,
   HelpCircle,
-  Command,
   ChevronRight,
   Building2,
   ShieldCheck,
@@ -26,8 +22,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -40,15 +34,20 @@ import { PUBLIC_NAV_LINKS, USER_NAV_LINKS, ADMIN_NAV_LINKS } from "@/lib/constan
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
-  const { user, profile, role, isAdmin, signOut, loginDemo } = useAuth();
+  const { user, profile, role, isAdmin, signOut } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navSearch, setNavSearch] = useState("");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleSignOut = async () => {
     await signOut();
-    router.push("/");
+    router.push("/auth/login");
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -58,9 +57,12 @@ export function Navbar() {
     }
   };
 
-  const navLinks = isAdmin
+  const isHydratedUser = mounted ? user : null;
+  const isHydratedAdmin = mounted ? isAdmin : false;
+
+  const navLinks = isHydratedAdmin
     ? ADMIN_NAV_LINKS
-    : user
+    : isHydratedUser
     ? USER_NAV_LINKS
     : PUBLIC_NAV_LINKS;
 
@@ -74,7 +76,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-16 w-full max-w-[1720px] 2xl:max-w-[1840px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 xl:px-10">
+      <div className="mx-auto flex h-16 w-full max-w-[1880px] 2xl:max-w-[2048px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Brand Logo & Desktop Nav Links */}
         <div className="flex items-center gap-6 xl:gap-8">
           <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight text-foreground group">
@@ -97,7 +99,7 @@ export function Navbar() {
               const active = pathname === item.href;
               return (
                 <Link
-                  key={item.href}
+                  key={item.label}
                   href={item.href}
                   className={cn(
                     "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
@@ -119,15 +121,12 @@ export function Navbar() {
           onClick={() => {
             window.dispatchEvent(new CustomEvent("open-libris-command-palette"));
           }}
-          className="hidden md:flex items-center relative flex-1 max-w-md xl:max-w-lg mx-2 text-left cursor-pointer group"
-          title="Open Spotlight Search (⌘K / Ctrl+K)"
+          className="hidden md:flex items-center relative flex-1 min-w-0 max-w-md xl:max-w-lg mx-2 text-left cursor-pointer group"
+          title="Open Spotlight Search"
         >
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
-          <div className="h-9 w-full rounded-full bg-secondary/60 border border-border/70 pl-9 pr-14 text-xs text-muted-foreground flex items-center shadow-2xs group-hover:bg-secondary group-hover:border-border transition-all select-none">
-            <span>Search academic catalog, ISBN, DOI, or author...</span>
-          </div>
-          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5 rounded-full border border-border/80 bg-background/80 px-2 py-0.5 text-[10px] font-mono text-muted-foreground group-hover:border-primary/40 group-hover:text-primary transition-colors">
-            <span>⌘K</span>
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+          <div className="h-9 w-full rounded-full bg-secondary/60 border border-border/70 pl-9 pr-4 text-xs text-muted-foreground flex items-center shadow-2xs group-hover:bg-secondary group-hover:border-border transition-all select-none overflow-hidden">
+            <span className="truncate">Search academic catalog, ISBN, DOI, or author...</span>
           </div>
         </button>
 
@@ -139,10 +138,7 @@ export function Navbar() {
           {/* Institutional Notifications Center */}
           <NotificationsPopover />
 
-          {/* Academic Repository Help & Protocol */}
-          <HelpDialog />
-
-          {user ? (
+          {mounted && user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
@@ -286,6 +282,26 @@ export function Navbar() {
                       <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
                     </Link>
                   </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    onClick={() => {
+                      window.dispatchEvent(new CustomEvent("open-libracore-help-dialog"));
+                    }}
+                    className="group flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium cursor-pointer hover:bg-secondary/70 focus:bg-secondary/70 transition-all outline-none"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-secondary text-muted-foreground border border-border/70 group-hover:bg-primary/15 group-hover:text-primary group-hover:border-primary/25 transition-all">
+                        <HelpCircle className="h-3.5 w-3.5" />
+                      </div>
+                      <div className="flex flex-col text-left min-w-0">
+                        <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
+                          Help &amp; Guide
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">Protocols, shortcuts &amp; support</span>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
+                  </DropdownMenuItem>
                 </div>
 
                 {/* System & Tools Section (Only for Admin Console, View Switchers Removed) */}
@@ -385,7 +401,7 @@ export function Navbar() {
 
                   {navLinks.map((item) => (
                     <Link
-                      key={item.href}
+                      key={item.label}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
@@ -398,7 +414,7 @@ export function Navbar() {
                       {item.label}
                     </Link>
                   ))}
-                  {user ? (
+                  {mounted && user ? (
                     <div className="mt-6 flex flex-col gap-2.5 pt-4 border-t border-border">
                       <div className="flex items-center gap-2.5 px-1 py-1">
                         <UserAvatar
@@ -441,6 +457,17 @@ export function Navbar() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          className="w-full justify-start text-xs gap-2 text-muted-foreground hover:text-foreground"
+                          onClick={() => {
+                            setMobileOpen(false);
+                            window.dispatchEvent(new CustomEvent("open-libracore-help-dialog"));
+                          }}
+                        >
+                          <HelpCircle className="h-3.5 w-3.5" /> Help &amp; Guide
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           className="w-full justify-start text-xs gap-2 text-destructive hover:bg-destructive/10"
                           onClick={async () => {
                             setMobileOpen(false);
@@ -467,6 +494,9 @@ export function Navbar() {
           </div>
         </div>
       </div>
+
+      {/* Global Academic Repository Help Dialog */}
+      <HelpDialog hideTrigger />
     </header>
   );
 }

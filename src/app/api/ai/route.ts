@@ -66,8 +66,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         success: true,
         result: {
-          description,
-          aiSummary: description.slice(0, 140) + "...",
+          description: description || "",
+          aiSummary: typeof description === "string" && description.length > 0
+            ? description.slice(0, 140) + "..."
+            : "",
         },
       });
     }

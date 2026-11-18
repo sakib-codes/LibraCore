@@ -60,7 +60,6 @@ export interface NavLinkItem {
 }
 
 export const PUBLIC_NAV_LINKS: NavLinkItem[] = [
-  { label: "Overview", href: "/landing" },
   { label: "Catalog", href: "/" },
   { label: "Categories", href: "/categories" },
   { label: "Citation Graph", href: "/catalog/graph" },
@@ -85,7 +84,7 @@ export const APP_CONFIG = {
   tagline: "Intelligent Digital Knowledge Repository & AI Librarian",
   description: "Browse, preview, and query books, journals, audiobooks, and documents with LibraCore AI.",
   storageBuckets: {
-    covers: "library-covers",
+    covers: "book-covers",
     files: "library-files",
     avatars: "avatars",
   },

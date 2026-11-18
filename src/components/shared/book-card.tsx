@@ -3,7 +3,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { BookOpen, Bookmark, Download, Clock, Sparkles, FolderPlus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FileTypeBadge } from "@/components/shared/status-badge";
 import { formatDuration, getCoverUrl } from "@/lib/utils";
@@ -26,15 +25,24 @@ export function BookCard({
 }: BookCardProps) {
   const categoryName = book.categories?.name || "General";
   const displayCover = getCoverUrl(book.cover_url);
+  const hasCustomCover = Boolean(book.cover_url && book.cover_url.trim());
 
   // Dense Scholarly List / Row View (Zero-Scroll Compact Layout)
   if (variant === "list") {
     return (
       <article className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 rounded-xl border border-border/70 bg-card p-3 card-hover-effect shadow-2xs">
         <div className="flex items-center gap-3.5 min-w-0 flex-1">
-          {/* Compact Cover Thumbnail */}
-          <div className="relative h-20 w-16 sm:h-22 sm:w-18 shrink-0 overflow-hidden rounded-lg bg-muted border border-border/60">
-            {displayCover ? (
+          {/* Compact Cover Thumbnail (Strict 2:3 Vertical Aspect Ratio & Miniature Spine Groove) */}
+          <div className="relative w-14 sm:w-16 aspect-[2/3] shrink-0 overflow-hidden rounded-r-md rounded-l-xs bg-muted/80 border border-border/60 shadow-[1px_2px_8px_-1px_rgba(0,0,0,0.22)] transition-all duration-300 transform-gpu group-hover:scale-[1.02]">
+            {/* Miniature Spine Gradient & Crease */}
+            <div className="absolute left-0 inset-y-0 w-2.5 bg-gradient-to-r from-black/45 via-black/15 to-transparent z-10 pointer-events-none rounded-l-xs" />
+            <div className="absolute left-1.5 inset-y-0 w-[1px] bg-black/40 z-10 pointer-events-none" />
+            <div className="absolute left-2 inset-y-0 w-[1px] bg-white/20 dark:bg-white/10 z-10 pointer-events-none" />
+
+            {/* Miniature Right Page Edge Rim */}
+            <div className="absolute right-0 inset-y-0 w-0.5 bg-gradient-to-l from-black/30 via-black/10 to-transparent z-10 pointer-events-none" />
+
+            {hasCustomCover ? (
               <Image
                 src={displayCover}
                 alt={book.title}
@@ -43,8 +51,12 @@ export function BookCard({
                 sizes="80px"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-secondary">
-                <BookOpen className="h-6 w-6 text-muted-foreground" />
+              <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-indigo-950/85 via-slate-900 to-indigo-950/90 text-white p-1 text-center relative">
+                <div className="absolute inset-1 rounded-2xs border border-amber-400/30 pointer-events-none" />
+                <BookOpen className="h-4 w-4 text-amber-400/80 mb-0.5" />
+                <span className="text-[7px] font-serif text-amber-100 line-clamp-1 leading-tight font-medium">
+                  {book.title}
+                </span>
               </div>
             )}
           </div>
@@ -62,8 +74,8 @@ export function BookCard({
                 </span>
               )}
               {book.is_featured && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 dark:bg-amber-500/25 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:text-amber-200">
-                  <Sparkles className="h-2.5 w-2.5 text-amber-700 dark:text-amber-300 fill-amber-700 dark:fill-amber-300" /> Featured
+                <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2 py-0.5 text-[10px] tracking-tight">
+                  <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
                 </span>
               )}
             </div>
@@ -85,7 +97,7 @@ export function BookCard({
         </div>
 
         {/* Quick Actions & Stats */}
-        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center border-t sm:border-t-0 border-border/50 pt-2 sm:pt-0">
+        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end sm:justify-start border-t sm:border-t-0 border-border/50 pt-2 sm:pt-0">
           <div className="hidden lg:flex items-center gap-2 font-mono text-[10px] text-muted-foreground mr-1">
             {book.page_count ? (
               <span>{book.page_count}p</span>
@@ -93,7 +105,11 @@ export function BookCard({
               <span>{formatDuration(book.duration_seconds)}</span>
             ) : null}
             <span>•</span>
-            <span>{book.download_count} dl</span>
+            <span>
+              {book.download_count && book.download_count > 0
+                ? `${book.download_count.toLocaleString()} dl`
+                : "New Release"}
+            </span>
           </div>
 
           {onToggleSave && (
@@ -101,7 +117,7 @@ export function BookCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-full text-muted-foreground hover:text-primary transition-colors"
+              className="h-[34px] w-[34px] rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
               onClick={() => onToggleSave(book.id)}
               aria-label={isSaved ? "Remove bookmark" : "Bookmark this monograph"}
             >
@@ -114,7 +130,7 @@ export function BookCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-full text-muted-foreground hover:text-primary transition-colors"
+              className="h-[34px] w-[34px] rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
               onClick={() => onAddToCollection({ id: book.id, title: book.title })}
               title="Add to Research Collection"
             >
@@ -122,7 +138,7 @@ export function BookCard({
             </Button>
           )}
 
-          <Button asChild size="sm" className="h-8 px-3 text-xs font-medium rounded-full bg-primary text-primary-foreground shadow-2xs hover:bg-primary/90">
+          <Button asChild className="h-[34px] px-3.5 text-xs font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all active:scale-[0.98]">
             <Link href={`/books/${book.id}`}>Read</Link>
           </Button>
         </div>
@@ -130,94 +146,126 @@ export function BookCard({
     );
   }
 
-  // Compact Grid View (Capped Cover Height to eliminate giant scrolling)
+  // Compact Grid View (Authentic Tall Vertical Scholarly Book Cover)
   return (
-    <article className="group flex flex-col justify-between rounded-2xl border border-border/70 bg-card p-3 card-hover-effect shadow-2xs">
-      <div>
-        {/* Compact Cover Image (Capped Height: 136px-144px max for sleek presentation) */}
-        <div className="relative h-32 sm:h-36 w-full overflow-hidden rounded-xl bg-muted/60 border border-border/60">
-          {displayCover ? (
-            <Image
-              src={displayCover}
-              alt={book.title}
-              fill
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1440px) 33vw, 25vw"
-            />
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center p-3 text-center bg-gradient-to-br from-indigo-500/10 via-background to-secondary">
-              <BookOpen className="h-7 w-7 text-primary/60 mb-1" />
-              <p className="text-xs font-semibold text-foreground/90 line-clamp-1">{book.title}</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-1">{book.author}</p>
+    <article className="group flex flex-col rounded-2xl border border-border/60 bg-card shadow-sm hover:shadow-md hover:border-border/90 transition-all duration-200 overflow-hidden">
+      {/* Book Cover */}
+      <div className="relative w-full aspect-[2/3] overflow-hidden bg-muted/80 shrink-0">
+        {/* Physical Book Spine & Dual Contrast Hinge Crease */}
+        <div className="absolute left-0 inset-y-0 w-3 bg-gradient-to-r from-black/50 via-black/15 to-transparent z-10 pointer-events-none" />
+        <div className="absolute left-2.5 inset-y-0 w-[1px] bg-black/35 z-10 pointer-events-none" />
+        <div className="absolute left-3 inset-y-0 w-[1px] bg-white/15 dark:bg-white/8 z-10 pointer-events-none" />
+
+        {/* Right Page Edge Rim */}
+        <div className="absolute right-0 inset-y-0 w-0.5 bg-gradient-to-l from-black/25 to-transparent z-10 pointer-events-none" />
+
+        {hasCustomCover ? (
+          <Image
+            src={displayCover}
+            alt={book.title}
+            fill
+            className="object-cover transition-transform duration-500"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1440px) 25vw, 20vw"
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col justify-between p-4 text-center bg-gradient-to-b from-indigo-950/85 via-slate-900 to-indigo-950/90 text-white relative">
+            {/* Embossed inner border */}
+            <div className="absolute inset-2.5 rounded-sm border border-amber-400/30 pointer-events-none" />
+            <div className="pt-2">
+              <span className="text-[9px] uppercase tracking-widest text-amber-300/80 font-mono block">
+                {categoryName}
+              </span>
             </div>
-          )}
-
-          {/* Top badges overlay */}
-          <div className="absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none">
-            <FileTypeBadge type={book.file_type} className="shadow-xs backdrop-blur-md bg-background/90 text-[10px] py-0 px-1.5" />
-            {book.is_featured && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 dark:bg-amber-400 text-amber-950 dark:text-amber-950 font-bold border border-amber-400 dark:border-amber-300 px-2 py-0.5 text-[10px] shadow-sm tracking-tight">
-                <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
-              </span>
-            )}
+            <div className="py-2 space-y-1.5 px-2">
+              <BookOpen className="h-5 w-5 text-amber-400/70 mx-auto" />
+              <p className="text-xs font-serif font-bold text-amber-100 line-clamp-3 leading-snug drop-shadow-sm">
+                {book.title}
+              </p>
+              <div className="w-8 h-[1px] bg-amber-400/40 mx-auto" />
+              <p className="text-[10px] text-amber-200/80 uppercase tracking-wider font-medium line-clamp-1">
+                {book.author}
+              </p>
+            </div>
+            <div className="pb-1 text-[8px] text-amber-300/60 uppercase tracking-widest font-mono">
+              LibraCore Archival Series
+            </div>
           </div>
-        </div>
+        )}
 
-        {/* Content details */}
-        <div className="mt-2.5 space-y-0.5">
-          <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.2 text-[10px] font-medium text-muted-foreground border border-border/60">
-              {categoryName}
+        {/* Top contrast scrim gradient for crisp badge legibility */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/5 to-transparent pointer-events-none" />
+
+        {/* Top badges overlay */}
+        <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none z-20">
+          <FileTypeBadge type={book.file_type} className="shadow-sm backdrop-blur-md bg-background/85 text-[10px] py-0 px-1.5" />
+          {book.is_featured && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2 py-0.5 text-[10px] tracking-tight">
+              <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
             </span>
-            {book.published_year && (
-              <span className="text-[10px] text-muted-foreground font-mono">
-                • {book.published_year}
-              </span>
-            )}
-          </div>
-
-          <h3 className="text-xs sm:text-[13px] font-semibold text-foreground/95 tracking-tight line-clamp-1 group-hover:text-primary transition-colors">
-            <Link href={`/books/${book.id}`}>{book.title}</Link>
-          </h3>
-
-          <p className="text-xs text-muted-foreground line-clamp-1 font-medium">{book.author}</p>
-
-          {book.ai_summary && (
-            <p className="text-[11px] text-muted-foreground/80 line-clamp-1 pt-0.5">
-              <span className="font-semibold text-primary/90">AI:</span> {book.ai_summary}
-            </p>
           )}
         </div>
+
+        {/* Hover overlay */}
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-200 pointer-events-none z-10" />
       </div>
 
-      {/* Footer Stats & Actions */}
-      <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center justify-between text-xs text-muted-foreground">
-        <div className="flex items-center gap-2 font-mono text-[10px]">
+      {/* Content details — no min-height, no justify-between, natural height */}
+      <div className="px-2.5 pt-2 pb-0 flex flex-col gap-0.5">
+        {/* Category + Year row */}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="inline-flex items-center rounded-full bg-secondary/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border/50 leading-none">
+            {categoryName}
+          </span>
+          {book.published_year && (
+            <span className="text-[10px] text-muted-foreground/70 font-mono">
+              · {book.published_year}
+            </span>
+          )}
+        </div>
+
+        {/* Title — 2-line clamp, no forced min-height */}
+        <h3 className="w-full text-[12px] sm:text-[12.5px] font-semibold text-foreground/95 tracking-tight leading-snug group-hover:text-primary transition-colors duration-150 mt-0.5">
+          <Link href={`/books/${book.id}`} className="line-clamp-2 block w-full break-words [overflow-wrap:anywhere]">
+            {book.title}
+          </Link>
+        </h3>
+
+        {/* Author */}
+        <p className="text-[11px] text-muted-foreground/80 line-clamp-1 font-medium leading-tight">{book.author}</p>
+      </div>
+
+      {/* Footer Stats & Actions — always flush to the bottom of content, no gap */}
+      <div className="px-2.5 pt-2 pb-2 mt-2 border-t border-border/50 flex items-center justify-between gap-1">
+        <div className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground/70 min-w-0">
           {book.page_count ? (
-            <span className="flex items-center gap-1">
-              <BookOpen className="h-3 w-3 text-muted-foreground" />
+            <span className="flex items-center gap-0.5 shrink-0">
+              <BookOpen className="h-2.5 w-2.5" />
               {book.page_count}p
             </span>
           ) : book.duration_seconds ? (
-            <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3 text-muted-foreground" />
+            <span className="flex items-center gap-0.5 shrink-0">
+              <Clock className="h-2.5 w-2.5" />
               {formatDuration(book.duration_seconds)}
             </span>
           ) : null}
 
-          <span className="flex items-center gap-1">
-            <Download className="h-3 w-3 text-muted-foreground" />
-            {book.download_count}
+          <span className="flex items-center gap-0.5 shrink-0">
+            <Download className="h-2.5 w-2.5" />
+            {book.download_count && book.download_count > 0 ? (
+              <span>{book.download_count.toLocaleString()}</span>
+            ) : (
+              <span className="text-primary/80 font-semibold text-[9.5px]">New</span>
+            )}
           </span>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {onToggleSave && (
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-7 w-7 rounded-full text-muted-foreground hover:text-primary transition-colors"
+              className="h-[26px] w-[26px] rounded-md text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
               onClick={() => onToggleSave(book.id)}
               aria-label={isSaved ? "Remove bookmark" : "Bookmark this book"}
             >
@@ -230,16 +278,16 @@ export function BookCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-7 w-7 rounded-full text-muted-foreground hover:text-primary transition-colors"
+              className="h-[26px] w-[26px] rounded-md text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
               onClick={() => onAddToCollection({ id: book.id, title: book.title })}
-              aria-label="Add to Research Collection"
+              aria-label="Add to Collection"
               title="Add to Collection"
             >
               <FolderPlus className="h-3 w-3" />
             </Button>
           )}
 
-          <Button asChild size="sm" className="h-7 px-2.5 text-xs font-medium rounded-full bg-primary text-primary-foreground shadow-2xs hover:bg-primary/90">
+          <Button asChild className="h-[26px] px-2.5 text-[11px] font-semibold rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-all active:scale-[0.97]">
             <Link href={`/books/${book.id}`}>Read</Link>
           </Button>
         </div>

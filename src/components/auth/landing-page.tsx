@@ -15,11 +15,8 @@ import {
   Atom,
   Building2,
   Globe,
-  Zap,
   Shield,
   FileText,
-  Headphones,
-  CheckCircle2,
 } from "lucide-react";
 
 /* ─────────────── Marquee CSS (injected inline for isolation) ─────────────── */

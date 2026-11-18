@@ -32,42 +32,6 @@ const DEFAULT_SUGGESTIONS = [
   "💡 How do I download or bookmark resources?",
 ];
 
-// Fallback catalog context if Supabase is offline or still initializing
-const FALLBACK_BOOKS: CatalogBookSummary[] = [
-  {
-    id: "b1",
-    title: "Designing Data-Intensive Applications",
-    author: "Martin Kleppmann",
-    category: "Computer Science",
-    file_type: "PDF",
-    description: "Reliable, scalable, and maintainable systems, replication, and distributed consensus.",
-  },
-  {
-    id: "b2",
-    title: "The Art of Computer Programming, Vol 1",
-    author: "Donald E. Knuth",
-    category: "Computer Science",
-    file_type: "EPUB",
-    description: "Fundamental Algorithms: information structures, memory allocation, and asymptotic analysis.",
-  },
-  {
-    id: "b3",
-    title: "Meditations: Audio Edition & Commentary",
-    author: "Marcus Aurelius",
-    category: "Audio Books",
-    file_type: "AUDIO",
-    description: "Stoic philosophical journal, mindfulness of mortality, and leadership resilience.",
-  },
-  {
-    id: "b4",
-    title: "Deep Learning Foundations & Tensor Methods",
-    author: "Ian Goodfellow",
-    category: "Research Papers",
-    file_type: "PDF",
-    description: "Neural network architectures, loss landscapes, and optimization theory.",
-  },
-];
-
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
 
 let cachedCatalog: CatalogBookSummary[] | null = null;
@@ -103,10 +67,10 @@ export async function fetchCatalogContext(): Promise<CatalogBookSummary[]> {
       return cachedCatalog;
     }
   } catch (err) {
-    console.warn("[Chatbot] Falling back to default catalog context:", err);
+    console.warn("[Chatbot] Could not query catalog context from Supabase:", err);
   }
 
-  return FALLBACK_BOOKS;
+  return [];
 }
 
 let geminiClientInstance: GoogleGenAI | null = null;
@@ -162,7 +126,7 @@ async function generateWithFallback(contents: string): Promise<string | null> {
 
   try {
     // 1. Immediately fire primary model: gemini-3.5-flash
-    const primary = fetchModel("gemini-3.5-flash", 9500);
+    const primary = fetchModel(GEMINI_MODEL, 9500);
 
     // 2. If primary hasn't resolved within 3200ms, launch fast gemini-3.5-flash-lite in parallel
     let timer: NodeJS.Timeout | null = null;
@@ -206,10 +170,10 @@ export async function chatWithLibrarian(
       reply:
         "Hello! I am your **LibraCore AI Librarian**. (Notice: `GEMINI_API_KEY` is not set yet in `.env.local`. " +
         "Once configured with your Google AI Studio key, I can answer questions and recommend exact books from the library.)\n\n" +
-        "You can browse our featured resources:\n" +
-        "- [Designing Data-Intensive Applications](/books/b1)\n" +
-        "- [The Art of Computer Programming](/books/b2)\n" +
-        "- [Meditations (Audio Edition)](/books/b3)",
+        "You can explore our academic holdings:\n" +
+        "- [Browse Library Catalog](/)\n" +
+        "- [Academic Disciplines & Taxonomies](/categories)\n" +
+        "- [Scholar Research Workspace](/dashboard)",
       suggestions: DEFAULT_SUGGESTIONS,
     };
   }

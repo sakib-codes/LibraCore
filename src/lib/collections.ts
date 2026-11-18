@@ -51,46 +51,12 @@ export const COLLECTION_COLORS: Record<CollectionColor, { label: string; badgeCl
   },
 };
 
-export const SEED_COLLECTIONS: CollectionWithCount[] = [
-  {
-    id: "col-crypto",
-    user_id: "demo",
-    name: "Post-Quantum Cryptography Thesis",
-    description: "Foundational papers on lattice-based cryptography, isogeny protocols, and quantum resistance.",
-    color: "indigo",
-    created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
-    updated_at: new Date().toISOString(),
-    book_count: 2,
-    book_ids: ["b-crypto", "b-topology"],
-  },
-  {
-    id: "col-neural",
-    user_id: "demo",
-    name: "Neural Cognition & Memory Models",
-    description: "Monographs covering synthetic associative memory, plastic neural circuits, and attention manifolds.",
-    color: "emerald",
-    created_at: new Date(Date.now() - 86400000 * 3).toISOString(),
-    updated_at: new Date().toISOString(),
-    book_count: 1,
-    book_ids: ["b-neural"],
-  },
-  {
-    id: "col-distributed",
-    user_id: "demo",
-    name: "Distributed Consensus Dossier",
-    description: "Byzantine fault tolerance, state-machine replication, and algorithmic complexity in distributed databases.",
-    color: "amber",
-    created_at: new Date(Date.now() - 86400000 * 1).toISOString(),
-    updated_at: new Date().toISOString(),
-    book_count: 1,
-    book_ids: ["b-distributed"],
-  },
-];
+export const SEED_COLLECTIONS: CollectionWithCount[] = [];
 
 const LOCAL_STORAGE_KEY_PREFIX = "librisai_collections_";
 
 function getLocalCollections(userId: string): CollectionWithCount[] {
-  if (typeof window === "undefined") return SEED_COLLECTIONS;
+  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}${userId}`);
     if (raw) {
@@ -99,7 +65,7 @@ function getLocalCollections(userId: string): CollectionWithCount[] {
   } catch (err) {
     console.warn("Could not read local collections:", err);
   }
-  return SEED_COLLECTIONS;
+  return [];
 }
 
 function saveLocalCollections(userId: string, collections: CollectionWithCount[]) {

@@ -13,8 +13,9 @@ export const config = {
      * - _next/image (image optimization files)
      * - _not-found (internal Next.js 404 page)
      * - favicon.svg (favicon file)
-     * - public assets
+     * - sw.js / service worker scripts
+     * - public assets (svg, png, jpg, jpeg, gif, webp, ico, pdf)
      */
-    "/((?!_next/static|_next/image|_not-found|favicon.svg|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|_not-found|favicon.svg|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|pdf)$).*)",
   ],
 };

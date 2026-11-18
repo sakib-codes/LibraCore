@@ -24,7 +24,7 @@ export function formatBytes(bytes: number, decimals: number = 2): string {
  * Format seconds into mm:ss or hh:mm:ss for audio playback
  */
 export function formatDuration(seconds?: number | null): string {
-  if (!seconds) return "0:00";
+  if (!seconds || seconds < 0 || !Number.isFinite(seconds)) return "0:00";
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = Math.floor(seconds % 60);
@@ -59,8 +59,11 @@ export function getCoverUrl(
   if (trimmed.startsWith("[")) {
     try {
       const parsed = JSON.parse(trimmed);
-      if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === "string") {
-        return parsed[0] || fallback;
+      if (Array.isArray(parsed)) {
+        const firstValid = parsed.find(
+          (item): item is string => typeof item === "string" && item.trim().length > 0
+        );
+        return firstValid ? firstValid.trim() : fallback;
       }
     } catch {
       // not JSON array, return string
@@ -81,11 +84,12 @@ export function getAllCoverImages(
   if (trimmed.startsWith("[")) {
     try {
       const parsed = JSON.parse(trimmed);
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         const valid = parsed.filter(
           (item): item is string => typeof item === "string" && item.trim().length > 0
         );
         if (valid.length > 0) return valid;
+        return [fallback];
       }
     } catch {
       // not JSON array

@@ -1,76 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { MonographComment, CommentReply, ReviewTag } from "@/integrations/supabase/types";
 
-// Seed sample peer-review threads to provide immediate academic depth
-const SEED_COMMENTS: Record<string, MonographComment[]> = {
-  "b-crypto": [
-    {
-      id: "comment-crypto-1",
-      book_id: "b-crypto",
-      user_id: "demo-scholar-1",
-      user_name: "Prof. Kenneth Sterling",
-      user_avatar: null,
-      user_title: "Chair of Applied Cryptography, Cambridge",
-      page_number: 14,
-      selected_passage: "The reduction from Module-LWE to the Shortest Vector Problem (SVP) guarantees polynomial quantum hardness under standard asymptotic assumptions.",
-      review_tag: "Proof Critique",
-      comment_text: "Does Theorem 3.2 account for sub-exponential quantum sieve speedups when the module rank k = 2? Recent 2025 breakthroughs suggest the dual attack complexity is lowered by ~8 bits of security in hardware implementations.",
-      is_resolved: false,
-      likes_count: 5,
-      created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-      updated_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-      replies: [
-        {
-          id: "reply-crypto-1",
-          comment_id: "comment-crypto-1",
-          user_id: "demo-scholar-2",
-          user_name: "Dr. Eliza V. Adams (Author)",
-          user_avatar: null,
-          user_title: "Principal Cryptographer & Monograph Author",
-          reply_text: "Excellent observation, Kenneth. We address this in Section 4.5 by fixing a conservative error distribution σ ≥ 3.2, which prevents the dual lattice reduction from exploiting the low-rank structure.",
-          created_at: new Date(Date.now() - 86400000 * 1).toISOString(),
-        },
-      ],
-    },
-    {
-      id: "comment-crypto-2",
-      book_id: "b-crypto",
-      user_id: "demo-scholar-3",
-      user_name: "Dr. Marcus Wei",
-      user_avatar: null,
-      user_title: "Hardware Security Fellow, ETH Zürich",
-      page_number: 28,
-      selected_passage: "Constant-time polynomial multiplication via Number Theoretic Transform (NTT) eliminates microarchitectural timing leakage.",
-      review_tag: "Methodology",
-      comment_text: "Confirmed on ARM Cortex-M4 testbed: side-channel power traces exhibit negligible variance across 100,000 sampled signature generations. Verification tests are published in our lab archive.",
-      is_resolved: true,
-      likes_count: 8,
-      created_at: new Date(Date.now() - 86400000 * 4).toISOString(),
-      updated_at: new Date(Date.now() - 86400000 * 3).toISOString(),
-      replies: [],
-    },
-  ],
-  "b-deep-gen": [
-    {
-      id: "comment-gen-1",
-      book_id: "b-deep-gen",
-      user_id: "demo-scholar-4",
-      user_name: "Elena Rostova",
-      user_avatar: null,
-      user_title: "AI Research Scientist, Stanford",
-      page_number: 3,
-      selected_passage: "Score-based diffusion models converge to the true data distribution as the noise schedule step size approaches zero.",
-      review_tag: "Hypothesis",
-      comment_text: "Has this Lipschitz continuity bound been empirically verified on non-compact manifolds such as hyperbolic embedding spaces?",
-      is_resolved: false,
-      likes_count: 3,
-      created_at: new Date(Date.now() - 86400000 * 3).toISOString(),
-      updated_at: new Date(Date.now() - 86400000 * 3).toISOString(),
-      replies: [],
-    },
-  ],
-};
-
 const STORAGE_PREFIX = "libris_comments_";
 
 /**
@@ -96,7 +26,7 @@ export async function fetchMonographComments(bookId: string): Promise<MonographC
     console.warn("Could not query monograph comments from Supabase, checking local cache:", err);
   }
 
-  // Fallback to localStorage or seed data
+  // Fallback to localStorage cache
   if (typeof window !== "undefined") {
     try {
       const cached = localStorage.getItem(`${STORAGE_PREFIX}${bookId}`);
@@ -108,16 +38,7 @@ export async function fetchMonographComments(bookId: string): Promise<MonographC
     }
   }
 
-  // Return seed comments for this book, or empty array
-  const seeds = SEED_COMMENTS[bookId] || [];
-  if (typeof window !== "undefined" && seeds.length > 0) {
-    try {
-      localStorage.setItem(`${STORAGE_PREFIX}${bookId}`, JSON.stringify(seeds));
-    } catch {
-      // ignore
-    }
-  }
-  return seeds;
+  return [];
 }
 
 /**
@@ -180,7 +101,8 @@ export async function createMonographComment(input: {
   if (typeof window !== "undefined") {
     try {
       const existing = await fetchMonographComments(input.bookId);
-      const updated = [newComment, ...existing];
+      const filteredExisting = existing.filter((c) => c.id !== newComment.id);
+      const updated = [newComment, ...filteredExisting];
       localStorage.setItem(`${STORAGE_PREFIX}${input.bookId}`, JSON.stringify(updated));
     } catch {
       // ignore
@@ -240,9 +162,10 @@ export async function createCommentReply(input: {
       const existing = await fetchMonographComments(input.bookId);
       const updated = existing.map((c) => {
         if (c.id === input.commentId) {
+          const filteredReplies = (c.replies || []).filter((r) => r.id !== newReply.id);
           return {
             ...c,
-            replies: [...(c.replies || []), newReply],
+            replies: [...filteredReplies, newReply],
           };
         }
         return c;

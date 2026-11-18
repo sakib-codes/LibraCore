@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import {
   Settings,
-  Sparkles,
   HardDrive,
   Shield,
   Save,
@@ -11,12 +10,7 @@ import {
   RefreshCw,
   Database,
   Lock,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
-  Sliders,
   Cpu,
-  Mail,
   Building2,
   Download,
 } from "lucide-react";

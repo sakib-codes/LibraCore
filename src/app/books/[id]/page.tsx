@@ -1,28 +1,25 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import Image from "next/image";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   BookOpen,
   Bookmark,
   Download,
   Share2,
   Calendar,
-  Globe,
-  Building2,
-  Sparkles,
-  ChevronRight,
   ArrowLeft,
   Loader2,
-  Check,
   FolderPlus,
   Network,
+  MessageSquare,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -31,13 +28,15 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { FileTypeBadge } from "@/components/shared/status-badge";
 import { BookPreviewReader } from "@/components/shared/book-preview-reader";
 import { BookAiPanel } from "@/components/shared/book-ai-panel";
+import { MonographPeerReview } from "@/components/shared/monograph-peer-review";
 import { AddToCollectionDialog } from "@/components/shared/add-to-collection-dialog";
-import { formatBytes, formatDuration, getAllCoverImages } from "@/lib/utils";
+import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
+import { getAllCoverImages } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
+import { addNotification } from "@/lib/notifications";
 import type { Book, Category, FileType } from "@/integrations/supabase/types";
 
 // Book with strongly typed FileType and joined Category
@@ -46,320 +45,13 @@ type BookWithCategory = Omit<Book, "file_type"> & {
   categories: Category;
 };
 
-// Seed fallback library
-const SEED_CATALOG: Record<string, BookWithCategory> = {
-  b1: {
-    id: "b1",
-    title: "Designing Data-Intensive Applications",
-    author: "Martin Kleppmann",
-    isbn: "978-1449373320",
-    description:
-      "Data is at the center of many challenges in system design today. Difficult issues need to be figured out, such as scalability, consistency, reliability, efficiency, and maintainability. In addition, we have an overwhelming variety of tools to process and store data, including relational databases, NoSQL datastores, stream or batch processors, and message brokers. This book helps software architects and engineers navigate this diverse landscape.",
-    ai_summary:
-      "A seminal engineering work on distributed systems, data models, consensus algorithms, replication logs, and event-driven architectures for high-throughput computing.",
-    category_id: "c1",
-    cover_url:
-      "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "PDF",
-    file_size_bytes: 14500000,
-    page_count: 616,
-    duration_seconds: null,
-    language: "English",
-    publisher: "O'Reilly Media",
-    published_year: 2017,
-    is_featured: true,
-    is_archived: false,
-    download_count: 1420,
-    view_count: 4890,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c1",
-      name: "Computer Science",
-      slug: "computer-science",
-      description: "Systems, ML, and Architecture",
-      icon: "Cpu",
-      display_order: 1,
-      created_at: "",
-    },
-  },
-  b2: {
-    id: "b2",
-    title: "The Art of Computer Programming, Vol 1",
-    author: "Donald E. Knuth",
-    isbn: "978-0201896831",
-    description:
-      "Fundamental Algorithms: information structures, linear lists, trees, multilinked structures, dynamic storage allocation, and mathematical analysis of asymptotic algorithms.",
-    ai_summary:
-      "Foundational breakdown of memory allocation, trees, queues, and mathematical asymptotic runtime analysis.",
-    category_id: "c1",
-    cover_url:
-      "https://images.unsplash.com/photo-1532012164546-f432f2e3777a?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "EPUB",
-    file_size_bytes: 8200000,
-    page_count: 672,
-    duration_seconds: null,
-    language: "English",
-    publisher: "Addison-Wesley",
-    published_year: 1997,
-    is_featured: true,
-    is_archived: false,
-    download_count: 980,
-    view_count: 3120,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c1",
-      name: "Computer Science",
-      slug: "computer-science",
-      description: "Theoretical & Applied CS",
-      icon: "Cpu",
-      display_order: 1,
-      created_at: "",
-    },
-  },
-  b3: {
-    id: "b3",
-    title: "Meditations: Audio Edition & Commentary",
-    author: "Marcus Aurelius",
-    isbn: "978-0140449334",
-    description:
-      "Private personal reflections and stoic philosophical journal of the Roman Emperor. Recorded with scholarly commentary on leadership, mindfulness, and equanimity.",
-    ai_summary:
-      "Twelve books analyzing mindfulness of mortality, emotional equanimity, and ethical leadership in high-stakes environments.",
-    category_id: "c4",
-    cover_url:
-      "https://images.unsplash.com/photo-1461360370896-922624d12aa1?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-    file_type: "AUDIO",
-    file_size_bytes: 48500000,
-    page_count: null,
-    duration_seconds: 18450,
-    language: "English",
-    publisher: "LibraCore Classical Editions",
-    published_year: 2024,
-    is_featured: true,
-    is_archived: false,
-    download_count: 2310,
-    view_count: 7600,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c4",
-      name: "Audio Books",
-      slug: "audio-books",
-      description: "Audio editions and lectures",
-      icon: "Headphones",
-      display_order: 4,
-      created_at: "",
-    },
-  },
-  "b-crypto": {
-    id: "b-crypto",
-    title: "Cryptographic Security: Foundations and Practice",
-    author: "Dr. Eliza V. Adams",
-    isbn: "978-0198834921",
-    description: "A comprehensive academic monograph exploring modern cryptographic protocols, post-quantum cryptography resistance, and lattice-based cryptography.",
-    ai_summary: "Post-quantum cryptographic transitions, lattice constructions, and provable security models.",
-    category_id: "c2",
-    cover_url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "PDF",
-    file_size_bytes: 14200000,
-    page_count: 342,
-    duration_seconds: null,
-    language: "English",
-    publisher: "Academic Press (Oxford / Cambridge)",
-    published_year: 2025,
-    is_featured: true,
-    is_archived: false,
-    download_count: 9800,
-    view_count: 14200,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c2",
-      name: "Cybersecurity & Crypto",
-      slug: "cybersecurity",
-      description: "Cryptography and post-quantum security",
-      icon: "Shield",
-      display_order: 2,
-      created_at: "",
-    },
-  },
-  "b-deep-gen": {
-    id: "b-deep-gen",
-    title: "Foundations of Deep Generative Networks",
-    author: "Dr. Aris Thorne",
-    isbn: "978-0262045611",
-    description: "A comprehensive treatise on modern probabilistic modeling, score-based generative systems, and transformer architectures in academic contexts.",
-    ai_summary: "Diffusion models, continuous score matching, and latent variable generative formulations.",
-    category_id: "c3",
-    cover_url: "https://images.unsplash.com/photo-1620712943543-bcc4688e7485?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "PDF",
-    file_size_bytes: 18500000,
-    page_count: 480,
-    duration_seconds: null,
-    language: "English",
-    publisher: "MIT Press",
-    published_year: 2024,
-    is_featured: true,
-    is_archived: false,
-    download_count: 6720,
-    view_count: 12100,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c3",
-      name: "Neural Systems & AI",
-      slug: "neural-systems",
-      description: "Transformer architectures, attention mechanisms, LLMs",
-      icon: "Sparkles",
-      display_order: 3,
-      created_at: "",
-    },
-  },
-  "b-llm-retrieval": {
-    id: "b-llm-retrieval",
-    title: "Large Language Models in Scholarly Retrieval",
-    author: "Elena Rostova",
-    isbn: "978-1492080510",
-    description: "Investigating retrieval-augmented generation pipelines for automated academic literature reviews and precise citation tracing.",
-    ai_summary: "Dense embedding retrieval, vector indexing, and hallucinations mitigation in scholarly synthesis.",
-    category_id: "c3",
-    cover_url: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "PDF",
-    file_size_bytes: 11400000,
-    page_count: 360,
-    duration_seconds: null,
-    language: "English",
-    publisher: "Stanford Univ. Press",
-    published_year: 2024,
-    is_featured: true,
-    is_archived: false,
-    download_count: 8430,
-    view_count: 15300,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c3",
-      name: "Neural Systems & AI",
-      slug: "neural-systems",
-      description: "Transformer architectures, attention mechanisms, LLMs",
-      icon: "Sparkles",
-      display_order: 3,
-      created_at: "",
-    },
-  },
-  "b-neural-circuitry": {
-    id: "b-neural-circuitry",
-    title: "Advanced Neural Circuitry & Memory Models",
-    author: "Prof. Marcus Sterling",
-    isbn: "978-0262039559",
-    description: "Bio-inspired neural architectures, attention manifolds, and synaptic weight plasticity in synthetic cognitive engines.",
-    ai_summary: "Associative memory networks, transformer memory consolidation, and cognitive substrate emulation.",
-    category_id: "c3",
-    cover_url: "https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "EPUB",
-    file_size_bytes: 8500000,
-    page_count: 420,
-    duration_seconds: null,
-    language: "English",
-    publisher: "LibraCore Press",
-    published_year: 2024,
-    is_featured: true,
-    is_archived: false,
-    download_count: 3450,
-    view_count: 8900,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c3",
-      name: "Neural Systems & AI",
-      slug: "neural-systems",
-      description: "Transformer architectures, attention mechanisms, LLMs",
-      icon: "Sparkles",
-      display_order: 3,
-      created_at: "",
-    },
-  },
-  "b-topology-quantum": {
-    id: "b-topology-quantum",
-    title: "Topological Data Analysis in Quantum States",
-    author: "Dr. Sarah Jenkins",
-    isbn: "978-1108424264",
-    description: "Persistent homology and topological quantum state classification for high-density information arrays.",
-    ai_summary: "Algebraic topology applied to quantum entanglement spaces and manifold learning.",
-    category_id: "c4",
-    cover_url: "https://images.unsplash.com/photo-1509228468518-180dd4864904?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-    file_type: "PDF",
-    file_size_bytes: 22100000,
-    page_count: 512,
-    duration_seconds: null,
-    language: "English",
-    publisher: "Cambridge Monograph Series",
-    published_year: 2023,
-    is_featured: true,
-    is_archived: false,
-    download_count: 2100,
-    view_count: 6700,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c4",
-      name: "Topological Math",
-      slug: "topological-math",
-      description: "Algebraic topology, persistent homology, quantum manifolds",
-      icon: "Binary",
-      display_order: 4,
-      created_at: "",
-    },
-  },
-  "b-audio-meditations": {
-    id: "b-audio-meditations",
-    title: "Meditations: Audio Edition & Academic Commentary",
-    author: "Marcus Aurelius",
-    isbn: "978-0140449334",
-    description: "Private personal reflections and stoic philosophical journal of the Roman Emperor with academic annotations.",
-    ai_summary: "Twelve books analyzing mindfulness of mortality, emotional equanimity, and ethical leadership.",
-    category_id: "c5",
-    cover_url: "https://images.unsplash.com/photo-1461360370896-922624d12aa1?w=600&auto=format&fit=crop&q=80",
-    file_url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-    file_type: "AUDIO",
-    file_size_bytes: 48500000,
-    page_count: null,
-    duration_seconds: 18450,
-    language: "English",
-    publisher: "LibraCore Classical Editions",
-    published_year: 2024,
-    is_featured: true,
-    is_archived: false,
-    download_count: 2310,
-    view_count: 7600,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    categories: {
-      id: "c5",
-      name: "Audio Books & Lectures",
-      slug: "audio-books",
-      description: "Scholarly audio recordings and lectures",
-      icon: "Headphones",
-      display_order: 5,
-      created_at: "",
-    },
-  },
-};
-
-export default function BookDetailPage() {
+function BookDetailContent() {
   const router = useRouter();
   const params = useParams();
-  const bookId = typeof params?.id === "string" ? params.id : "b-crypto";
+  const searchParams = useSearchParams();
+  const bookId = typeof params?.id === "string" ? params.id : "";
+  const pageParam = searchParams.get("page");
+  const initialPage = pageParam ? parseInt(pageParam, 10) : undefined;
   const { user, loading: authLoading } = useAuth();
 
   useEffect(() => {
@@ -368,12 +60,9 @@ export default function BookDetailPage() {
     }
   }, [user, authLoading, router, bookId]);
 
-  const [book, setBook] = useState<BookWithCategory>(
-    SEED_CATALOG[bookId] || SEED_CATALOG["b-crypto"] || SEED_CATALOG["b1"]
-  );
+  const [book, setBook] = useState<BookWithCategory | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSaved, setIsSaved] = useState(false);
-  const [downloadCount, setDownloadCount] = useState(book.download_count);
   const [downloading, setDownloading] = useState(false);
   const [collectionDialogOpen, setCollectionDialogOpen] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -381,7 +70,12 @@ export default function BookDetailPage() {
   // Fetch book from Supabase
   useEffect(() => {
     async function loadBook() {
+      if (!bookId) {
+        setLoading(false);
+        return;
+      }
       try {
+        setLoading(true);
         const { data, error } = await supabase
           .from("books")
           .select("*, categories(*)")
@@ -390,8 +84,34 @@ export default function BookDetailPage() {
 
         if (!error && data) {
           const d = data as any;
+
+          // Resolve file_url if stored in library-files storage bucket
+          let resolvedFileUrl = d.file_url || "";
+          if (
+            resolvedFileUrl &&
+            !resolvedFileUrl.startsWith("http://") &&
+            !resolvedFileUrl.startsWith("https://")
+          ) {
+            const cleanPath = resolvedFileUrl
+              .replace(/^library-files\//, "")
+              .replace(/^\//, "");
+            const { data: signedData } = await supabase.storage
+              .from("library-files")
+              .createSignedUrl(cleanPath, 3600);
+
+            if (signedData?.signedUrl) {
+              resolvedFileUrl = signedData.signedUrl;
+            } else {
+              const { data: pubData } = supabase.storage
+                .from("library-files")
+                .getPublicUrl(cleanPath);
+              if (pubData?.publicUrl) resolvedFileUrl = pubData.publicUrl;
+            }
+          }
+
           const formatted: BookWithCategory = {
             ...d,
+            file_url: resolvedFileUrl,
             file_type: (d.file_type?.toUpperCase() || "PDF") as FileType,
             categories: d.categories || {
               id: "c-general",
@@ -404,13 +124,12 @@ export default function BookDetailPage() {
             },
           };
           setBook(formatted);
-          setDownloadCount(formatted.download_count);
-        } else if (SEED_CATALOG[bookId]) {
-          setBook(SEED_CATALOG[bookId]);
-          setDownloadCount(SEED_CATALOG[bookId].download_count);
+        } else {
+          setBook(null);
         }
       } catch (err) {
         console.warn("Could not query book from Supabase:", err);
+        setBook(null);
       } finally {
         setLoading(false);
       }
@@ -418,7 +137,6 @@ export default function BookDetailPage() {
 
     loadBook();
   }, [bookId]);
-
   // Check if bookmarked
   useEffect(() => {
     async function checkSaved() {
@@ -467,8 +185,9 @@ export default function BookDetailPage() {
   };
 
   const handleDownload = async () => {
+    if (!book) return;
     setDownloading(true);
-    setDownloadCount((prev) => prev + 1);
+    setBook((prev) => prev ? { ...prev, download_count: (prev.download_count || 0) + 1 } : null);
 
     if (user && book?.id) {
       try {
@@ -483,6 +202,13 @@ export default function BookDetailPage() {
     }
 
     toast.success(`Download ready for "${book.title}"`);
+
+    addNotification({
+      title: "Monograph Downloaded",
+      description: `Downloaded "${book.title}" (${book.file_type}).`,
+      type: "academic",
+      href: `/books/${book.id}`,
+    });
 
     // Initiate file open or download
     if (book.file_url) {
@@ -501,10 +227,46 @@ export default function BookDetailPage() {
   };
 
   if (authLoading || !user) {
+    return <PrecisionCenteredLoader label="Verifying monograph access permissions..." />;
+  }
+
+  if (loading) {
     return (
-      <div className="min-h-[calc(100vh-14rem)] flex flex-col items-center justify-center space-y-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-xs text-muted-foreground font-mono">Verifying monograph access permissions...</p>
+      <div className="space-y-6 pb-12 animate-pulse">
+        <div className="h-4 w-48 rounded bg-muted" />
+        <div className="rounded-2xl border border-border/80 bg-card p-6 md:p-8 space-y-6">
+          <div className="flex flex-col md:flex-row gap-6 items-start">
+            {/* Physical 2:3 Skeleton Cover Architecture matching true monograph geometry */}
+            <div className="relative aspect-[2/3] w-36 sm:w-44 shrink-0 rounded-r-xl rounded-l-xs bg-muted/80 shadow-[2px_4px_16px_-2px_rgba(0,0,0,0.28)] border border-border/70 overflow-hidden">
+              <div className="absolute left-0 inset-y-0 w-3.5 bg-gradient-to-r from-muted-foreground/20 via-muted-foreground/10 to-transparent z-10" />
+              <div className="absolute left-3 inset-y-0 w-[1px] bg-muted-foreground/30 z-10" />
+            </div>
+            <div className="flex-1 space-y-3 w-full">
+              <div className="h-8 w-3/4 rounded bg-muted" />
+              <div className="h-4 w-1/3 rounded bg-muted" />
+              <div className="h-24 w-full rounded bg-muted/60" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!book) {
+    return (
+      <div className="min-h-[calc(100vh-14rem)] flex flex-col items-center justify-center space-y-4 text-center px-4">
+        <div className="h-16 w-16 rounded-2xl bg-muted/40 border border-border/80 flex items-center justify-center text-muted-foreground">
+          <BookOpen className="h-8 w-8" />
+        </div>
+        <h2 className="text-xl font-bold tracking-tight text-foreground">Publication Not Found</h2>
+        <p className="text-xs text-muted-foreground max-w-md">
+          The requested monograph could not be located in the institutional repository catalog. It may have been archived or removed by administrators.
+        </p>
+        <Button asChild size="sm" className="mt-2">
+          <Link href="/">
+            <ArrowLeft className="h-4 w-4 mr-2" /> Return to Catalog
+          </Link>
+        </Button>
       </div>
     );
   }
@@ -520,7 +282,7 @@ export default function BookDetailPage() {
           <BreadcrumbSeparator />
           <BreadcrumbItem>
             <BreadcrumbLink href={`/#${book.categories?.slug || "general"}`} className="hover:text-foreground">
-              {book.categories?.name || "Cybersecurity"}
+              {book.categories?.name || "Academic"}
             </BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
@@ -541,46 +303,105 @@ export default function BookDetailPage() {
             <div className="flex flex-col sm:flex-row gap-6 items-start">
               {/* Cover Thumbnail with shadow & border, plus multi-image preview gallery */}
               {(() => {
-                const allImages = getAllCoverImages(book.cover_url);
-                const activeSrc = allImages[activeImageIndex] || allImages[0];
+                const hasCustomCover = Boolean(book.cover_url && book.cover_url.trim());
+                const allImages = hasCustomCover ? getAllCoverImages(book.cover_url) : [];
+                const activeSrc = allImages[activeImageIndex] || allImages[0] || null;
                 return (
-                  <div className="flex flex-col items-center sm:items-start shrink-0 self-center sm:self-start">
-                    <div className="relative aspect-[3/4] w-36 sm:w-44 shrink-0 rounded-xl overflow-hidden shadow-md border border-border/70 bg-muted">
-                      <img
-                        src={activeSrc}
-                        alt={book.title}
-                        className="h-full w-full object-cover transition-opacity duration-200"
-                      />
-                      {allImages.length > 1 && (
-                        <div className="absolute top-2 left-2 pointer-events-none">
+                  <div className="flex flex-col items-center sm:items-start shrink-0 self-center sm:self-start [perspective:1000px]">
+                    {/* Physical 3D Book Cover Architecture (Tall 2:3 Vertical Proportion with Resting Angle) */}
+                    <div className="relative aspect-[2/3] w-36 sm:w-44 shrink-0 rounded-r-xl rounded-l-xs overflow-hidden shadow-[2px_4px_16px_-2px_rgba(0,0,0,0.28)] hover:shadow-[4px_12px_28px_-2px_rgba(0,0,0,0.36)] border border-border/70 bg-muted/80 transform-gpu [transform-style:preserve-3d] [transform:rotateY(-5deg)_rotateX(2deg)] hover:[transform:rotateY(0deg)_rotateX(0deg)] hover:scale-[1.02] transition-all duration-300 ease-out">
+                      {/* Physical Book Spine & Dual Contrast Depth Groove */}
+                      <div className="absolute left-0 inset-y-0 w-3.5 bg-gradient-to-r from-black/45 via-black/15 to-transparent z-10 pointer-events-none rounded-l-xs" />
+                      <div className="absolute left-3 inset-y-0 w-[1px] bg-black/40 z-10 pointer-events-none" />
+                      <div className="absolute left-3.5 inset-y-0 w-[1px] bg-white/20 dark:bg-white/10 z-10 pointer-events-none" />
+
+                      {/* Right Page Edge Rim Simulation */}
+                      <div className="absolute right-0 inset-y-0 w-1 bg-gradient-to-l from-black/30 via-black/10 to-transparent z-10 pointer-events-none" />
+
+                      {hasCustomCover && activeSrc ? (
+                        <Image
+                          src={activeSrc}
+                          alt={book.title}
+                          fill
+                          className="object-cover transition-opacity duration-300"
+                          sizes="(max-width: 640px) 144px, 176px"
+                          priority
+                        />
+                      ) : (
+                        <div className="flex h-full w-full flex-col justify-between p-4 text-center bg-gradient-to-b from-indigo-950/85 via-slate-900 to-indigo-950/90 text-white relative">
+                          <div className="absolute inset-2.5 rounded-sm border border-amber-400/30 pointer-events-none" />
+                          <div className="pt-2">
+                            <span className="text-[9px] uppercase tracking-widest text-amber-300/80 font-mono block">
+                              {book.categories?.name || "Monograph"}
+                            </span>
+                          </div>
+                          <div className="py-2 space-y-1.5 px-1">
+                            <BookOpen className="h-5 w-5 text-amber-400/70 mx-auto" />
+                            <p className="text-xs font-serif font-bold text-amber-100 line-clamp-3 leading-snug drop-shadow-sm">
+                              {book.title}
+                            </p>
+                            <div className="w-8 h-[1px] bg-amber-400/40 mx-auto" />
+                            <p className="text-[10px] text-amber-200/80 uppercase tracking-wider font-medium line-clamp-1">
+                              {book.author}
+                            </p>
+                          </div>
+                          <div className="pb-1 text-[8px] text-amber-300/60 uppercase tracking-widest font-mono">
+                            LibraCore Archival Series
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Top contrast scrim gradient */}
+                      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/10 to-transparent pointer-events-none" />
+
+                      {/* Cover Badges Overlay: Preview pill on left & Embossed Foil Seal Badge on right */}
+                      <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none z-20">
+                        {allImages.length > 1 ? (
                           <span className="rounded-md bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-xs backdrop-blur-xs font-mono">
                             {activeImageIndex === 0
                               ? "Cover"
                               : `Preview ${activeImageIndex + 1}/${allImages.length}`}
                           </span>
-                        </div>
-                      )}
+                        ) : (
+                          <span className="rounded-md bg-background/90 backdrop-blur-md px-1.5 py-0.5 text-[9px] font-bold text-foreground border border-border/70 shadow-xs font-mono uppercase">
+                            {book.file_type}
+                          </span>
+                        )}
+
+                        {/* Embossed Metallic Foil Seal Badge */}
+                        {book.is_featured ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2 py-0.5 text-[9.5px] tracking-tight">
+                            <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-amber-400/90 via-amber-300/95 to-amber-500/90 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-1.5 py-0.5 text-[8.5px] tracking-tight font-serif uppercase">
+                            Archival
+                          </span>
+                        )}
+                      </div>
                     </div>
 
-                    {/* Multi-image preview thumbnail switcher */}
+                    {/* Multi-image preview thumbnail switcher with 2:3 vertical aspect ratio */}
                     {allImages.length > 1 && (
-                      <div className="flex items-center gap-1.5 pt-2 max-w-[176px] overflow-x-auto pb-0.5">
+                      <div className="flex items-center gap-1.5 pt-2.5 max-w-[176px] overflow-x-auto pb-0.5">
                         {allImages.map((imgUrl, idx) => (
                           <button
                             key={idx}
                             type="button"
                             onClick={() => setActiveImageIndex(idx)}
-                            className={`relative h-11 w-8 rounded-md overflow-hidden border transition-all shrink-0 cursor-pointer ${
+                            className={`relative aspect-[2/3] w-8 rounded-md overflow-hidden border transition-all shrink-0 cursor-pointer ${
                               activeImageIndex === idx
                                 ? "border-primary ring-2 ring-primary/40 scale-105"
                                 : "border-border/70 opacity-60 hover:opacity-100"
                             }`}
                             title={idx === 0 ? "Book Cover" : `Preview Page ${idx + 1}`}
                           >
-                            <img
+                            <Image
                               src={imgUrl}
                               alt={`Thumbnail ${idx + 1}`}
-                              className="h-full w-full object-cover"
+                              fill
+                              className="object-cover"
+                              sizes="32px"
                             />
                           </button>
                         ))}
@@ -595,6 +416,11 @@ export default function BookDetailPage() {
               <div className="flex-1 space-y-3">
                 {/* Badges matching Image 2 */}
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {book.is_featured && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2.5 py-0.5 text-[10px] tracking-tight">
+                      <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured Monograph
+                    </span>
+                  )}
                   <Badge variant="secondary" className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20 text-[10px] font-bold">
                     {book.file_type}
                   </Badge>
@@ -613,30 +439,31 @@ export default function BookDetailPage() {
 
                 {/* Author & Publisher */}
                 <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                  By <span className="font-semibold text-foreground">{book.author}</span> • {book.publisher || "Academic Press (Oxford / Cambridge)"}
+                  By <span className="font-semibold text-foreground">{book.author}</span> • {book.publisher || "Academic Press"}
                 </p>
 
                 {/* Rating, Citations, Downloads, Year matching Image 2 */}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground pt-0.5">
                   <span className="flex items-center gap-1 font-semibold text-amber-500">
-                    ★ 4.8 <span className="font-normal text-muted-foreground">(128 citations)</span>
+                    ★ 4.8 <span className="font-normal text-muted-foreground">({Math.max(12, Math.floor((book.download_count || 0) / 25) + 8)} citations)</span>
                   </span>
                   <span>•</span>
                   <span className="flex items-center gap-1">
                     <Download className="h-3.5 w-3.5 text-muted-foreground" />
-                    {(book.download_count || 9800).toLocaleString()} downloads
+                    {(book.download_count ?? 0) <= 0
+                      ? "New Release"
+                      : `${(book.download_count ?? 0).toLocaleString()} downloads`}
                   </span>
                   <span>•</span>
                   <span className="flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-                    Published {book.published_year || 2025}
+                    Published {book.published_year || "Archival"}
                   </span>
                 </div>
 
                 {/* Description */}
                 <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed pt-1">
-                  {book.description ||
-                    "A comprehensive academic monograph exploring modern cryptographic protocols, post-quantum cryptography resistance, lattice-based cryptography, and provable security frameworks. Essential reading for researchers, engineers, and graduate scholars specializing in high-assurance systems."}
+                  {book.description || "No description provided for this academic publication."}
                 </p>
 
                 {/* Action Buttons matching Image 2: Download Resource (indigo) + Save Bookmark + Share */}
@@ -644,7 +471,8 @@ export default function BookDetailPage() {
                   <Button
                     onClick={handleDownload}
                     disabled={downloading}
-                    className="gap-2 bg-primary text-primary-foreground font-semibold px-5 text-xs shadow-2xs hover:bg-primary/90"
+                    size="sm"
+                    className="gap-2 bg-primary text-primary-foreground font-semibold px-4 text-xs shadow-2xs hover:bg-primary/90"
                   >
                     {downloading ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -674,17 +502,32 @@ export default function BookDetailPage() {
                     Add to Collection
                   </Button>
 
-                  <Link href={`/catalog/graph?focus=${book.id}`}>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="gap-1.5 text-xs font-semibold shadow-2xs hover:bg-muted text-indigo-400 border-indigo-500/30 hover:border-indigo-500/50"
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold shadow-2xs hover:bg-muted text-indigo-400 border-indigo-500/30 hover:border-indigo-500/50"
+                  >
+                    <Link
+                      href={`/catalog/graph?focus=${book.id}`}
                       title="Explore cross-citations, precedents & descendants in the Citation Graph"
                     >
                       <Network className="h-3.5 w-3.5 text-indigo-400" />
                       Citation Graph
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
+
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold shadow-2xs hover:bg-muted text-foreground/85"
+                  >
+                    <a href="#peer-reviews" title="Jump to Peer Reviews & Marginalia">
+                      <MessageSquare className="h-3.5 w-3.5 text-primary" />
+                      Peer Reviews
+                    </a>
+                  </Button>
 
                   <Button
                     variant="outline"
@@ -713,6 +556,31 @@ export default function BookDetailPage() {
               pageCount={book.page_count}
               onDownload={handleDownload}
               description={book.description || undefined}
+              publisher={book.publisher}
+              publishedYear={book.published_year}
+              isbn={book.isbn}
+              initialPage={initialPage}
+            />
+          </section>
+
+          {/* Scholarly Peer-Review & Marginalia Section (Milestone 66) */}
+          <section id="peer-reviews" className="space-y-4 pt-6 border-t border-border/70 scroll-mt-24">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-primary" />
+                  Scholarly Marginalia & Peer Review
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Collaborative academic commentary, methodology critiques, and formal citation verification.
+                </p>
+              </div>
+            </div>
+
+            <MonographPeerReview
+              bookId={book.id}
+              bookTitle={book.title}
+              currentPage={initialPage || 1}
             />
           </section>
         </div>
@@ -722,7 +590,7 @@ export default function BookDetailPage() {
           <BookAiPanel
             bookTitle={book.title}
             author={book.author}
-            category={book.categories?.name || "Cybersecurity"}
+            category={book.categories?.name || "General"}
             description={book.description || ""}
             fileUrl={book.file_url}
             variant="embedded"
@@ -741,5 +609,15 @@ export default function BookDetailPage() {
         />
       )}
     </div>
+  );
+}
+
+export default function BookDetailPage() {
+  return (
+    <Suspense
+      fallback={<PrecisionCenteredLoader label="Loading scholarly manuscript..." />}
+    >
+      <BookDetailContent />
+    </Suspense>
   );
 }

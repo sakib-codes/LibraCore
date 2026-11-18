@@ -18,6 +18,17 @@ const nextConfig = {
   webpack: (config) => {
     config.resolve.alias.canvas = false;
     config.resolve.alias.encoding = false;
+    if (config.output) {
+      config.output.chunkLoadTimeout = 300000;
+    }
+    config.infrastructureLogging = {
+      level: "error",
+    };
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings || []),
+      /Serializing big strings/,
+      /PackFileCacheStrategy/,
+    ];
     return config;
   },
 };

@@ -11,7 +11,6 @@ import {
   FolderTree,
   User,
   Shield,
-  Bot,
   Plus,
   ArrowRight,
   FileText,
@@ -21,64 +20,21 @@ import {
   Command,
   SunMoon,
   Network,
+  FolderKanban,
+  PenTool,
 } from "lucide-react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
-import type { Book, Category } from "@/integrations/supabase/types";
 
-// Seed fallback catalog in case Supabase is offline or loading
-const SAMPLE_MONOGRAPHS: {
+interface MonographItem {
   id: string;
   title: string;
   author: string;
   category: string;
   format: string;
-}[] = [
-  {
-    id: "b-crypto",
-    title: "Cryptographic Security: Foundations and Practice",
-    author: "Dr. Eliza V. Adams",
-    category: "Cryptography",
-    format: "PDF",
-  },
-  {
-    id: "b-generative",
-    title: "Foundations of Deep Generative Networks",
-    author: "Dr. Aris Thorne",
-    category: "Machine Learning",
-    format: "PDF",
-  },
-  {
-    id: "b-llm-scholarly",
-    title: "Large Language Models in Scholarly Retrieval",
-    author: "Elena Rostova",
-    category: "Machine Learning",
-    format: "PDF",
-  },
-  {
-    id: "b-neural-circuitry",
-    title: "Advanced Neural Circuitry & Memory Models",
-    author: "Prof. Marcus Sterling",
-    category: "Neural Systems",
-    format: "EPUB",
-  },
-  {
-    id: "b-topology-quantum",
-    title: "Topological Data Analysis in Quantum States",
-    author: "Dr. Sarah Jenkins",
-    category: "Quantum Computing",
-    format: "PDF",
-  },
-  {
-    id: "b-distributed-consensus",
-    title: "Distributed Consensus in Decentralized Scholarly Archives",
-    author: "Dr. Arthur Pendelton",
-    category: "Cryptography",
-    format: "PDF",
-  },
-];
+}
 
 const POPULAR_DISCIPLINES = [
   { name: "Post-Quantum Cryptography", query: "cryptography", color: "bg-indigo-500" },
@@ -102,9 +58,9 @@ export function CommandMenu() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [books, setBooks] = useState(SAMPLE_MONOGRAPHS);
+  const [books, setBooks] = useState<MonographItem[]>([]);
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { profile } = useAuth();
   const listRef = useRef<HTMLDivElement | null>(null);
 
   // Global keydown listener for ⌘K / ⌘L / ⌘G / ⌘D
@@ -162,7 +118,7 @@ export function CommandMenu() {
     };
   }, [router]);
 
-  // Fetch live books from Supabase if available
+  // Fetch live books from Supabase
   useEffect(() => {
     if (!open) return;
     async function fetchCatalog() {
@@ -170,20 +126,25 @@ export function CommandMenu() {
         const { data, error } = await supabase
           .from("books")
           .select("id, title, author, file_type, categories(name)")
-          .limit(20);
+          .eq("is_archived", false)
+          .order("created_at", { ascending: false })
+          .limit(25);
 
-        if (!error && data && data.length > 0) {
+        if (!error && data) {
           const mapped = data.map((b: any) => ({
             id: b.id,
             title: b.title,
-            author: b.author,
+            author: b.author || "Scholarly Contributor",
             category: b.categories?.name || "Scholarly Monograph",
             format: (b.file_type || "PDF").toUpperCase(),
           }));
           setBooks(mapped);
+        } else {
+          setBooks([]);
         }
       } catch (err) {
-        console.warn("Command menu using fallback catalog:", err);
+        console.warn("Could not query books for Command menu:", err);
+        setBooks([]);
       }
     }
     fetchCatalog();
@@ -194,9 +155,6 @@ export function CommandMenu() {
     setQuery("");
     command();
   }, []);
-
-  // Build items based on query
-  const rawItems: CommandItem[] = [];
 
   // 1. Navigation items
   const navs: CommandItem[] = [
@@ -240,6 +198,22 @@ export function CommandMenu() {
       icon: Bookmark,
       section: "Navigation",
       onSelect: () => runCommand(() => router.push("/dashboard?tab=saved")),
+    },
+    {
+      id: "nav-collections",
+      title: "Thematic Research Collections",
+      subtitle: "Custom research lists, curated categories & grouped monographs",
+      icon: FolderKanban,
+      section: "Navigation",
+      onSelect: () => runCommand(() => router.push("/dashboard?tab=collections")),
+    },
+    {
+      id: "nav-notebooks",
+      title: "Research Notebooks & Marginalia",
+      subtitle: "Review manuscript notes, page bookmarks & export to Markdown",
+      icon: PenTool,
+      section: "Navigation",
+      onSelect: () => runCommand(() => router.push("/dashboard?tab=notebooks")),
     },
     {
       id: "nav-history",
@@ -360,7 +334,17 @@ export function CommandMenu() {
     setSelectedIndex(0);
   }, [query]);
 
+  // Keep selected item in view during arrow navigation
+  useEffect(() => {
+    if (!listRef.current) return;
+    const selectedEl = listRef.current.querySelector<HTMLElement>('[data-selected="true"]');
+    if (selectedEl) {
+      selectedEl.scrollIntoView({ block: "nearest" });
+    }
+  }, [selectedIndex]);
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (filteredItems.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelectedIndex((prev) => (prev + 1) % filteredItems.length);
@@ -443,6 +427,7 @@ export function CommandMenu() {
                         return (
                           <div
                             key={item.id}
+                            data-selected={isSelected}
                             onClick={item.onSelect}
                             onMouseEnter={() => setSelectedIndex(globalIndex)}
                             className={cn(

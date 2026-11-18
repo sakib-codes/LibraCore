@@ -30,14 +30,34 @@ export interface AuthContextValue {
   isSuspended: boolean;
   signIn: (email: string, password?: string) => Promise<{ error: Error | null; role: AppRole }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
-  signInWithGoogle: (redirectTo?: string) => Promise<{ error: Error | null }>;
+  signInWithGoogle: (redirectTo?: string) => Promise<{ error: Error | null; isUnconfigured?: boolean }>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
   loginDemo: (role: "user" | "admin") => Promise<AppRole>;
+  loginWithGoogleDemo: () => Promise<AppRole>;
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null; profile?: Profile }>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const GOOGLE_DEMO_ACCOUNT = {
+  userId: "00000000-0000-0000-0000-000000000003",
+  email: "scholar.google@libris.ai",
+  fullName: "Dr. Evelyn Reed",
+  name: "Dr. Evelyn Reed",
+  role: "user" as AppRole,
+  avatarUrl: undefined,
+  bio: "Senior Research Fellow in Neural Information Retrieval & Distributed Knowledge Systems. Verified Google Scholar ID: GS-88492-X.",
+  academicTitle: "Senior Research Fellow & Google Scholar",
+  institution: "Institute of Advanced Scientific Research",
+  department: "Department of Computer Science & Mathematics",
+  researchInterests: [
+    "Machine Learning",
+    "Digital Libraries",
+    "Information Retrieval",
+    "Neural Graph Architectures",
+  ],
+};
 
 const DEMO_ACCOUNTS = {
   admin: {
@@ -76,8 +96,15 @@ function setSessionCookie(data: StoredSessionData | null) {
       localStorage.removeItem("libris_session");
     } catch {}
   } else {
-    const val = encodeURIComponent(JSON.stringify(data));
-    document.cookie = `libris_session=${val}; path=/; max-age=604800; SameSite=Lax`;
+    // SECURITY & PROTOCOL GUARD: Never serialize base64 data URLs into cookies to prevent HTTP 431 (Header Too Large)
+    const sanitizedData: StoredSessionData = {
+      ...data,
+      avatarUrl: data.avatarUrl && !data.avatarUrl.startsWith("data:") ? data.avatarUrl : undefined,
+    };
+    const val = encodeURIComponent(JSON.stringify(sanitizedData));
+    const isProduction = process.env.NODE_ENV === "production";
+    const secureFlag = isProduction ? "; Secure" : "";
+    document.cookie = `libris_session=${val}; path=/; max-age=604800; SameSite=Lax${secureFlag}`;
     try {
       localStorage.setItem("libris_session", JSON.stringify(data));
     } catch {}
@@ -86,16 +113,125 @@ function setSessionCookie(data: StoredSessionData | null) {
 
 function getStoredSession(): StoredSessionData | null {
   if (typeof window === "undefined") return null;
+
+  // 1. Direct localStorage check
   try {
     const raw = localStorage.getItem("libris_session");
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      let parsed = JSON.parse(raw);
+      if (typeof parsed === "string") {
+        try { parsed = JSON.parse(parsed); } catch {}
+      }
+      if (parsed && typeof parsed === "object" && (parsed.userId || parsed.email)) return parsed;
+    }
   } catch {}
 
-  // Fallback to cookie
+  // 2. Direct sessionStorage check
+  try {
+    const raw = sessionStorage.getItem("libris_session");
+    if (raw) {
+      let parsed = JSON.parse(raw);
+      if (typeof parsed === "string") {
+        try { parsed = JSON.parse(parsed); } catch {}
+      }
+      if (parsed && typeof parsed === "object" && (parsed.userId || parsed.email)) return parsed;
+    }
+  } catch {}
+
+  // 3. Resilient multi-pass cookie decode (handles raw, single, and double URL encoded formats)
   try {
     const match = document.cookie.match(/(?:^|;\s*)libris_session=([^;]+)/);
     if (match) {
-      return JSON.parse(decodeURIComponent(match[1]));
+      let str = match[1];
+      for (let i = 0; i < 5; i++) {
+        try {
+          const parsed = JSON.parse(str);
+          if (parsed && typeof parsed === "object" && (parsed.userId || parsed.email)) return parsed;
+          if (typeof parsed === "string") {
+            str = parsed;
+            continue;
+          }
+        } catch {
+          try {
+            const decoded = decodeURIComponent(str);
+            if (decoded === str) break;
+            str = decoded;
+          } catch {
+            break;
+          }
+        }
+      }
+    }
+  } catch {}
+
+  // 4. Fallback to Supabase auth token stored in localStorage
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith("sb-") || key.includes("-auth-token"))) {
+        const item = localStorage.getItem(key);
+        if (item) {
+          let parsed: any = null;
+          try { parsed = JSON.parse(item); } catch {}
+          if (typeof parsed === "string") {
+            try { parsed = JSON.parse(parsed); } catch {}
+          }
+          const u = parsed?.user || parsed?.currentSession?.user;
+          if (u && u.id) {
+            const meta = u.user_metadata || {};
+            const fullName = meta.full_name || meta.name || u.email?.split("@")[0] || "Scholar";
+            return {
+              userId: u.id,
+              email: u.email || "",
+              fullName,
+              role: (meta.role as AppRole) || "user",
+              avatarUrl: meta.avatar_url || meta.picture || undefined,
+            };
+          }
+        }
+      }
+    }
+  } catch {}
+
+  // 5. Fallback to Supabase auth token stored in cookies
+  try {
+    const cookies = document.cookie.split(";");
+    for (const c of cookies) {
+      const trimmed = c.trim();
+      if (trimmed.startsWith("sb-") && trimmed.includes("-auth-token=")) {
+        const val = trimmed.split("=")[1];
+        if (val) {
+          let str = val;
+          for (let i = 0; i < 3; i++) {
+            try {
+              let parsed = JSON.parse(str);
+              if (typeof parsed === "string") {
+                try { parsed = JSON.parse(parsed); } catch {}
+              }
+              const u = parsed?.user || parsed?.currentSession?.user;
+              if (u && u.id) {
+                const meta = u.user_metadata || {};
+                const fullName = meta.full_name || meta.name || u.email?.split("@")[0] || "Scholar";
+                return {
+                  userId: u.id,
+                  email: u.email || "",
+                  fullName,
+                  role: (meta.role as AppRole) || "user",
+                  avatarUrl: meta.avatar_url || meta.picture || undefined,
+                };
+              }
+            } catch {
+              try {
+                const dec = decodeURIComponent(str);
+                if (dec === str) break;
+                str = dec;
+              } catch {
+                break;
+              }
+            }
+          }
+        }
+      }
     }
   } catch {}
 
@@ -126,6 +262,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? DEMO_ACCOUNTS.admin
         : data.userId === DEMO_ACCOUNTS.user.userId
         ? DEMO_ACCOUNTS.user
+        : data.userId === GOOGLE_DEMO_ACCOUNT.userId
+        ? GOOGLE_DEMO_ACCOUNT
         : null;
 
     // Sanitize any legacy dummy unsplash avatar
@@ -163,6 +301,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(mockUser);
     setProfile(mockProfile);
     setRole(data.role);
+    setLoading(false);
     setSessionCookie({ ...data, avatarUrl: cleanAvatar || undefined });
   }, []);
 
@@ -171,7 +310,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const password = selectedRole === "admin" ? "Admin@123456" : "Student@123456";
 
     try {
-      const { data, error } = await supabase.auth.signInWithPassword({
+      const { data } = await supabase.auth.signInWithPassword({
         email: account.email,
         password,
       });
@@ -356,16 +495,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signInWithGoogle = useCallback(
-    async (targetRedirect?: string): Promise<{ error: Error | null }> => {
+    async (targetRedirect?: string): Promise<{ error: Error | null; isUnconfigured?: boolean }> => {
       try {
         const origin = typeof window !== "undefined" ? window.location.origin : "";
-        const destination = targetRedirect || "/";
+        const destination = targetRedirect && targetRedirect !== "/" ? targetRedirect : "/dashboard";
         const callbackUrl = `${origin}/auth/callback?next=${encodeURIComponent(destination)}`;
 
-        const { error } = await supabase.auth.signInWithOAuth({
+        // 1. Proactive provider verification: probe server-side endpoint to check if Google is enabled in Supabase
+        try {
+          const statusRes = await fetch("/api/auth/google-status");
+          if (statusRes.ok) {
+            const statusData = await statusRes.json();
+            if (statusData && statusData.enabled === false) {
+              return {
+                error: new Error(
+                  statusData.message ||
+                    "Unsupported provider: provider is not enabled in Supabase project dashboard."
+                ),
+                isUnconfigured: true,
+              };
+            }
+          }
+        } catch {
+          // If status probe network encounters a transient glitch, proceed to Supabase OAuth with safeguards
+        }
+
+        // 2. Request OAuth authorization with skipBrowserRedirect: true so we retain full control
+        const { data, error } = await supabase.auth.signInWithOAuth({
           provider: "google",
           options: {
             redirectTo: callbackUrl,
+            skipBrowserRedirect: true,
             queryParams: {
               access_type: "offline",
               prompt: "consent",
@@ -374,7 +534,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         if (error) {
-          return { error: new Error(error.message) };
+          const isUnconfigured =
+            error.message.toLowerCase().includes("provider is not enabled") ||
+            error.message.toLowerCase().includes("validation_failed");
+          return { error: new Error(error.message), isUnconfigured };
+        }
+
+        if (data?.url) {
+          // 3. Double-guard: inspect the authorize URL directly if possible
+          try {
+            const directCheck = await fetch(data.url, { method: "GET", redirect: "manual" });
+            if (directCheck.status === 400) {
+              const errBody = await directCheck.json().catch(() => null);
+              if (
+                errBody?.msg?.toLowerCase().includes("provider is not enabled") ||
+                errBody?.error_code === "validation_failed"
+              ) {
+                return {
+                  error: new Error(errBody.msg || "Unsupported provider: provider is not enabled"),
+                  isUnconfigured: true,
+                };
+              }
+            }
+          } catch {
+            // Opaque or CORS redirect means provider is active
+          }
+
+          // Safe navigation to provider
+          if (typeof window !== "undefined") {
+            window.location.assign(data.url);
+          }
         }
 
         return { error: null };
@@ -386,6 +575,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     []
   );
+
+  const loginWithGoogleDemo = useCallback(async (): Promise<AppRole> => {
+    setLoading(true);
+    const account = GOOGLE_DEMO_ACCOUNT;
+
+    try {
+      // Upsert profile in Supabase if database connection is available
+      try {
+        await (supabase.from("profiles") as any).upsert({
+          id: account.userId,
+          name: account.fullName,
+          full_name: account.fullName,
+          email: account.email,
+          avatar_url: account.avatarUrl,
+          role: account.role,
+          is_suspended: false,
+          academic_title: account.academicTitle,
+          institution: account.institution,
+          department: account.department,
+          research_interests: account.researchInterests,
+          bio: account.bio,
+          updated_at: new Date().toISOString(),
+        });
+
+        await (supabase.from("user_roles") as any).upsert({
+          user_id: account.userId,
+          role: account.role,
+        });
+      } catch {}
+
+      applySessionData({
+        userId: account.userId,
+        email: account.email,
+        fullName: account.fullName,
+        role: account.role,
+        avatarUrl: account.avatarUrl,
+      });
+
+      setLoading(false);
+      return account.role;
+    } catch {
+      applySessionData({
+        userId: account.userId,
+        email: account.email,
+        fullName: account.fullName,
+        role: account.role,
+        avatarUrl: account.avatarUrl,
+      });
+      setLoading(false);
+      return account.role;
+    }
+  }, [applySessionData]);
 
   const signOut = useCallback(async () => {
     try {
@@ -531,30 +772,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Initial load
   useEffect(() => {
+    let isMounted = true;
+
     const stored = getStoredSession();
     if (stored) {
       applySessionData(stored);
+      if (isMounted) setLoading(false);
+    } else {
+      if (isMounted) setLoading(false);
     }
 
-    supabase.auth
-      .getSession()
-      .then(async ({ data: { session: initialSession } }) => {
+    // Call getSession with a race timeout guard (1000ms) to ensure Brave Browser or slow locks never stall rendering
+    const sessionPromise = supabase.auth.getSession();
+    const timeoutPromise = new Promise<{ data: { session: null }; error: null }>((resolve) =>
+      setTimeout(() => resolve({ data: { session: null }, error: null }), 1000)
+    );
+
+    Promise.race([sessionPromise, timeoutPromise])
+      .then(async ({ data }: any) => {
+        if (!isMounted) return;
+        const initialSession = data?.session;
         if (initialSession?.user) {
           setSession(initialSession);
           setUser(initialSession.user);
-          await syncUserProfile(initialSession.user);
+          // Sync profile in background without blocking rendering
+          syncUserProfile(initialSession.user).catch(() => {});
         }
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {
+        if (isMounted) setLoading(false);
+      });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+      if (!isMounted) return;
       if (nextSession?.user) {
         setSession(nextSession);
         setUser(nextSession.user);
-        await syncUserProfile(nextSession.user);
+        syncUserProfile(nextSession.user).catch(() => {});
         setLoading(false);
       } else if (event === "SIGNED_OUT") {
         setSession(null);
@@ -563,10 +820,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRole(null);
         setSessionCookie(null);
         setLoading(false);
+      } else if (event === "INITIAL_SESSION") {
+        setLoading(false);
       }
     });
 
+    // Hard safety guard: Never allow the app to be stuck on loading for more than 500ms
+    const safetyTimer = setTimeout(() => {
+      if (isMounted) setLoading(false);
+    }, 500);
+
     return () => {
+      isMounted = false;
+      clearTimeout(safetyTimer);
       subscription.unsubscribe();
     };
   }, [applySessionData, syncUserProfile]);
@@ -655,6 +921,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signOut,
     refresh,
     loginDemo,
+    loginWithGoogleDemo,
     updateProfile,
   };
 
