@@ -62,6 +62,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import { AdminCirculationView } from "@/components/admin/admin-circulation-view";
 import {
   cn,
   DEFAULT_BOOK_COVER,
@@ -1320,14 +1321,6 @@ function AdminDashboardContent() {
             <Button
               variant="outline"
               size="sm"
-              className="gap-2 text-xs font-semibold shadow-2xs border-primary/30 text-primary hover:bg-primary/5 hover:border-primary/50"
-              onClick={() => window.dispatchEvent(new CustomEvent("open-libris-ai-report"))}
-            >
-              <Sparkles className="h-3.5 w-3.5 text-primary" /> AI Health Audit
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
               className="gap-2 text-xs font-semibold shadow-2xs"
               onClick={handleExportIndex}
             >
@@ -1761,6 +1754,11 @@ function AdminDashboardContent() {
                 </TableBody>
               </Table>
             </div>
+          </TabsContent>
+
+          {/* TAB: CIRCULATION, FINES & BOOK REQUESTS */}
+          <TabsContent value="loans" className="space-y-6">
+            <AdminCirculationView />
           </TabsContent>
 
           {/* TAB 4: REPOSITORY SETTINGS */}

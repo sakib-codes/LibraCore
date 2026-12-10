@@ -9,4 +9,4 @@ directory = ".open-next/assets"
 binding = "ASSETS"
 
 [vars]
-NEXT_PUBLIC_SITE_URL = "http://localhost:3000"
+NEXT_PUBLIC_SITE_URL = "https://libracore.libracore.workers.dev"

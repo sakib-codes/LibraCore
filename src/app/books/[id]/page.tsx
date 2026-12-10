@@ -13,9 +13,12 @@ import {
   ArrowLeft,
   Loader2,
   FolderPlus,
-  Network,
   MessageSquare,
   Sparkles,
+  BookMarked,
+  Clock,
+  CheckCircle2,
+  Star,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,19 +33,34 @@ import {
 } from "@/components/ui/breadcrumb";
 import { BookPreviewReader } from "@/components/shared/book-preview-reader";
 import { BookAiPanel } from "@/components/shared/book-ai-panel";
-import { MonographPeerReview } from "@/components/shared/monograph-peer-review";
+import { BookReviewsSection } from "@/components/shared/book-reviews-section";
 import { AddToCollectionDialog } from "@/components/shared/add-to-collection-dialog";
 import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 import { getAllCoverImages } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { addNotification } from "@/lib/notifications";
+import {
+  fetchUserLoans,
+  borrowBook,
+  returnBookLoan,
+  fetchUserReservationForBook,
+  reserveBook,
+  cancelReservation,
+  fetchBookReviews,
+  fetchReadingProgress,
+  type BookLoan,
+  type BookReservation,
+  type BookReview,
+} from "@/lib/lms";
 import type { Book, Category, FileType } from "@/integrations/supabase/types";
 
 // Book with strongly typed FileType and joined Category
 type BookWithCategory = Omit<Book, "file_type"> & {
   file_type: FileType;
   categories: Category;
+  total_copies?: number;
+  available_copies?: number;
 };
 
 function BookDetailContent() {
@@ -52,7 +70,7 @@ function BookDetailContent() {
   const bookId = typeof params?.id === "string" ? params.id : "";
   const pageParam = searchParams.get("page");
   const initialPage = pageParam ? parseInt(pageParam, 10) : undefined;
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -66,6 +84,82 @@ function BookDetailContent() {
   const [downloading, setDownloading] = useState(false);
   const [collectionDialogOpen, setCollectionDialogOpen] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [activeLoan, setActiveLoan] = useState<BookLoan | null>(null);
+  const [reservation, setReservation] = useState<BookReservation | null>(null);
+  const [loanBusy, setLoanBusy] = useState(false);
+  const [reviews, setReviews] = useState<BookReview[]>([]);
+  const [savedProgressPage, setSavedProgressPage] = useState<number | undefined>(undefined);
+
+  // Load LMS state: user's active loan, reservation, reviews, and reading progress
+  useEffect(() => {
+    if (!bookId) return;
+    fetchBookReviews(bookId).then(setReviews).catch(() => {});
+    if (!user) return;
+    fetchUserLoans(user.id)
+      .then((loans) => {
+        const match = loans.find((l) => l.book_id === bookId && l.status !== "returned");
+        setActiveLoan(match || null);
+      })
+      .catch(() => {});
+    fetchUserReservationForBook(user.id, bookId).then(setReservation).catch(() => {});
+    fetchReadingProgress(user.id, bookId)
+      .then((prog) => {
+        if (prog && prog.current_page > 1) setSavedProgressPage(prog.current_page);
+      })
+      .catch(() => {});
+  }, [bookId, user]);
+
+  const totalCopies = book?.total_copies ?? 3;
+  const availableCopies = book?.available_copies ?? totalCopies;
+
+  const handleBorrowOrReturn = async () => {
+    if (!user || !book) return;
+    setLoanBusy(true);
+    try {
+      if (activeLoan) {
+        await returnBookLoan(activeLoan, availableCopies);
+        setActiveLoan(null);
+        setBook((prev) =>
+          prev ? { ...prev, available_copies: Math.min(totalCopies, availableCopies + 1) } : prev
+        );
+        toast.success(`Returned "${book.title}".`);
+      } else if (availableCopies > 0) {
+        const loan = await borrowBook({
+          userId: user.id,
+          bookId: book.id,
+          bookTitle: book.title,
+          bookAuthor: book.author,
+          bookCover: book.cover_url,
+          borrowerName: profile?.full_name || profile?.name || user.email?.split("@")[0],
+          borrowerEmail: user.email || "",
+          availableCopies,
+        });
+        setActiveLoan(loan);
+        setBook((prev) =>
+          prev ? { ...prev, available_copies: Math.max(0, availableCopies - 1) } : prev
+        );
+        toast.success(`Borrowed "${book.title}" — due in 14 days.`);
+        addNotification({
+          title: "Book Borrowed",
+          description: `"${book.title}" checked out. Due ${new Date(loan.due_date).toLocaleDateString()}.`,
+          type: "academic",
+          href: "/dashboard?tab=loans",
+        });
+      } else if (reservation) {
+        await cancelReservation(reservation.id);
+        setReservation(null);
+        toast.info("Removed from waitlist.");
+      } else {
+        const res = await reserveBook(user.id, book.id);
+        setReservation(res);
+        toast.success("Added to waitlist — we will notify you when a copy is available.");
+      }
+    } catch {
+      toast.error("Could not update circulation status.");
+    } finally {
+      setLoanBusy(false);
+    }
+  };
 
   // Fetch book from Supabase
   useEffect(() => {
@@ -442,10 +536,29 @@ function BookDetailContent() {
                   By <span className="font-semibold text-foreground">{book.author}</span> • {book.publisher || "Academic Press"}
                 </p>
 
-                {/* Rating, Citations, Downloads, Year matching Image 2 */}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground pt-0.5">
-                  <span className="flex items-center gap-1 font-semibold text-amber-500">
-                    ★ 4.8 <span className="font-normal text-muted-foreground">({Math.max(12, Math.floor((book.download_count || 0) / 25) + 8)} citations)</span>
+                {/* Real Rating, Copies, Downloads, Year */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground pt-0.5 tabular-nums">
+                  <a href="#reviews" className="flex items-center gap-1 font-semibold text-amber-500 hover:underline">
+                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                    {reviews.length > 0
+                      ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
+                      : "Unrated"}
+                    <span className="font-normal text-muted-foreground">
+                      ({reviews.length} {reviews.length === 1 ? "review" : "reviews"})
+                    </span>
+                  </a>
+                  <span>•</span>
+                  <span
+                    className={`inline-flex items-center gap-1 font-medium ${
+                      availableCopies > 0
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-amber-600 dark:text-amber-400"
+                    }`}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {availableCopies > 0
+                      ? `${availableCopies} of ${totalCopies} copies available`
+                      : "All copies checked out"}
                   </span>
                   <span>•</span>
                   <span className="flex items-center gap-1">
@@ -466,20 +579,46 @@ function BookDetailContent() {
                   {book.description || "No description provided for this academic publication."}
                 </p>
 
-                {/* Action Buttons matching Image 2: Download Resource (indigo) + Save Bookmark + Share */}
+                {/* Primary Circulation & Library Actions */}
                 <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  <Button
+                    onClick={handleBorrowOrReturn}
+                    disabled={loanBusy}
+                    size="sm"
+                    variant={activeLoan ? "secondary" : "default"}
+                    className="gap-2 font-semibold px-4 text-xs shadow-2xs"
+                  >
+                    {loanBusy ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : activeLoan ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                    ) : availableCopies > 0 ? (
+                      <BookMarked className="h-3.5 w-3.5" />
+                    ) : (
+                      <Clock className="h-3.5 w-3.5" />
+                    )}
+                    {activeLoan
+                      ? "Return Book"
+                      : availableCopies > 0
+                      ? "Borrow Book (14d)"
+                      : reservation
+                      ? "Cancel Waitlist"
+                      : "Join Waitlist"}
+                  </Button>
+
                   <Button
                     onClick={handleDownload}
                     disabled={downloading}
+                    variant="outline"
                     size="sm"
-                    className="gap-2 bg-primary text-primary-foreground font-semibold px-4 text-xs shadow-2xs hover:bg-primary/90"
+                    className="gap-2 font-semibold px-4 text-xs shadow-2xs"
                   >
                     {downloading ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <Download className="h-3.5 w-3.5" />
                     )}
-                    Download Resource
+                    Download
                   </Button>
 
                   <Button
@@ -489,7 +628,7 @@ function BookDetailContent() {
                     onClick={handleToggleSave}
                   >
                     <Bookmark className={`h-3.5 w-3.5 ${isSaved ? "fill-primary text-primary" : ""}`} />
-                    {isSaved ? "Saved to Workspace" : "Save Bookmark"}
+                    {isSaved ? "Saved" : "Save"}
                   </Button>
 
                   <Button
@@ -506,33 +645,18 @@ function BookDetailContent() {
                     asChild
                     variant="outline"
                     size="sm"
-                    className="gap-1.5 text-xs font-semibold shadow-2xs hover:bg-muted text-indigo-400 border-indigo-500/30 hover:border-indigo-500/50"
-                  >
-                    <Link
-                      href={`/catalog/graph?focus=${book.id}`}
-                      title="Explore cross-citations, precedents & descendants in the Citation Graph"
-                    >
-                      <Network className="h-3.5 w-3.5 text-indigo-400" />
-                      Citation Graph
-                    </Link>
-                  </Button>
-
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="sm"
                     className="gap-1.5 text-xs font-semibold shadow-2xs hover:bg-muted text-foreground/85"
                   >
-                    <a href="#peer-reviews" title="Jump to Peer Reviews & Marginalia">
+                    <a href="#reviews" title="Jump to Reader Reviews">
                       <MessageSquare className="h-3.5 w-3.5 text-primary" />
-                      Peer Reviews
+                      Reviews ({reviews.length})
                     </a>
                   </Button>
 
                   <Button
                     variant="outline"
                     size="icon"
-                    className="h-8 w-8 rounded-lg shadow-2xs"
+                    className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg shadow-2xs"
                     onClick={handleShare}
                     title="Share link"
                   >
@@ -559,30 +683,16 @@ function BookDetailContent() {
               publisher={book.publisher}
               publishedYear={book.published_year}
               isbn={book.isbn}
-              initialPage={initialPage}
+              initialPage={initialPage ?? savedProgressPage}
             />
           </section>
 
-          {/* Scholarly Peer-Review & Marginalia Section (Milestone 66) */}
-          <section id="peer-reviews" className="space-y-4 pt-6 border-t border-border/70 scroll-mt-24">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <h2 className="text-base sm:text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-primary" />
-                  Scholarly Marginalia & Peer Review
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Collaborative academic commentary, methodology critiques, and formal citation verification.
-                </p>
-              </div>
-            </div>
-
-            <MonographPeerReview
-              bookId={book.id}
-              bookTitle={book.title}
-              currentPage={initialPage || 1}
-            />
-          </section>
+          {/* Real Reader Ratings & Reviews */}
+          <BookReviewsSection
+            bookId={book.id}
+            reviews={reviews}
+            onReviewsChange={setReviews}
+          />
         </div>
 
         {/* Right Column: Dedicated Ask LibraCore AI Panel (approx 35% width matching Image 2) */}

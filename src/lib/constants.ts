@@ -62,19 +62,18 @@ export interface NavLinkItem {
 export const PUBLIC_NAV_LINKS: NavLinkItem[] = [
   { label: "Catalog", href: "/" },
   { label: "Categories", href: "/categories" },
-  { label: "Citation Graph", href: "/catalog/graph" },
 ];
 
 export const USER_NAV_LINKS: NavLinkItem[] = [
   { label: "Library Catalog", href: "/" },
-  { label: "Citation Graph", href: "/catalog/graph" },
-  { label: "Research Workspace", href: "/dashboard" },
+  { label: "Categories", href: "/categories" },
+  { label: "My Library", href: "/dashboard" },
 ];
 
 export const ADMIN_NAV_LINKS: NavLinkItem[] = [
   { label: "Library Catalog", href: "/" },
-  { label: "Citation Graph", href: "/catalog/graph" },
-  { label: "Research Workspace", href: "/dashboard" },
+  { label: "Categories", href: "/categories" },
+  { label: "My Library", href: "/dashboard" },
   { label: "Admin Console", href: "/admin" },
 ];
 

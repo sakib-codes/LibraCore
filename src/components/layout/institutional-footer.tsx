@@ -70,23 +70,23 @@ export function InstitutionalFooter({
             Library Catalog
           </Link>
           <Link
-            href="/catalog/graph"
+            href="/categories"
             className="hover:text-foreground transition-colors"
           >
-            Citation Graph
+            Categories
           </Link>
           <Link
             href="/dashboard"
             className="hover:text-foreground transition-colors"
           >
-            Research Workspace
+            My Library
           </Link>
           <button
             type="button"
             onClick={handleOpenHelp}
             className="hover:text-foreground transition-colors cursor-pointer text-left"
           >
-            Repository Protocol &amp; Help
+            Help &amp; Guide
           </button>
           <Link
             href="/admin"

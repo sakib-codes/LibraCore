@@ -14,19 +14,14 @@ import {
   Compass,
   Download,
   User,
-  Sparkles,
-  Shield,
-  Network,
   ArrowUpRight,
   FolderKanban,
   PenTool,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import type { AppRole } from "@/integrations/supabase/types";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
-import { CatalogIntelligenceModal } from "@/components/admin/catalog-intelligence-modal";
 
 interface RoleLayoutProps {
   allow: AppRole;
@@ -41,7 +36,7 @@ export function RoleLayout({
   activeTab: controlledActiveTab,
   onTabChange,
 }: RoleLayoutProps) {
-  const { user, profile, role, loading, isSuspended } = useAuth();
+  const { user, role, loading, isSuspended } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -90,11 +85,12 @@ export function RoleLayout({
 
   const userWorkspaceTabs = [
     { id: "overview", label: "Dashboard", icon: LayoutDashboard },
-    { id: "saved", label: "Saved Resources", icon: Bookmark },
+    { id: "loans", label: "Borrowed Books", icon: BookOpen },
+    { id: "saved", label: "Saved Books", icon: Bookmark },
     { id: "collections", label: "Collections", icon: FolderKanban },
-    { id: "notebooks", label: "Research Notebooks", icon: PenTool },
-    { id: "history", label: "My Downloads", icon: Download },
-    { id: "profile", label: "Scholar Profile", icon: User },
+    { id: "requests", label: "Book Requests", icon: PenTool },
+    { id: "history", label: "Downloads", icon: Download },
+    { id: "profile", label: "Profile", icon: User },
   ];
 
   return (
@@ -184,6 +180,19 @@ export function RoleLayout({
                 </Link>
 
                 <Link
+                  href="/admin?tab=loans"
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
+                    currentTab === "loans"
+                      ? "bg-secondary text-foreground border-border/70 shadow-2xs"
+                      : "text-muted-foreground border-transparent hover:bg-secondary/60 hover:text-foreground"
+                  )}
+                >
+                  <FolderKanban className="h-4 w-4 shrink-0" />
+                  <span>Circulation &amp; Requests</span>
+                </Link>
+
+                <Link
                   href="/admin?tab=categories"
                   className={cn(
                     "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs border",
@@ -229,12 +238,12 @@ export function RoleLayout({
           {isUserDashboard && (
             <div className="hidden lg:block space-y-1.5 pt-2.5 border-t border-border/70">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1">
-                Repository Discovery
+                Explore Library
               </p>
               <div className="space-y-0.5 text-xs">
                 <Link
                   href="/"
-                  className="flex items-center justify-between px-2.5 py-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors group"
+                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors group"
                 >
                   <span className="flex items-center gap-2">
                     <Compass className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -243,65 +252,16 @@ export function RoleLayout({
                   <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
                 <Link
-                  href="/catalog/graph"
-                  className="flex items-center justify-between px-2.5 py-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors group"
+                  href="/categories"
+                  className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors group"
                 >
                   <span className="flex items-center gap-2">
-                    <Network className="h-3.5 w-3.5 text-indigo-400 group-hover:text-indigo-500 transition-colors" />
-                    <span>Citation Graph</span>
+                    <FolderTree className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                    <span>Categories</span>
                   </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-indigo-500 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
               </div>
-            </div>
-          )}
-        </div>
-
-        {/* Bottom Feature Widget (Mockup Image 3 & Image 4) */}
-        <div className="hidden lg:block pt-3 border-t border-border/70">
-          {isUserDashboard ? (
-            <div className="rounded-xl border border-border/70 bg-secondary/35 p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-foreground font-semibold text-xs tracking-tight">
-                  <Shield className="h-3.5 w-3.5 text-primary" />
-                  <span>Institutional Tier</span>
-                </div>
-                <span className="text-[10px] font-medium px-2 py-0.2 rounded-full bg-primary/10 text-primary border border-primary/20 truncate max-w-[120px]">
-                  {profile?.institution ? `${profile.institution.split(" ")[0]} Scholar` : "Verified Scholar"}
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Unlimited full-text indexing &amp; high-speed archival bandwidth.
-              </p>
-              <div className="space-y-1.5 pt-1 border-t border-border/50">
-                <div className="flex items-center justify-between text-[10px] font-mono">
-                  <span className="text-muted-foreground">Archival status</span>
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">Verified Active</span>
-                </div>
-                <div className="h-1.5 w-full bg-secondary rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: "100%" }} />
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="rounded-xl border border-primary/20 bg-gradient-to-br from-primary/10 via-background to-secondary p-2.5 space-y-1.5">
-              <div className="flex items-center gap-2 text-primary font-semibold text-xs">
-                <Sparkles className="h-3.5 w-3.5" /> LibraCore AI Engine
-              </div>
-              <p className="text-[10.5px] text-muted-foreground leading-normal">
-                Automate metadata indexing and generate scholarly reports instantly.
-              </p>
-              <Button
-                size="sm"
-                className="w-full text-xs font-semibold bg-primary text-primary-foreground gap-1.5 shadow-xs h-8"
-                onClick={() => {
-                  window.dispatchEvent(new CustomEvent("open-libracore-ai-report"));
-                  window.dispatchEvent(new CustomEvent("open-libris-ai-report"));
-                }}
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Generate AI Report
-              </Button>
             </div>
           )}
         </div>
@@ -312,9 +272,6 @@ export function RoleLayout({
       <section className="flex-1 min-w-0 w-full">
         {children}
       </section>
-
-      {/* Admin Gemini AI Catalog Intelligence Modal */}
-      {!isUserDashboard && <CatalogIntelligenceModal />}
     </div>
   );
 }

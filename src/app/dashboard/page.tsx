@@ -59,6 +59,7 @@ import type { CollectionColor } from "@/integrations/supabase/types";
 import { AddToCollectionDialog } from "@/components/shared/add-to-collection-dialog";
 import { ManageCollectionsDialog } from "@/components/shared/manage-collections-dialog";
 import { ProfileSettings } from "@/components/shared/profile-settings";
+import { MemberLoansView, MemberRequestsView } from "@/components/dashboard/member-lms-views";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import type { Book, Category, FileType } from "@/integrations/supabase/types";
@@ -456,6 +457,16 @@ function StudentDashboardContent() {
       }}
     >
       <div className="space-y-6 min-h-[calc(100vh-14rem)]">
+        {/* ========================================================================= */}
+        {/* SCREEN: BORROWED BOOKS (LOANS & FINES) */}
+        {/* ========================================================================= */}
+        {activeTab === "loans" && <MemberLoansView />}
+
+        {/* ========================================================================= */}
+        {/* SCREEN: BOOK ACQUISITION REQUESTS */}
+        {/* ========================================================================= */}
+        {activeTab === "requests" && <MemberRequestsView />}
+
         {/* ========================================================================= */}
         {/* SCREEN 1: DASHBOARD OVERVIEW */}
         {/* ========================================================================= */}

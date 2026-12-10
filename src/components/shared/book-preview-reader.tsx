@@ -39,6 +39,8 @@ import type { FileType } from "@/integrations/supabase/types";
 import { motion, AnimatePresence } from "framer-motion";
 import { PdfCanvasViewer } from "@/components/shared/pdf-canvas-viewer";
 import { addNotification } from "@/lib/notifications";
+import { useAuth } from "@/hooks/use-auth";
+import { saveReadingProgress } from "@/lib/lms";
 
 export interface ResearchNote {
   id: string;
@@ -210,7 +212,22 @@ export function BookPreviewReader({
   const [newBookmarkLabel, setNewBookmarkLabel] = useState("");
   const [showAddBookmarkInput, setShowAddBookmarkInput] = useState(false);
 
+  const { user } = useAuth();
   const storageKeyPrefix = `libris_research_${title.slice(0, 24).replace(/\s+/g, "_")}`;
+
+  // Sync reading progress to Supabase (debounced)
+  useEffect(() => {
+    if (!user || !bookId || currentPage <= 1) return;
+    const timer = setTimeout(() => {
+      saveReadingProgress({
+        userId: user.id,
+        bookId,
+        currentPage,
+        totalPages,
+      }).catch(() => {});
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [user, bookId, currentPage, totalPages]);
 
   // Load saved annotations from localStorage
   useEffect(() => {
@@ -760,17 +777,19 @@ ${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
             <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" /> Document Reader ({fileType})
           </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("audio")}
-            className={`flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-              activeTab === "audio"
-                ? "bg-card text-foreground shadow-2xs border border-border/70"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Headphones className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" /> Audio Lecture
-          </button>
+          {fileType === "AUDIO" && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("audio")}
+              className={`flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === "audio"
+                  ? "bg-card text-foreground shadow-2xs border border-border/70"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Headphones className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" /> Audio Player
+            </button>
+          )}
 
           <button
             type="button"
