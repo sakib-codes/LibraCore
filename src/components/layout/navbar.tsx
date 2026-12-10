@@ -424,29 +424,31 @@ export function Navbar() {
                   ))}
                   {mounted && user ? (
                     <div className="mt-6 flex flex-col gap-2.5 pt-4 border-t border-border">
-                      <div className="flex items-center gap-2.5 px-1 py-1">
+                      <Link
+                        href="/dashboard?tab=profile"
+                        onClick={() => setMobileOpen(false)}
+                        className="flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-secondary/60 transition-colors"
+                      >
                         <UserAvatar
                           name={displayName}
                           path={profile?.avatar_url}
-                          className="h-9 w-9"
+                          className="h-9 w-9 shrink-0"
                         />
-                        <div className="flex flex-col min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold truncate text-foreground">
+                        <div className="flex flex-col min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="text-xs font-semibold truncate text-foreground">
                               {displayName}
                             </span>
                             <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                          </div>
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 capitalize">
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 capitalize shrink-0">
                               {role}
                             </span>
-                            <span className="text-[10px] text-muted-foreground truncate font-mono">
-                              {user.email}
-                            </span>
                           </div>
+                          <span className="text-[11px] text-muted-foreground truncate font-mono mt-0.5">
+                            {user.email}
+                          </span>
                         </div>
-                      </div>
+                      </Link>
 
                       <div className="flex flex-col gap-1.5 pt-2">
                         {isAdmin && (

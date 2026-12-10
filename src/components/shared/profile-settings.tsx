@@ -409,7 +409,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
 
                   {/* Circular loader inside the avatar circle when uploading */}
                   {isUploadingAvatar && (
-                    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-full bg-black/70 backdrop-blur-[2px] transition-all animate-in fade-in-50 duration-200">
+                    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-full bg-black/70 backdrop-blur-[2px] transition-opacity animate-in fade-in-50 duration-150">
                       <svg className="h-8 w-8 sm:h-10 sm:w-10 animate-spin text-white" viewBox="0 0 24 24" fill="none">
                         <circle
                           className="opacity-25"
@@ -506,37 +506,37 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
         </div>
       </div>
 
-      {/* 2. Main Profile Form & Institutional Credentials */}
+      {/* 2. Main Profile Form & Credentials */}
       <form onSubmit={handleSaveProfile} className="space-y-6">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Card A: Institutional Affiliation & Credentials */}
-          <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+          {/* Card A: Affiliation & Contact Details */}
+          <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4">
             <div className="flex items-center gap-2 border-b border-border/60 pb-3">
               <GraduationCap className="h-4 w-4 text-primary" />
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Institutional Affiliation & Title
+                Personal &amp; Affiliation Details
               </h3>
             </div>
 
             <div className="space-y-3.5">
               <div className="space-y-1.5">
                 <Label htmlFor="prof-name" className="text-xs font-semibold">
-                  Full Name / Legal Scholar Identity
+                  Full Name
                 </Label>
                 <Input
                   id="prof-name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Dr. Alex Mercer"
-                  className="h-9 text-xs"
+                  placeholder="e.g. Alex Mercer"
+                  className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                   required
                 />
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="prof-title" className="text-xs font-semibold">
-                    Academic Title / Research Rank
+                    Title / Role
                   </Label>
                   <span className="text-[10px] text-muted-foreground">Select or type custom</span>
                 </div>
@@ -544,8 +544,8 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                   id="prof-title"
                   value={academicTitle}
                   onChange={(e) => setAcademicTitle(e.target.value)}
-                  placeholder="e.g. Doctoral Research Fellow"
-                  className="h-9 text-xs"
+                  placeholder="e.g. Research Fellow"
+                  className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                 />
                 {/* Quick Title Chips */}
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -554,7 +554,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                       key={i}
                       type="button"
                       onClick={() => setAcademicTitle(title)}
-                      className="text-[10px] font-medium rounded-md px-2 py-0.5 bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                      className="text-[11px] font-medium rounded-lg px-2.5 py-1 bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {title}
                     </button>
@@ -564,76 +564,76 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
 
               <div className="space-y-1.5">
                 <Label htmlFor="prof-institution" className="text-xs font-semibold">
-                  Primary University / Research Institution
+                  University / Institution
                 </Label>
                 <Input
                   id="prof-institution"
                   value={institution}
                   onChange={(e) => setInstitution(e.target.value)}
-                  placeholder="e.g. Oxford-Stanford Joint AI Research Center"
-                  className="h-9 text-xs"
+                  placeholder="e.g. University of Dhaka"
+                  className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="prof-department" className="text-xs font-semibold">
-                  Department / Laboratory / Faculty
+                  Department / Faculty
                 </Label>
                 <Input
                   id="prof-department"
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  placeholder="e.g. Department of Computer Science & Cryptography"
-                  className="h-9 text-xs"
+                  placeholder="e.g. Computer Science"
+                  className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="space-y-1.5">
                   <Label htmlFor="prof-email" className="text-xs font-semibold">
-                    Institutional Email
+                    Email Address
                   </Label>
                   <Input
                     id="prof-email"
                     value={user?.email || ""}
                     disabled
-                    className="h-9 text-xs bg-muted/50 cursor-not-allowed font-mono text-muted-foreground"
+                    className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs bg-muted/50 cursor-not-allowed font-mono text-muted-foreground"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <Label htmlFor="prof-phone" className="text-xs font-semibold">
-                    Office / Direct Telephone
+                    Phone Number
                   </Label>
                   <Input
                     id="prof-phone"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+1 (555) 019-2834"
-                    className="h-9 text-xs"
+                    placeholder="+880 1700-000000"
+                    className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                   />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Card B: Scholarly Bio & Research Topics */}
-          <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs space-y-4 flex flex-col justify-between">
+          {/* Card B: Bio & Topics */}
+          <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4 flex flex-col justify-between">
             <div className="space-y-4">
               <div className="flex items-center gap-2 border-b border-border/60 pb-3">
                 <BookOpen className="h-4 w-4 text-primary" />
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Academic Bio & Research Disciplines
+                  Bio &amp; Reading Interests
                 </h3>
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="prof-bio" className="text-xs font-semibold">
-                    Academic Abstract / Research Biography
+                    About / Bio
                   </Label>
-                  <span className="text-[10px] text-muted-foreground font-mono">
-                    {bio.length} / 500 characters
+                  <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
+                    {bio.length} / 500
                   </span>
                 </div>
                 <Textarea
@@ -641,45 +641,45 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                   value={bio}
                   maxLength={500}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="Describe your current scholarly investigations, experimental methodologies, and literature interests..."
-                  className="min-h-[110px] text-xs resize-none leading-relaxed"
+                  placeholder="Write a short bio and your reading or research interests..."
+                  className="min-h-[110px] rounded-xl text-sm sm:text-xs resize-none leading-relaxed"
                 />
               </div>
 
               {/* Research Interests Tags */}
               <div className="space-y-2">
                 <Label className="text-xs font-semibold">
-                  Active Research Subjects & Keywords
+                  Interests &amp; Topics
                 </Label>
 
                 {/* Current Tags */}
-                <div className="flex flex-wrap gap-1.5 min-h-[36px] p-2 rounded-xl border border-border/70 bg-muted/20">
+                <div className="flex flex-wrap gap-1.5 min-h-[40px] p-2.5 rounded-xl border border-border/70 bg-muted/20">
                   {researchInterests.length === 0 ? (
-                    <span className="text-xs text-muted-foreground italic">
-                      No research subjects selected. Add from suggestions below or enter custom topics.
+                    <span className="text-xs text-muted-foreground">
+                      No topics selected yet. Pick from below or add your own.
                     </span>
                   ) : (
                     researchInterests.map((tag) => (
                       <Badge
                         key={tag}
                         variant="secondary"
-                        className="text-xs font-semibold gap-1 pl-2.5 pr-1 py-1 rounded-lg bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15"
+                        className="text-xs font-medium gap-1 pl-2.5 pr-1.5 py-1 rounded-lg bg-primary/10 text-primary border border-primary/20 hover:bg-primary/15"
                       >
                         <span>{tag}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveTag(tag)}
-                          className="h-3.5 w-3.5 rounded-full hover:bg-primary/20 flex items-center justify-center transition-colors"
+                          className="h-4 w-4 rounded-full hover:bg-primary/20 flex items-center justify-center transition-colors"
                           aria-label={`Remove ${tag}`}
                         >
-                          <X className="h-2.5 w-2.5" />
+                          <X className="h-3 w-3" />
                         </button>
                       </Badge>
                     ))
                   )}
                 </div>
 
-                {/* Add Tag Input */}
+                {/* Add Tag Input (Matched Control Geometry: h-11 sm:h-10 rounded-xl) */}
                 <div className="flex items-center gap-2">
                   <Input
                     type="text"
@@ -691,26 +691,25 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                         handleAddTag();
                       }
                     }}
-                    placeholder="Type subject (e.g. Distributed Consensus) and hit Enter"
-                    className="h-8 text-xs flex-1"
+                    placeholder="Add topic (e.g. AI)..."
+                    className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs flex-1"
                   />
                   <Button
                     type="button"
-                    size="sm"
                     variant="outline"
-                    className="h-8 text-xs px-3 gap-1 shrink-0"
+                    className="h-11 sm:h-10 rounded-xl text-xs px-3.5 gap-1 shrink-0 whitespace-nowrap"
                     onClick={() => handleAddTag()}
                   >
-                    <Plus className="h-3 w-3" /> Add Topic
+                    <Plus className="h-3.5 w-3.5" /> Add
                   </Button>
                 </div>
 
                 {/* Suggested Topics */}
-                <div className="pt-1 space-y-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Suggested Archival Fields:
+                <div className="pt-1 space-y-1.5">
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Suggested Topics:
                   </span>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {SUGGESTED_RESEARCH_TAGS.map((tag) => {
                       const isSelected = researchInterests.includes(tag);
                       return (
@@ -719,7 +718,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                           type="button"
                           onClick={() => (isSelected ? handleRemoveTag(tag) : handleAddTag(tag))}
                           className={cn(
-                            "text-[10px] rounded-md px-2 py-0.5 font-medium transition-colors border",
+                            "text-[11px] rounded-lg px-2.5 py-1 font-medium transition-colors border",
                             isSelected
                               ? "bg-primary text-primary-foreground border-primary"
                               : "bg-muted/50 hover:bg-muted text-muted-foreground hover:text-foreground border-border/70"
@@ -735,35 +734,35 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
             </div>
 
             {/* Quota & Access Summary Box */}
-            <div className="rounded-xl border border-border/70 bg-muted/30 p-3 text-xs space-y-1.5 mt-4">
-              <div className="flex items-center justify-between text-muted-foreground">
+            <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 text-xs space-y-2 mt-4">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <HardDrive className="h-3.5 w-3.5 text-primary" /> Library Retrieval Quota:
+                  <HardDrive className="h-3.5 w-3.5 text-primary shrink-0" /> Library Access:
                 </span>
-                <span className="font-bold text-foreground">Unlimited Institutional Access</span>
+                <span className="font-semibold text-foreground">Standard Member Access</span>
               </div>
-              <div className="flex items-center justify-between text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Verification Protocol:
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Account Status:
                 </span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                  Authenticated Scholar
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                  Verified Active
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Floating/Bottom Action Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-sm">
+        {/* Bottom Action Bar */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-2xs">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {hasUnsavedChanges ? (
-              <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold animate-pulse">
-                <AlertCircle className="h-4 w-4" /> You have unsaved profile changes
+              <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold">
+                <AlertCircle className="h-4 w-4 shrink-0" /> You have unsaved changes
               </span>
             ) : (
               <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-                <Check className="h-4 w-4" /> All academic credentials up to date
+                <Check className="h-4 w-4 shrink-0" /> Profile is up to date
               </span>
             )}
           </div>
@@ -772,27 +771,25 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
             <Button
               type="button"
               variant="outline"
-              size="sm"
               disabled={!hasUnsavedChanges || isSaving}
               onClick={handleReset}
-              className="text-xs"
+              className="h-11 sm:h-10 rounded-xl text-xs px-4 flex-1 sm:flex-none whitespace-nowrap"
             >
               Discard
             </Button>
 
             <Button
               type="submit"
-              size="sm"
               disabled={isSaving}
-              className="bg-primary text-primary-foreground font-semibold text-xs gap-1.5 shadow-xs px-4"
+              className="h-11 sm:h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs gap-1.5 shadow-xs px-5 flex-1 sm:flex-none whitespace-nowrap"
             >
               {isSaving ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving Changes...
+                  <Loader2 className="h-4 w-4 animate-spin" /> Saving...
                 </>
               ) : (
                 <>
-                  <Check className="h-3.5 w-3.5" /> Save Profile Changes
+                  <Check className="h-4 w-4" /> Save Changes
                 </>
               )}
             </Button>
@@ -803,19 +800,19 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
       {/* Currency & Display Preferences */}
       <CurrencySelector />
 
-      {/* 3. Account Security & Research Dossier Export Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+      {/* 3. Account Security & Data Export Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 pt-2">
         {/* Card C: Account Security & Password Update */}
-        <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs space-y-4">
+        <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4">
           <div className="flex items-center gap-2 border-b border-border/60 pb-3">
             <Lock className="h-4 w-4 text-primary" />
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Institutional Security & Password
+              Security &amp; Password
             </h3>
           </div>
 
           <p className="text-xs text-muted-foreground">
-            Change your account authentication password. Passwords must be at least 8 characters and contain mixed case characters.
+            Change your account password. Use at least 8 characters with mixed case letters.
           </p>
 
           <form onSubmit={handlePasswordChange} className="space-y-3.5">
@@ -827,8 +824,8 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                 id="new-pw"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="h-9 text-xs"
+                placeholder="Min. 8 characters"
+                className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
               />
             </div>
 
@@ -840,57 +837,56 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                 id="confirm-pw"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="h-9 text-xs"
+                placeholder="Re-enter password"
+                className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
               />
             </div>
 
             <Button
               type="submit"
               variant="outline"
-              size="sm"
               disabled={isChangingPassword || !newPassword}
-              className="text-xs gap-1.5 font-semibold w-full sm:w-auto"
+              className="h-11 sm:h-10 rounded-xl text-xs gap-1.5 font-semibold w-full sm:w-auto px-4 whitespace-nowrap"
             >
               {isChangingPassword ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Updating Password...
+                  <Loader2 className="h-4 w-4 animate-spin" /> Updating...
                 </>
               ) : (
                 <>
-                  <Lock className="h-3.5 w-3.5" /> Update Account Password
+                  <Lock className="h-4 w-4" /> Update Password
                 </>
               )}
             </Button>
           </form>
         </div>
 
-        {/* Card D: Research Dossier Export & Archival Audit */}
-        <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-2xs space-y-4 flex flex-col justify-between">
+        {/* Card D: Data Export */}
+        <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4 flex flex-col justify-between">
           <div className="space-y-4">
             <div className="flex items-center gap-2 border-b border-border/60 pb-3">
               <Download className="h-4 w-4 text-primary" />
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Research Dossier & Data Portability
+                Profile Data Export
               </h3>
             </div>
 
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Export your scholarly profile, institutional credentials, active research topics, and archival retrieval metrics as a portable academic dossier.
+              Download a portable copy of your profile details, affiliation, and saved topics in Markdown or JSON format.
             </p>
 
-            <div className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-2.5 text-xs">
-              <div className="flex items-center justify-between text-muted-foreground">
+            <div className="rounded-xl border border-border/70 bg-muted/20 p-3.5 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <Award className="h-3.5 w-3.5 text-amber-500" /> Academic Identifier:
+                  <Award className="h-3.5 w-3.5 text-amber-500 shrink-0" /> Account ID:
                 </span>
                 <span className="font-mono text-foreground">{user?.id?.slice(0, 13)}...</span>
               </div>
-              <div className="flex items-center justify-between text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <Layers className="h-3.5 w-3.5 text-indigo-500" /> Research Topics:
+                  <Layers className="h-3.5 w-3.5 text-indigo-500 shrink-0" /> Saved Topics:
                 </span>
-                <span className="font-bold text-foreground">{researchInterests.length} Disciplines</span>
+                <span className="font-semibold text-foreground tabular-nums">{researchInterests.length}</span>
               </div>
             </div>
           </div>
@@ -899,21 +895,19 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => handleExportDossier("markdown")}
-              className="text-xs gap-1.5 font-semibold flex-1 sm:flex-none shadow-2xs"
+              className="h-11 sm:h-10 rounded-xl text-xs gap-1.5 font-semibold flex-1 sm:flex-none px-4 shadow-2xs whitespace-nowrap"
             >
-              <FileText className="h-3.5 w-3.5 text-primary" /> Export Dossier (.MD)
+              <FileText className="h-4 w-4 text-primary" /> Export Markdown
             </Button>
 
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => handleExportDossier("json")}
-              className="text-xs gap-1.5 font-semibold flex-1 sm:flex-none shadow-2xs"
+              className="h-11 sm:h-10 rounded-xl text-xs gap-1.5 font-semibold flex-1 sm:flex-none px-4 shadow-2xs whitespace-nowrap"
             >
-              <Download className="h-3.5 w-3.5 text-emerald-500" /> Export JSON
+              <Download className="h-4 w-4 text-emerald-500" /> Export JSON
             </Button>
           </div>
         </div>
@@ -955,7 +949,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             {avatarUrl && !avatarUrl.includes("images.unsplash.com") && (
               <Button type="button" variant="outline" size="sm" asChild>
                 <a href={avatarUrl} target="_blank" rel="noopener noreferrer" className="gap-1.5 text-xs font-semibold">

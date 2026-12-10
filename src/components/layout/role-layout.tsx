@@ -110,7 +110,7 @@ export function RoleLayout({
           </div>
 
           {/* Navigation Links */}
-          <nav className="flex flex-row lg:flex-col gap-0.5 text-xs sm:text-sm overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+          <nav className="flex flex-wrap lg:flex-col gap-1 lg:gap-0.5 text-xs sm:text-sm pb-1 lg:pb-0">
             {isUserDashboard ? (
               userWorkspaceTabs.map((tab) => {
                 const Icon = tab.icon;
