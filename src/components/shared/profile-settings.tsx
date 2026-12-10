@@ -478,10 +478,10 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground/95">
-                {fullName || "Scholar"}
+                {(fullName || "Member").replace(/\s*\((?:Admin|Reader)\)/gi, "").trim()}
               </h2>
               <span className="inline-flex items-center rounded-full bg-secondary border border-border/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground capitalize">
-                {role === "admin" ? "Administrator Tier" : "Scholar Tier"}
+                {role === "admin" ? "Admin" : "Member"}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-secondary border border-border/80 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                 <ShieldCheck className="h-3 w-3 text-primary" />

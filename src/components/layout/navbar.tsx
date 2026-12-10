@@ -451,19 +451,6 @@ export function Navbar() {
                       </Link>
 
                       <div className="flex flex-col gap-1.5 pt-2">
-                        {isAdmin && (
-                          <Button
-                            asChild
-                            variant="outline"
-                            size="sm"
-                            className="w-full justify-start text-xs gap-2"
-                            onClick={() => setMobileOpen(false)}
-                          >
-                            <Link href="/admin">
-                              <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Admin Console
-                            </Link>
-                          </Button>
-                        )}
                         <Button
                           variant="ghost"
                           size="sm"
