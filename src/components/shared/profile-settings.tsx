@@ -32,6 +32,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { PasswordInput } from "@/components/ui/password-input";
+import { CurrencySelector } from "@/components/shared/currency-selector";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import {
   DropdownMenu,
@@ -798,6 +799,9 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
           </div>
         </div>
       </form>
+
+      {/* Currency & Display Preferences */}
+      <CurrencySelector />
 
       {/* 3. Account Security & Research Dossier Export Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">

@@ -53,6 +53,7 @@ import {
   type BookReservation,
   type BookReview,
 } from "@/lib/lms";
+import { useCurrency } from "@/lib/currency";
 import type { Book, Category, FileType } from "@/integrations/supabase/types";
 
 // Book with strongly typed FileType and joined Category
@@ -71,6 +72,7 @@ function BookDetailContent() {
   const pageParam = searchParams.get("page");
   const initialPage = pageParam ? parseInt(pageParam, 10) : undefined;
   const { user, profile, loading: authLoading } = useAuth();
+  const { dailyFineLabel } = useCurrency();
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -663,6 +665,27 @@ function BookDetailContent() {
                     <Share2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
+
+                {/* Clear Digital Borrowing & Overdue Fine Policy Notice */}
+                <p className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-1.5 pt-1 tabular-nums">
+                  <Clock className="h-3 w-3 text-primary shrink-0" />
+                  {activeLoan ? (
+                    <span>
+                      Digital loan active · Due{" "}
+                      <strong className="text-foreground">
+                        {new Date(activeLoan.due_date).toLocaleDateString()}
+                      </strong>{" "}
+                      · Late return fee:{" "}
+                      <strong className="text-foreground">{dailyFineLabel}/day</strong> after due date.
+                    </span>
+                  ) : (
+                    <span>
+                      Free digital borrowing for <strong className="text-foreground">14 days</strong>{" "}
+                      (instant in-browser soft copy) · Late return fee:{" "}
+                      <strong className="text-foreground">{dailyFineLabel}/day</strong> if overdue.
+                    </span>
+                  )}
+                </p>
               </div>
             </div>
           </div>

@@ -30,8 +30,10 @@ import {
   type BookRequest,
   type BookRequestStatus,
 } from "@/lib/lms";
+import { useCurrency } from "@/lib/currency";
 
 export function AdminCirculationView() {
+  const { format, dailyFineLabel } = useCurrency();
   const [loans, setLoans] = useState<BookLoan[]>([]);
   const [requests, setRequests] = useState<BookRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,8 +94,8 @@ export function AdminCirculationView() {
         <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
           Circulation, Fines &amp; Book Requests
         </h1>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          Manage borrowed books, overdue returns, fines, and member acquisition requests.
+        <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+          Manage borrowed books, overdue returns ({dailyFineLabel}/day late fee), fines, and member acquisition requests.
         </p>
       </div>
 
@@ -120,7 +122,7 @@ export function AdminCirculationView() {
             <span>Accrued Fines</span>
             <Clock className="h-3.5 w-3.5 text-destructive" />
           </div>
-          <p className="text-2xl font-semibold tabular-nums mt-1">${totalFines.toFixed(2)}</p>
+          <p className="text-2xl font-semibold tabular-nums mt-1">{format(totalFines)}</p>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
@@ -176,7 +178,7 @@ export function AdminCirculationView() {
                             className="text-[10px] tabular-nums"
                           >
                             {loan.status === "overdue"
-                              ? `Overdue ($${loan.fine_amount.toFixed(2)})`
+                              ? `Overdue (${format(loan.fine_amount)})`
                               : "Borrowed"}
                           </Badge>
                         </TableCell>

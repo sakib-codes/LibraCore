@@ -30,9 +30,11 @@ import {
   type BookLoan,
   type BookRequest,
 } from "@/lib/lms";
+import { useCurrency } from "@/lib/currency";
 
 export function MemberLoansView() {
   const { user } = useAuth();
+  const { format, dailyFineLabel } = useCurrency();
   const [loans, setLoans] = useState<BookLoan[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -93,8 +95,8 @@ export function MemberLoansView() {
           <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
             Borrowed Books
           </h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Track due dates, renew active loans, and manage overdue balances.
+          <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+            Free 14-day digital loans · Late return fee: <strong className="text-foreground">{dailyFineLabel}/day</strong> after due date (change currency in Profile).
           </p>
         </div>
         <Button asChild size="sm" className="rounded-xl">
@@ -125,7 +127,7 @@ export function MemberLoansView() {
             Accrued Fines
           </p>
           <p className="text-2xl font-semibold tabular-nums mt-1">
-            ${totalFines.toFixed(2)}
+            {format(totalFines)}
           </p>
         </div>
       </div>
@@ -169,7 +171,7 @@ export function MemberLoansView() {
                     >
                       {isOverdue ? (
                         <span className="inline-flex items-center gap-1">
-                          <AlertTriangle className="h-2.5 w-2.5" /> Overdue · ${loan.fine_amount.toFixed(2)}
+                          <AlertTriangle className="h-2.5 w-2.5" /> Overdue · {format(loan.fine_amount)}
                         </span>
                       ) : (
                         "Active Loan"
