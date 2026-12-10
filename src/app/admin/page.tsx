@@ -114,6 +114,12 @@ function AdminDashboardContent() {
   const [newCategoryId, setNewCategoryId] = useState("");
   const [newFormat, setNewFormat] = useState<FileType>("PDF");
   const [newDescription, setNewDescription] = useState("");
+  const [newIsbn, setNewIsbn] = useState("");
+  const [newPublisher, setNewPublisher] = useState("");
+  const [newPublishedYear, setNewPublishedYear] = useState(String(new Date().getFullYear()));
+  const [newPageCount, setNewPageCount] = useState("");
+  const [newTotalCopies, setNewTotalCopies] = useState("3");
+  const [newIsFeatured, setNewIsFeatured] = useState(false);
   const [aiGenerating, setAiGenerating] = useState(false);
   const [uploadingFiles, setUploadingFiles] = useState(false);
   const [resourceFile, setResourceFile] = useState<File | null>(null);
@@ -155,11 +161,17 @@ function AdminDashboardContent() {
 
   // Edit Monograph Modal State
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [selectedBook, setSelectedBook] = useState<(Book & { categories?: Category | null }) | null>(null);
+  const [selectedBook, setSelectedBook] = useState<(Book & { categories?: Category | null; total_copies?: number; available_copies?: number }) | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editAuthor, setEditAuthor] = useState("");
   const [editCategoryId, setEditCategory] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editIsbn, setEditIsbn] = useState("");
+  const [editPublisher, setEditPublisher] = useState("");
+  const [editPublishedYear, setEditPublishedYear] = useState("");
+  const [editPageCount, setEditPageCount] = useState("");
+  const [editTotalCopies, setEditTotalCopies] = useState("3");
+  const [editIsFeatured, setEditIsFeatured] = useState(false);
   const [editDuration, setEditDuration] = useState<number | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [editBookImages, setEditBookImages] = useState<BookImageEntry[]>([]);
@@ -185,6 +197,12 @@ function AdminDashboardContent() {
     setNewTitle("");
     setNewAuthor("");
     setNewDescription("");
+    setNewIsbn("");
+    setNewPublisher("");
+    setNewPublishedYear(String(new Date().getFullYear()));
+    setNewPageCount("");
+    setNewTotalCopies("3");
+    setNewIsFeatured(false);
     setResourceFile(null);
     setResourceFiles([]);
     setUploadProgress(null);
@@ -614,16 +632,41 @@ function AdminDashboardContent() {
       const selectedCategory = categories.find((c) => c.id === editCategoryId);
       const isAudio = selectedBook.file_type?.toUpperCase() === "AUDIO";
       const finalDuration = isAudio ? editDuration : selectedBook.duration_seconds;
+      const parsedYear = editPublishedYear.trim() ? parseInt(editPublishedYear, 10) : null;
+      const parsedPages = editPageCount.trim() ? parseInt(editPageCount, 10) : null;
+      const parsedCopies = Math.max(1, parseInt(editTotalCopies, 10) || 3);
+      const prevTotal = selectedBook.total_copies ?? 3;
+      const prevAvail = selectedBook.available_copies ?? prevTotal;
+      const nextAvail = Math.max(0, Math.min(parsedCopies, prevAvail + (parsedCopies - prevTotal)));
 
-      await (supabase.from("books") as any).update({
+      const updatePayload: Record<string, any> = {
         title: editTitle.trim(),
         author: editAuthor.trim(),
         category_id: editCategoryId || null,
         description: editDescription.trim(),
+        isbn: editIsbn.trim() || null,
+        publisher: editPublisher.trim() || null,
+        published_year: Number.isNaN(parsedYear) ? null : parsedYear,
+        page_count: isAudio ? null : Number.isNaN(parsedPages) ? null : parsedPages,
+        total_copies: parsedCopies,
+        available_copies: nextAvail,
+        is_featured: editIsFeatured,
         cover_url: finalCoverUrl,
         duration_seconds: finalDuration,
         updated_at: new Date().toISOString(),
-      }).eq("id", selectedBook.id);
+      };
+
+      const { error: updateErr } = await (supabase.from("books") as any)
+        .update(updatePayload)
+        .eq("id", selectedBook.id);
+
+      // Fallback if total_copies/available_copies migration hasn't been run in Supabase yet
+      if (updateErr) {
+        const { total_copies: _tc, available_copies: _ac, ...basePayload } = updatePayload;
+        void _tc;
+        void _ac;
+        await (supabase.from("books") as any).update(basePayload).eq("id", selectedBook.id);
+      }
 
       setBooks((prev) =>
         prev.map((b) =>
@@ -635,6 +678,11 @@ function AdminDashboardContent() {
                 category_id: editCategoryId,
                 categories: selectedCategory || b.categories,
                 description: editDescription.trim(),
+                isbn: editIsbn.trim() || null,
+                publisher: editPublisher.trim() || null,
+                published_year: Number.isNaN(parsedYear) ? null : parsedYear,
+                page_count: isAudio ? null : Number.isNaN(parsedPages) ? null : parsedPages,
+                is_featured: editIsFeatured,
                 cover_url: finalCoverUrl,
                 duration_seconds: finalDuration,
               }
@@ -739,9 +787,14 @@ function AdminDashboardContent() {
 
         const fileUrl = customFileUrl.trim();
         const calculatedFileSize = 12000000;
+        const parsedNewYear = parseInt(newPublishedYear, 10) || new Date().getFullYear();
+        const parsedNewPages = newPageCount.trim() ? parseInt(newPageCount, 10) : 240;
+        const parsedNewCopies = Math.max(1, parseInt(newTotalCopies, 10) || 3);
+
         const newBookRecord = {
           title: newTitle.trim(),
           author: newAuthor.trim(),
+          isbn: newIsbn.trim() || null,
           description: newDescription.trim() || `${newTitle} by ${newAuthor}.`,
           ai_summary: newDescription.trim().slice(0, 240) || null,
           category_id: categoryObj ? categoryObj.id : null,
@@ -749,13 +802,16 @@ function AdminDashboardContent() {
           file_url: fileUrl,
           cover_url: coverUrl,
           file_size_bytes: calculatedFileSize,
-          page_count: newFormat === "AUDIO" ? null : 240,
+          page_count: newFormat === "AUDIO" ? null : parsedNewPages,
           duration_seconds: newFormat === "AUDIO" ? (detectedDuration ?? 3600) : null,
           language: "English",
-          publisher: "LibraCore Repository",
+          publisher: newPublisher.trim() || "LibraCore Repository",
+          total_copies: parsedNewCopies,
+          available_copies: parsedNewCopies,
+          is_featured: newIsFeatured,
           download_count: 0,
           view_count: 0,
-          published_year: new Date().getFullYear(),
+          published_year: parsedNewYear,
         };
 
         const { data: inserted, error: insertErr } = await (supabase
@@ -886,9 +942,14 @@ function AdminDashboardContent() {
             currentFileName: currentFile.name,
           });
 
+          const parsedSingleYear = parseInt(newPublishedYear, 10) || new Date().getFullYear();
+          const parsedSinglePages = newPageCount.trim() ? parseInt(newPageCount, 10) : 240;
+          const parsedSingleCopies = Math.max(1, parseInt(newTotalCopies, 10) || 3);
+
           const newBookRecord = {
             title: newTitle.trim(),
             author: newAuthor.trim(),
+            isbn: newIsbn.trim() || null,
             description: newDescription.trim() || `${newTitle} by ${newAuthor}.`,
             ai_summary: newDescription.trim().slice(0, 240) || null,
             category_id: categoryObj ? categoryObj.id : null,
@@ -896,13 +957,16 @@ function AdminDashboardContent() {
             file_url: singleFileUrl,
             cover_url: coverUrl,
             file_size_bytes: currentFile.size,
-            page_count: newFormat === "AUDIO" ? null : 240,
+            page_count: newFormat === "AUDIO" ? null : parsedSinglePages,
             duration_seconds: newFormat === "AUDIO" ? (detectedDuration ?? 3600) : null,
             language: "English",
-            publisher: "LibraCore Repository",
+            publisher: newPublisher.trim() || "LibraCore Repository",
+            total_copies: parsedSingleCopies,
+            available_copies: parsedSingleCopies,
+            is_featured: newIsFeatured,
             download_count: 0,
             view_count: 0,
-            published_year: new Date().getFullYear(),
+            published_year: parsedSingleYear,
           };
 
           const { data: inserted, error: insertErr } = await (supabase
@@ -1021,9 +1085,14 @@ function AdminDashboardContent() {
 
             const bookTitle = `${newTitle.trim()} (Vol. ${i + 1}: ${currentFile.name.replace(/\.[^/.]+$/, "")})`;
 
+            const parsedBatchYear = parseInt(newPublishedYear, 10) || new Date().getFullYear();
+            const parsedBatchPages = newPageCount.trim() ? parseInt(newPageCount, 10) : 240;
+            const parsedBatchCopies = Math.max(1, parseInt(newTotalCopies, 10) || 3);
+
             const newBookRecord = {
               title: bookTitle,
               author: newAuthor.trim(),
+              isbn: newIsbn.trim() || null,
               description: newDescription.trim() || `${bookTitle} by ${newAuthor}.`,
               ai_summary: newDescription.trim().slice(0, 240) || null,
               category_id: categoryObj ? categoryObj.id : null,
@@ -1031,13 +1100,16 @@ function AdminDashboardContent() {
               file_url: singleFileUrl,
               cover_url: coverUrl,
               file_size_bytes: currentFile.size,
-              page_count: fileFormat === "AUDIO" ? null : 240,
+              page_count: fileFormat === "AUDIO" ? null : parsedBatchPages,
               duration_seconds: fileFormat === "AUDIO" ? (detectedDuration ?? 3600) : null,
               language: "English",
-              publisher: "LibraCore Repository",
+              publisher: newPublisher.trim() || "LibraCore Repository",
+              total_copies: parsedBatchCopies,
+              available_copies: parsedBatchCopies,
+              is_featured: newIsFeatured,
               download_count: 0,
               view_count: 0,
-              published_year: new Date().getFullYear(),
+              published_year: parsedBatchYear,
             };
 
             try {
@@ -1543,11 +1615,17 @@ function AdminDashboardContent() {
                             variant="ghost"
                             className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
                             onClick={() => {
-                              setSelectedBook(b);
+                              setSelectedBook(b as any);
                               setEditTitle(b.title);
                               setEditAuthor(b.author);
                               setEditDescription(b.description || "");
                               setEditCategory(b.category_id || "");
+                              setEditIsbn(b.isbn || "");
+                              setEditPublisher(b.publisher || "");
+                              setEditPublishedYear(b.published_year ? String(b.published_year) : "");
+                              setEditPageCount(b.page_count ? String(b.page_count) : "");
+                              setEditTotalCopies(String((b as any).total_copies ?? 3));
+                              setEditIsFeatured(Boolean(b.is_featured));
                               setEditDuration(b.duration_seconds || null);
                               const rawImages = getAllCoverImages(b.cover_url);
                               setEditBookImages(
@@ -1843,6 +1921,81 @@ function AdminDashboardContent() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Extended Book Metadata: ISBN, Publisher, Year, Pages, Total Copies, Featured */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-isbn" className="text-xs font-semibold">ISBN (Optional)</Label>
+                  <Input
+                    id="new-isbn"
+                    value={newIsbn}
+                    onChange={(e) => setNewIsbn(e.target.value)}
+                    placeholder="e.g. 978-0132126953"
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-publisher" className="text-xs font-semibold">Publisher</Label>
+                  <Input
+                    id="new-publisher"
+                    value={newPublisher}
+                    onChange={(e) => setNewPublisher(e.target.value)}
+                    placeholder="e.g. MIT Press / O'Reilly"
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-year" className="text-xs font-semibold">Published Year</Label>
+                  <Input
+                    id="new-year"
+                    type="number"
+                    min={1800}
+                    max={2100}
+                    value={newPublishedYear}
+                    onChange={(e) => setNewPublishedYear(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-pages" className="text-xs font-semibold">Page Count</Label>
+                  <Input
+                    id="new-pages"
+                    type="number"
+                    min={1}
+                    value={newPageCount}
+                    onChange={(e) => setNewPageCount(e.target.value)}
+                    placeholder="e.g. 240"
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-copies" className="text-xs font-semibold">Total Copies</Label>
+                  <Input
+                    id="new-copies"
+                    type="number"
+                    min={1}
+                    max={999}
+                    value={newTotalCopies}
+                    onChange={(e) => setNewTotalCopies(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/30 px-3 py-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={newIsFeatured}
+                  onChange={(e) => setNewIsFeatured(e.target.checked)}
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                />
+                <span className="text-xs font-medium text-foreground">
+                  Mark as Featured Book on Catalog
+                </span>
+              </label>
 
               {/* Primary Resource File Upload (.pdf, .epub, .mp3, .doc) or Direct URL */}
               <div className="space-y-2 p-3 rounded-xl border border-dashed border-border/80 bg-muted/30">
@@ -2417,6 +2570,80 @@ function AdminDashboardContent() {
                   </SelectContent>
                 </Select>
               </div>
+
+              {/* Extended Book Metadata in Edit Modal */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-isbn" className="text-xs font-semibold">ISBN</Label>
+                  <Input
+                    id="edit-isbn"
+                    value={editIsbn}
+                    onChange={(e) => setEditIsbn(e.target.value)}
+                    placeholder="e.g. 978-0132126953"
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-publisher" className="text-xs font-semibold">Publisher</Label>
+                  <Input
+                    id="edit-publisher"
+                    value={editPublisher}
+                    onChange={(e) => setEditPublisher(e.target.value)}
+                    placeholder="e.g. MIT Press"
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-year" className="text-xs font-semibold">Published Year</Label>
+                  <Input
+                    id="edit-year"
+                    type="number"
+                    min={1800}
+                    max={2100}
+                    value={editPublishedYear}
+                    onChange={(e) => setEditPublishedYear(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-pages" className="text-xs font-semibold">Page Count</Label>
+                  <Input
+                    id="edit-pages"
+                    type="number"
+                    min={1}
+                    value={editPageCount}
+                    onChange={(e) => setEditPageCount(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-copies" className="text-xs font-semibold">Total Copies</Label>
+                  <Input
+                    id="edit-copies"
+                    type="number"
+                    min={1}
+                    max={999}
+                    value={editTotalCopies}
+                    onChange={(e) => setEditTotalCopies(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/30 px-3 py-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={editIsFeatured}
+                  onChange={(e) => setEditIsFeatured(e.target.checked)}
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                />
+                <span className="text-xs font-medium text-foreground">
+                  Mark as Featured Book on Catalog
+                </span>
+              </label>
 
               {selectedBook?.file_type?.toUpperCase() === "AUDIO" && (
                 <div className="space-y-1.5">
