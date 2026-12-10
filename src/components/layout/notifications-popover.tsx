@@ -123,7 +123,7 @@ export function NotificationsPopover() {
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-80 sm:w-96 rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-xl shadow-2xl p-0 overflow-hidden text-popover-foreground z-50"
+        className="w-[min(20rem,calc(100vw-1.5rem))] sm:w-96 rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-xl shadow-2xl p-0 overflow-hidden text-popover-foreground z-50"
       >
         {/* Header Bar */}
         <div className="flex items-center justify-between border-b border-border/70 p-3.5 bg-secondary/40">

@@ -31,6 +31,25 @@ const nextConfig = {
     ];
     return config;
   },
+  async redirects() {
+    return [
+      {
+        source: "/auth/login",
+        destination: "/login",
+        permanent: false,
+      },
+      {
+        source: "/auth/register",
+        destination: "/register",
+        permanent: false,
+      },
+      {
+        source: "/auth/reset-password",
+        destination: "/reset-password",
+        permanent: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

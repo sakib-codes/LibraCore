@@ -91,9 +91,42 @@ const DEMO_ACCOUNTS = {
 function setSessionCookie(data: StoredSessionData | null) {
   if (typeof document === "undefined") return;
   if (!data) {
-    document.cookie = "libris_session=; path=/; max-age=0; SameSite=Lax";
+    document.cookie = "libris_session=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
     try {
       localStorage.removeItem("libris_session");
+    } catch {}
+    try {
+      sessionStorage.removeItem("libris_session");
+    } catch {}
+    // Purge any Supabase auth tokens in storage and cookies to prevent ghost re-hydration
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith("sb-") || key.includes("-auth-token") || key.includes("supabase"))) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((k) => {
+        try { localStorage.removeItem(k); } catch {}
+      });
+    } catch {}
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key && (key.startsWith("sb-") || key.includes("-auth-token") || key.includes("supabase"))) {
+          try { sessionStorage.removeItem(key); } catch {}
+        }
+      }
+    } catch {}
+    try {
+      const cookies = document.cookie.split(";");
+      for (const c of cookies) {
+        const cookieName = c.split("=")[0].trim();
+        if (cookieName.startsWith("sb-") || cookieName.includes("-auth-token") || cookieName === "libris_session") {
+          document.cookie = `${cookieName}=; path=/; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+        }
+      }
     } catch {}
   } else {
     // SECURITY & PROTOCOL GUARD: Never serialize base64 data URLs into cookies to prevent HTTP 431 (Header Too Large)
@@ -630,8 +663,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
-      await supabase.auth.signOut();
-    } catch {}
+      // Race timeout guard (1500ms) so network stalls or browser lock issues never stall logout
+      const signOutPromise = supabase.auth.signOut();
+      const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 1500));
+      await Promise.race([signOutPromise, timeoutPromise]);
+    } catch (err) {
+      console.warn("Supabase auth signOut warning:", err);
+    }
     setSession(null);
     setUser(null);
     setProfile(null);

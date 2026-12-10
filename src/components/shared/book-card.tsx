@@ -117,11 +117,11 @@ export function BookCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-[34px] w-[34px] rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
+              className="h-10 w-10 sm:h-9 sm:w-9 rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
               onClick={() => onToggleSave(book.id)}
               aria-label={isSaved ? "Remove bookmark" : "Bookmark this monograph"}
             >
-              <Bookmark className={`h-3.5 w-3.5 ${isSaved ? "fill-primary text-primary" : ""}`} />
+              <Bookmark className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${isSaved ? "fill-primary text-primary" : ""}`} />
             </Button>
           )}
 
@@ -130,15 +130,15 @@ export function BookCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-[34px] w-[34px] rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
+              className="h-10 w-10 sm:h-9 sm:w-9 rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
               onClick={() => onAddToCollection({ id: book.id, title: book.title })}
               title="Add to Research Collection"
             >
-              <FolderPlus className="h-3.5 w-3.5" />
+              <FolderPlus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </Button>
           )}
 
-          <Button asChild className="h-[34px] px-3.5 text-xs font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all active:scale-[0.98]">
+          <Button asChild className="h-10 sm:h-9 px-4 text-xs font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all active:scale-[0.98]">
             <Link href={`/books/${book.id}`}>Read</Link>
           </Button>
         </div>
@@ -235,15 +235,15 @@ export function BookCard({
       </div>
 
       {/* Footer Stats & Actions — always flush to the bottom of content, no gap */}
-      <div className="px-2.5 pt-2 pb-2 mt-2 border-t border-border/50 flex items-center justify-between gap-1">
+      <div className="px-2 sm:px-2.5 pt-2 pb-2 mt-2 border-t border-border/50 flex items-center justify-between gap-1">
         <div className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground/70 min-w-0">
           {book.page_count ? (
-            <span className="flex items-center gap-0.5 shrink-0">
+            <span className="hidden sm:flex items-center gap-0.5 shrink-0">
               <BookOpen className="h-2.5 w-2.5" />
               {book.page_count}p
             </span>
           ) : book.duration_seconds ? (
-            <span className="flex items-center gap-0.5 shrink-0">
+            <span className="hidden sm:flex items-center gap-0.5 shrink-0">
               <Clock className="h-2.5 w-2.5" />
               {formatDuration(book.duration_seconds)}
             </span>
@@ -259,17 +259,17 @@ export function BookCard({
           </span>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
           {onToggleSave && (
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-[26px] w-[26px] rounded-md text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
+              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
               onClick={() => onToggleSave(book.id)}
               aria-label={isSaved ? "Remove bookmark" : "Bookmark this book"}
             >
-              <Bookmark className={`h-3 w-3 ${isSaved ? "fill-primary text-primary" : ""}`} />
+              <Bookmark className={`h-3.5 w-3.5 ${isSaved ? "fill-primary text-primary" : ""}`} />
             </Button>
           )}
 
@@ -278,16 +278,16 @@ export function BookCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-[26px] w-[26px] rounded-md text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
+              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
               onClick={() => onAddToCollection({ id: book.id, title: book.title })}
               aria-label="Add to Collection"
               title="Add to Collection"
             >
-              <FolderPlus className="h-3 w-3" />
+              <FolderPlus className="h-3.5 w-3.5" />
             </Button>
           )}
 
-          <Button asChild className="h-[26px] px-2.5 text-[11px] font-semibold rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-all active:scale-[0.97]">
+          <Button asChild className="h-8 px-2.5 sm:px-3 text-[11px] font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all active:scale-[0.97]">
             <Link href={`/books/${book.id}`}>Read</Link>
           </Button>
         </div>

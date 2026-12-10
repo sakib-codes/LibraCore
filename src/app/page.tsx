@@ -186,7 +186,7 @@ function CatalogHome() {
     <>
       <div className="min-h-full lg:h-full flex-1 min-h-0 flex flex-col lg:flex-row gap-5 xl:gap-6 items-stretch overflow-y-auto lg:overflow-hidden">
         {/* Left Side Rail - FIXED in place, independent scroll if screen is low */}
-      <aside className="w-full lg:w-[310px] xl:w-[340px] 2xl:w-[360px] shrink-0 lg:h-full lg:overflow-y-auto lg:scrollbar-none space-y-3.5 pr-1 pb-4">
+        <aside className="w-full lg:w-[310px] xl:w-[340px] 2xl:w-[360px] shrink-0 lg:h-full lg:overflow-y-auto lg:scrollbar-none space-y-3.5 pr-1 pb-4">
           {/* Repository Search Card matching Image 5 */}
           <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
             <h3 className="font-bold text-sm text-foreground tracking-tight">Repository Search</h3>
@@ -250,7 +250,12 @@ function CatalogHome() {
                 )}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+                  <span
+                    className={cn(
+                      "h-2 w-2 rounded-full shrink-0 transition-colors",
+                      selectedCategory === "all" ? "bg-primary" : "bg-muted-foreground/40"
+                    )}
+                  />
                   <span className="truncate">All Disciplines</span>
                 </div>
                 <span className="text-muted-foreground font-mono text-[11px] shrink-0 ml-2">{books.length}</span>
@@ -263,14 +268,19 @@ function CatalogHome() {
                   <button
                     key={cat.id}
                     type="button"
-                    onClick={() => setSelectedCategory(cat.id)}
+                    onClick={() => setSelectedCategory(isSelected ? "all" : cat.id)}
                     className={cn(
                       "w-full flex items-center justify-between p-2 rounded-lg transition-colors text-left font-medium cursor-pointer",
                       isSelected ? "bg-accent text-accent-foreground font-semibold" : "hover:bg-accent/60 text-foreground"
                     )}
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="h-2 w-2 rounded-full bg-muted-foreground/40 shrink-0" />
+                      <span
+                        className={cn(
+                          "h-2 w-2 rounded-full shrink-0 transition-colors",
+                          isSelected ? "bg-primary" : "bg-muted-foreground/40"
+                        )}
+                      />
                       <span className="truncate">{cat.name}</span>
                     </div>
                     <span className="text-muted-foreground font-mono text-[11px] shrink-0 ml-2">{count}</span>

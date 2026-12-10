@@ -83,6 +83,23 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  // Canonicalize mistaken or legacy auth URLs to their canonical App Router routes
+  if (pathname === "/auth/login" || pathname === "/auth/login/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    return NextResponse.redirect(url);
+  }
+  if (pathname === "/auth/register" || pathname === "/auth/register/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/register";
+    return NextResponse.redirect(url);
+  }
+  if (pathname === "/auth/reset-password" || pathname === "/auth/reset-password/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/reset-password";
+    return NextResponse.redirect(url);
+  }
+
   // Allow auth callbacks and API routes to pass through untouched
   if (pathname.startsWith("/auth/") || pathname.startsWith("/api/")) {
     return supabaseResponse;

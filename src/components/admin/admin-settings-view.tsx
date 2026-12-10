@@ -228,15 +228,15 @@ export function AdminSettingsView() {
 
         {/* Section 2: AI Engine Governance */}
         <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-border/60">
-            <div className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-primary" />
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60">
+            <div className="flex items-center gap-2 min-w-0">
+              <Cpu className="h-4 w-4 text-primary shrink-0" />
               <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
                 Google AI Studio & Model Governance
               </h3>
             </div>
-            <Badge variant="outline" className="text-[10px] text-primary border-primary/30 bg-primary/5 flex items-center gap-1 font-mono">
-              <Lock className="h-2.5 w-2.5" /> Model Locked
+            <Badge variant="outline" className="text-[10px] text-primary border-primary/30 bg-primary/5 flex items-center gap-1 font-mono whitespace-nowrap shrink-0">
+              <Lock className="h-2.5 w-2.5 shrink-0" /> Model Locked
             </Badge>
           </div>
 

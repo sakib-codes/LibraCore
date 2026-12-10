@@ -287,7 +287,7 @@ function BookDetailContent() {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage className="max-w-[260px] truncate sm:max-w-md font-semibold text-foreground">
+            <BreadcrumbPage className="max-w-[140px] truncate sm:max-w-md font-semibold text-foreground">
               {book.title}
             </BreadcrumbPage>
           </BreadcrumbItem>

@@ -29,6 +29,7 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { NotificationsPopover } from "@/components/layout/notifications-popover";
 import { HelpDialog } from "@/components/layout/help-dialog";
+import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { PUBLIC_NAV_LINKS, USER_NAV_LINKS, ADMIN_NAV_LINKS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -46,8 +47,15 @@ export function Navbar() {
   }, []);
 
   const handleSignOut = async () => {
-    await signOut();
-    router.push("/auth/login");
+    try {
+      await signOut();
+      toast.success("Signed out successfully");
+    } catch (err) {
+      console.error("Sign out error:", err);
+    } finally {
+      router.replace("/login");
+      router.refresh();
+    }
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -76,18 +84,18 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-16 w-full max-w-[1880px] 2xl:max-w-[2048px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 xl:px-10">
+      <div className="mx-auto flex h-16 w-full max-w-[1880px] 2xl:max-w-[2048px] items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 lg:px-8 xl:px-10">
         {/* Brand Logo & Desktop Nav Links */}
-        <div className="flex items-center gap-6 xl:gap-8">
-          <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight text-foreground group">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white shadow-sm shadow-indigo-500/25 transition-transform group-hover:scale-105">
-              <BookOpen className="h-5 w-5" />
+        <div className="flex items-center gap-4 lg:gap-6 xl:gap-8 min-w-0 shrink-0">
+          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 font-semibold tracking-tight text-foreground group shrink-0">
+            <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white shadow-sm shadow-indigo-500/25 transition-transform group-hover:scale-105 shrink-0">
+              <BookOpen className="h-4 w-4 sm:h-5 sm:w-5" />
             </div>
             <div className="flex flex-col">
-              <span className="text-base font-semibold tracking-tight leading-tight flex items-center gap-1">
+              <span className="text-sm sm:text-base font-semibold tracking-tight leading-tight flex items-center gap-1 whitespace-nowrap">
                 LibraCore<span className="text-primary font-bold">AI</span>
               </span>
-              <span className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+              <span className="text-[9px] sm:text-[10px] text-muted-foreground font-medium uppercase tracking-wider whitespace-nowrap">
                 Digital Library
               </span>
             </div>
@@ -143,7 +151,7 @@ export function Navbar() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="group relative flex items-center justify-center rounded-full h-9 w-9 p-0.5 border border-border/80 bg-secondary/40 hover:bg-secondary/80 hover:border-primary/50 transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary select-none cursor-pointer"
+                  className="group relative flex items-center justify-center rounded-full h-10 w-10 sm:h-9 sm:w-9 p-0.5 border border-border/80 bg-secondary/40 hover:bg-secondary/80 hover:border-primary/50 transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-primary select-none cursor-pointer"
                   title={displayName}
                   aria-label="User Account Menu"
                 >
@@ -158,7 +166,7 @@ export function Navbar() {
               <DropdownMenuContent
                 align="end"
                 sideOffset={8}
-                className="w-80 rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-xl shadow-xl shadow-black/10 dark:shadow-black/50 p-2 space-y-1.5 text-popover-foreground"
+                className="w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-xl shadow-xl shadow-black/10 dark:shadow-black/50 p-2 space-y-1.5 text-popover-foreground"
               >
                 {/* Scholar Identity Header Card */}
                 <div className="stagger-option rounded-xl p-3 bg-secondary/35 border border-border/60 hover:bg-secondary/50 transition-colors">
@@ -352,11 +360,11 @@ export function Navbar() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <div className="flex items-center gap-2">
-              <Button asChild variant="ghost" size="sm" className="text-xs px-3 font-semibold text-muted-foreground hover:text-foreground">
+            <div className="hidden sm:flex items-center gap-2 shrink-0">
+              <Button asChild variant="ghost" size="sm" className="text-xs px-3 font-semibold text-muted-foreground hover:text-foreground whitespace-nowrap">
                 <Link href="/login">Sign In</Link>
               </Button>
-              <Button asChild size="sm" className="text-xs px-3.5 shadow-2xs bg-primary text-primary-foreground font-semibold hover:bg-primary/90">
+              <Button asChild size="sm" className="text-xs px-3.5 shadow-2xs bg-primary text-primary-foreground font-semibold hover:bg-primary/90 whitespace-nowrap">
                 <Link href="/register">Register</Link>
               </Button>
             </div>
@@ -366,7 +374,7 @@ export function Navbar() {
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden h-9 w-9 text-muted-foreground hover:text-foreground"
+            className="md:hidden h-10 w-10 text-muted-foreground hover:text-foreground"
             title="Open Search Palette (⌘K)"
             onClick={() => window.dispatchEvent(new CustomEvent("open-libris-command-palette"))}
           >
@@ -377,12 +385,12 @@ export function Navbar() {
           <div className="lg:hidden">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-9 w-9">
+                <Button variant="ghost" size="icon" className="h-10 w-10">
                   <Menu className="h-5 w-5" />
                   <span className="sr-only">Toggle navigation menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[300px] p-6">
+              <SheetContent side="right" className="w-[min(300px,85vw)] p-6">
                 <SheetTitle className="flex items-center gap-2 text-left mb-6">
                   <BookOpen className="h-5 w-5 text-primary" /> LibraCore AI
                 </SheetTitle>

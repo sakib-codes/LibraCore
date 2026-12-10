@@ -127,7 +127,7 @@ export function RoleLayout({
                       type="button"
                       onClick={() => onTabChange(tab.id)}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs text-left cursor-pointer w-full border",
+                        "flex items-center gap-2.5 rounded-xl px-3 h-9 font-medium transition-colors duration-150 shrink-0 whitespace-nowrap text-xs text-left cursor-pointer w-auto lg:w-full border",
                         isActive
                           ? "bg-secondary text-foreground border-border/80 shadow-2xs"
                           : "text-muted-foreground border-transparent hover:bg-secondary/60 hover:text-foreground"
@@ -309,7 +309,7 @@ export function RoleLayout({
       </div>
 
       {/* Main Workspace Area (Expands fluidly across desktop) */}
-      <section className="flex-1 min-w-0">
+      <section className="flex-1 min-w-0 w-full">
         {children}
       </section>
 

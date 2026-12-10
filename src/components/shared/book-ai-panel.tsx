@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from "react";
 import { Sparkles, Send, Bot, RotateCcw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
   SheetContent,
@@ -233,16 +232,7 @@ export function BookAiPanel({
             <Bot className="h-5 w-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-bold text-sm text-foreground tracking-tight">Ask LibraCore AI</h3>
-              <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-bold py-0 px-1.5">
-                LibraCore AI Flash
-              </Badge>
-              <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-[9px] font-mono py-0 px-1.5 hidden sm:inline-flex">
-                ⚡ Token Optimized
-              </Badge>
-            </div>
-            <p className="text-[11px] text-muted-foreground">Token-efficient academic assistant</p>
+            <h3 className="font-bold text-sm text-foreground tracking-tight">Ask LibraCore AI</h3>
           </div>
         </div>
 
@@ -257,7 +247,7 @@ export function BookAiPanel({
       </div>
 
       {/* Suggested Prompts Pills */}
-      <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-border/50 bg-background/50 overflow-x-auto scrollbar-none">
+      <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b border-border/50 bg-background/50">
         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground shrink-0">
           Suggested:
         </span>

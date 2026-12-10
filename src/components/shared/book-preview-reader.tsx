@@ -746,42 +746,42 @@ ${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
   return (
     <div className="flex flex-col w-full rounded-2xl border border-border/80 bg-card overflow-hidden shadow-2xs">
       {/* Header Tabs matching Image 2 */}
-      <div className="flex items-center justify-between border-b border-border/70 bg-muted/30 px-3 sm:px-4 py-2 gap-2 overflow-x-auto">
-        <div className="flex items-center gap-1">
+      <div className="flex items-center justify-between border-b border-border/70 bg-muted/30 px-3 sm:px-4 py-2 gap-2 overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab("reader")}
-            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               activeTab === "reader"
                 ? "bg-card text-foreground shadow-2xs border border-border/70"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <BookOpen className="h-3.5 w-3.5 text-primary" /> Document Reader ({fileType})
+            <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" /> Document Reader ({fileType})
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("audio")}
-            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               activeTab === "audio"
                 ? "bg-card text-foreground shadow-2xs border border-border/70"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Headphones className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" /> Audio Lecture
+            <Headphones className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" /> Audio Lecture
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("bibtex")}
-            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+            className={`flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               activeTab === "bibtex"
                 ? "bg-card text-foreground shadow-2xs border border-border/70"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Code className="h-3.5 w-3.5 text-indigo-500" /> Metadata & BibTeX
+            <Code className="h-3.5 w-3.5 text-indigo-500 shrink-0" /> Metadata & BibTeX
           </button>
         </div>
 
@@ -813,11 +813,11 @@ ${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
             <Button
               variant="outline"
               size="icon"
-              className="h-7 w-7 rounded-md"
+              className="h-9 w-9 sm:h-8 sm:w-8 rounded-md"
               disabled={currentPage <= 1}
               onClick={goToPrevPage}
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              <ChevronLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </Button>
             <form onSubmit={handlePageJump} className="flex items-center gap-1">
               <span className="font-mono text-xs">Page</span>
@@ -826,7 +826,7 @@ ${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
                 value={pageInput}
                 onChange={(e) => setPageInput(e.target.value)}
                 onBlur={handlePageJump}
-                className="h-6 w-9 rounded border border-border/80 bg-background text-center font-bold font-mono text-xs text-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-8 sm:h-7 w-10 rounded border border-border/80 bg-background text-center font-bold font-mono text-xs text-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 title="Enter page number and hit Enter"
               />
               <span className="font-mono text-xs text-muted-foreground">of {totalPages}</span>
@@ -834,11 +834,11 @@ ${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
             <Button
               variant="outline"
               size="icon"
-              className="h-7 w-7 rounded-md"
+              className="h-9 w-9 sm:h-8 sm:w-8 rounded-md"
               disabled={currentPage >= totalPages}
               onClick={goToNextPage}
             >
-              <ChevronRight className="h-3.5 w-3.5" />
+              <ChevronRight className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </Button>
 
             {/* Quick Bookmark Button for Current Page */}
@@ -846,12 +846,12 @@ ${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
               variant={isCurrentPageBookmarked ? "secondary" : "ghost"}
               size="sm"
               onClick={togglePageBookmark}
-              className={`h-7 px-2 text-xs gap-1 font-medium transition-colors ${
+              className={`h-9 sm:h-8 px-2.5 text-xs gap-1 font-medium transition-colors ${
                 isCurrentPageBookmarked ? "text-primary font-bold bg-primary/10" : ""
               }`}
               title={isCurrentPageBookmarked ? "Page is bookmarked" : "Bookmark this page"}
             >
-              <Bookmark className={`h-3.5 w-3.5 ${isCurrentPageBookmarked ? "fill-primary text-primary" : ""}`} />
+              <Bookmark className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${isCurrentPageBookmarked ? "fill-primary text-primary" : ""}`} />
               <span className="hidden md:inline">{isCurrentPageBookmarked ? "Bookmarked" : "Bookmark Page"}</span>
             </Button>
           </div>

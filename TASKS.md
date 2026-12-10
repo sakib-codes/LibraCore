@@ -835,3 +835,22 @@
   - [x] `npm run lint` (0 warnings/errors, 0 raw `<img>` tags).
   - [x] `npm run test:e2e` (118/118 tests pass across all 4 tiers).
   - [x] `npm run build` (All 20/20 routes compile cleanly with exit code 0).
+
+### Milestone 79: Authentication Logout Route Resolution & Session Cleanliness Sentinel — [x] [✅ 100% Complete & Verified]
+- [x] Phase 1: Canonical Sign-Out Navigation & Feedback:
+  - Fix sign-out redirection in `src/components/layout/navbar.tsx` from invalid `/auth/login` (which rendered 404 Page Not Found) to canonical `/login`.
+  - Implement `toast.success("Signed out successfully")` with `sonner` upon session termination.
+  - Use `router.replace("/login")` and `router.refresh()` to cleanly transition browser state without stale history.
+- [x] Phase 2: Session Cleanliness & Sign-Out Timeout Guard:
+  - In `src/hooks/use-auth.tsx`, add race timeout guard (1500ms) to `supabase.auth.signOut()` so network delays or offline states never stall logout.
+  - In `setSessionCookie(null)`, purge `libris_session` from cookie, `localStorage`, and `sessionStorage`.
+  - Explicitly remove any legacy `sb-*` or `-auth-token` keys from `localStorage`, `sessionStorage`, and `document.cookie` on sign out.
+- [x] Phase 3: Defensive Middleware & Next.js Redirect Guards:
+  - In `src/integrations/supabase/middleware.ts`, add fallback redirects from `/auth/login` -> `/login` and `/auth/register` -> `/register`.
+  - In `next.config.mjs`, declare static redirects for `/auth/login` and `/auth/register` to prevent 404s from bookmarked or external links.
+- [x] Phase 4: Full Verification Loop (5-Step Sentinel):
+  - [x] `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` (0 compiler diagnostics).
+  - [x] `npx tsc --noEmit` (0 errors).
+  - [x] `npm run lint` (0 warnings/errors).
+  - [x] `npm run test:e2e` (119/119 tests passing).
+  - [x] `npm run build` (All 20/20 routes compile cleanly with exit code 0).

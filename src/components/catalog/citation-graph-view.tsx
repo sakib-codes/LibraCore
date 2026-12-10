@@ -625,25 +625,25 @@ export function CitationGraphView({ initialFocusId }: CitationGraphViewProps) {
       ref={containerRef}
       className={cn(
         "relative flex flex-col w-full bg-slate-950/60 dark:bg-[#121620] border border-border/70 rounded-2xl overflow-hidden shadow-2xl transition-all",
-        isFullscreen ? "fixed inset-0 z-50 rounded-none border-none h-screen" : "h-[860px]"
+        isFullscreen ? "fixed inset-0 z-50 rounded-none border-none h-dvh" : "h-[min(74dvh,860px)] min-h-[460px] lg:h-[820px]"
       )}
     >
       {/* Top Header & Metrics Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-border/80 bg-background/80 backdrop-blur-md z-10">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 shadow-sm">
-            <Network className="h-5 w-5" />
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-5 py-3 sm:py-3.5 border-b border-border/80 bg-background/80 backdrop-blur-md z-10">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 shadow-sm">
+            <Network className="h-4 w-4 sm:h-5 sm:w-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-semibold tracking-tight text-foreground">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
                 Citation Network & Knowledge Graph
               </h2>
-              <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/25">
+              <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/25 whitespace-nowrap shrink-0">
                 Live Topology
               </Badge>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[11px] sm:text-xs text-muted-foreground">
               Mapping cross-monograph citations, foundational predecessors, and disciplinary clusters
             </p>
           </div>

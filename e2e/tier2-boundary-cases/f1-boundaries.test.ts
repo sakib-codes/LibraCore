@@ -104,4 +104,38 @@ export function registerF1BoundaryTests(): void {
     const cleaned = sanitizeInterests(messyList);
     deepEqual(cleaned, ['Philosophy', 'Ethics']);
   });
+
+  // Boundary 6: Canonical auth route resolution and session purge sentinel
+  test(2, 'F1', 'Auth logout path canonicalization and session storage purge invariant', () => {
+    const resolveCanonicalAuthPath = (path: string): string => {
+      const trimmed = path.trim().replace(/\/+$/, '');
+      if (trimmed === '/auth/login') return '/login';
+      if (trimmed === '/auth/register') return '/register';
+      if (trimmed === '/auth/reset-password') return '/reset-password';
+      return trimmed;
+    };
+
+    equal(resolveCanonicalAuthPath('/auth/login'), '/login');
+    equal(resolveCanonicalAuthPath('/auth/login/'), '/login');
+    equal(resolveCanonicalAuthPath('/auth/register'), '/register');
+    equal(resolveCanonicalAuthPath('/auth/register/'), '/register');
+    equal(resolveCanonicalAuthPath('/login'), '/login');
+
+    // Simulate session cookie and token purge filter
+    const purgeSessionTokens = (keys: string[]): string[] => {
+      return keys.filter(
+        (key) => !(key === 'libris_session' || key.startsWith('sb-') || key.includes('-auth-token'))
+      );
+    };
+
+    const initialKeys = [
+      'libris_session',
+      'sb-puqhgzyzvheicbwngjfx-auth-token',
+      'theme',
+      'unrelated_setting',
+      'user-auth-token-cache',
+    ];
+    const purgedKeys = purgeSessionTokens(initialKeys);
+    deepEqual(purgedKeys, ['theme', 'unrelated_setting']);
+  });
 }

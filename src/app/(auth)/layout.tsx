@@ -11,9 +11,9 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
  */
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="relative min-h-screen lg:h-screen lg:max-h-screen w-full bg-slate-100 dark:bg-[#080d1a] text-slate-900 dark:text-[#dee2f5] flex flex-col justify-between p-3 sm:p-4 md:px-6 md:py-3 lg:overflow-hidden font-sans selection:bg-indigo-500/30 selection:text-white transition-colors duration-300">
+    <div className="relative min-h-screen lg:h-screen lg:max-h-screen w-full overflow-x-clip bg-slate-100 dark:bg-[#080d1a] text-slate-900 dark:text-[#dee2f5] flex flex-col justify-between p-3 sm:p-4 md:px-6 md:py-3 lg:overflow-hidden font-sans selection:bg-indigo-500/30 selection:text-white transition-colors duration-300">
       {/* ── Ambient Background Glow & Academic Grid ── */}
-      <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[900px] h-[500px] bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.12)_0%,_rgba(79,70,229,0.04)_45%,_transparent_75%)] dark:bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.18)_0%,_rgba(79,70,229,0.06)_45%,_transparent_75%)] blur-3xl z-0" />
+      <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[min(900px,100vw)] h-[500px] bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.12)_0%,_rgba(79,70,229,0.04)_45%,_transparent_75%)] dark:bg-[radial-gradient(ellipse_at_top,_rgba(99,102,241,0.18)_0%,_rgba(79,70,229,0.06)_45%,_transparent_75%)] blur-3xl z-0" />
       <div
         className="fixed inset-0 pointer-events-none opacity-40 z-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,0,0,0.04)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:36px_36px]"
       />
@@ -28,7 +28,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <span>Platform Overview</span>
         </Link>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
             <span className="flex h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
             <span>Institutional Access Portal</span>
@@ -51,7 +51,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>256-Bit SSL Institutional Security Protocol</span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
           <span>© 2026 LibraCore Academic Repository</span>
           <span>•</span>
           <Link href="/" className="hover:text-slate-800 dark:hover:text-slate-200 transition-colors">
