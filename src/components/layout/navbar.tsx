@@ -282,7 +282,7 @@ export function Navbar() {
                         </div>
                         <div className="flex flex-col text-left min-w-0">
                           <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
-                            Scholar Profile & Settings
+                            Profile
                           </span>
                           <span className="text-[10px] text-muted-foreground">Bio, credentials & security</span>
                         </div>

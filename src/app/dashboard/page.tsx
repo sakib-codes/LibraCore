@@ -1586,14 +1586,14 @@ function StudentDashboardContent() {
               <span>/</span>
               <span className="text-muted-foreground">Research Workspace</span>
               <span>/</span>
-              <span className="font-semibold text-primary">Scholar Profile</span>
+              <span className="font-semibold text-primary">Profile</span>
             </div>
 
             {/* Screen Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
               <div>
                 <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground/95">
-                  Scholar Profile & Research Bio
+                  Profile
                 </h1>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1">
                   Manage your academic identity, verified credentials, research tags, and institutional security.

@@ -936,7 +936,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               {avatarUrl && !avatarUrl.includes("images.unsplash.com") ? (
                 <Image
                   src={avatarUrl}
-                  alt={fullName || "Scholar Profile"}
+                  alt={fullName || "Profile"}
                   fill
                   unoptimized
                   className="object-cover"
