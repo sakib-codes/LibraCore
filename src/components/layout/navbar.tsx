@@ -57,14 +57,17 @@ export function Navbar() {
   }, []);
 
   const handleSignOut = async () => {
+    setMobileOpen(false);
     try {
       await signOut();
-      toast.success("Signed out successfully");
     } catch (err) {
       console.error("Sign out error:", err);
     } finally {
-      router.replace("/login");
-      router.refresh();
+      if (typeof window !== "undefined") {
+        window.location.replace("/login");
+      } else {
+        router.replace("/login");
+      }
     }
   };
 
@@ -84,13 +87,14 @@ export function Navbar() {
     ? USER_NAV_LINKS
     : PUBLIC_NAV_LINKS;
 
-  const rawDisplayName = profile?.full_name || profile?.name || (user?.email ? user.email.split("@")[0] : "Academic Scholar");
+  const rawDisplayName = profile?.full_name || profile?.name || (user?.email ? user.email.split("@")[0] : "Member");
   const displayName = rawDisplayName.replace(/\s*\((?:Admin|Reader)\)/gi, "").trim();
-  const rawInstitution = profile?.institution || (isAdmin ? "Central Archives" : "Independent Scholar");
-  const rawDept = profile?.department || (isAdmin ? "Special Collections" : "");
-  const affiliationText = rawDept && rawDept !== rawInstitution
-    ? `${rawInstitution} · ${rawDept}`
-    : rawInstitution;
+  const rawInstitution = profile?.institution || "";
+  const rawDept = profile?.department || "";
+  const affiliationText =
+    rawInstitution && rawDept && rawDept !== rawInstitution
+      ? `${rawInstitution} · ${rawDept}`
+      : rawInstitution || rawDept;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
@@ -468,38 +472,38 @@ export function Navbar() {
                         </div>
                       </Link>
 
-                      <div className="flex flex-col gap-1.5 pt-2">
+                      <div className="flex flex-col gap-2 pt-2">
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
-                          className="w-full justify-start text-xs gap-2 text-muted-foreground hover:text-foreground"
+                          className="w-full justify-start h-10 rounded-xl text-xs font-medium gap-2 border-border/80 text-foreground hover:bg-muted"
                           onClick={() => {
                             setMobileOpen(false);
                             window.dispatchEvent(new CustomEvent("open-libracore-help-dialog"));
                           }}
                         >
-                          <HelpCircle className="h-3.5 w-3.5" /> Help &amp; Guide
+                          <HelpCircle className="h-3.5 w-3.5" /> {t("nav.helpGuide")}
                         </Button>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
-                          className="w-full justify-start text-xs gap-2 text-destructive hover:bg-destructive/10"
+                          className="w-full justify-start h-10 rounded-xl text-xs font-semibold gap-2 border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
                           onClick={async () => {
                             setMobileOpen(false);
                             await handleSignOut();
                           }}
                         >
-                          <LogOut className="h-3.5 w-3.5" /> Sign Out
+                          <LogOut className="h-3.5 w-3.5" /> {t("nav.signOut")}
                         </Button>
                       </div>
                     </div>
                   ) : (
                     <div className="mt-6 flex flex-col gap-2 pt-4 border-t border-border">
                       <Button asChild variant="outline" className="w-full justify-center">
-                        <Link href="/login" onClick={() => setMobileOpen(false)}>Sign In</Link>
+                        <Link href="/login" onClick={() => setMobileOpen(false)}>{t("nav.signIn")}</Link>
                       </Button>
                       <Button asChild className="w-full justify-center">
-                        <Link href="/register" onClick={() => setMobileOpen(false)}>Register</Link>
+                        <Link href="/register" onClick={() => setMobileOpen(false)}>{t("landing.register")}</Link>
                       </Button>
                     </div>
                   )}

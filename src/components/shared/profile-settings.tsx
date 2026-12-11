@@ -25,6 +25,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
+import { checkUserHasPassword, userHasPassword } from "@/lib/auth-password";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +75,7 @@ const ACADEMIC_TITLE_SUGGESTIONS = [
 
 export function ProfileSettings() {
   const { user, profile, role, updateProfile } = useAuth();
+  const { t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Form State
@@ -87,9 +90,30 @@ export function ProfileSettings() {
   const [newTagInput, setNewTagInput] = useState("");
 
   // Password Update State
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [resolvedHasPassword, setResolvedHasPassword] = useState<boolean | null>(null);
+
+  // Authoritative check against auth.users.encrypted_password via RPC
+  useEffect(() => {
+    if (!user) {
+      setResolvedHasPassword(null);
+      return;
+    }
+    let cancelled = false;
+    checkUserHasPassword(supabase, user).then((result) => {
+      if (!cancelled) {
+        setResolvedHasPassword(result);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const hasPassword = resolvedHasPassword ?? userHasPassword(user);
 
   // Loading & UI States
   const [isSaving, setIsSaving] = useState(false);
@@ -276,39 +300,75 @@ export function ProfileSettings() {
     toast.info("Changes reverted to saved profile state.");
   };
 
-  // Password Update
+  // Password Set / Update
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPassword) {
-      toast.error("Please enter a new password.");
+
+    if (hasPassword && !currentPassword) {
+      toast.error(t("profile.currentPasswordRequired"));
       return;
     }
-    if (newPassword.length < 8) {
-      toast.error("Password must be at least 8 characters in length.");
+    if (!newPassword || newPassword.length < 8) {
+      toast.error(t("profile.passwordMinLengthError"));
+      return;
+    }
+    if (hasPassword && newPassword === currentPassword) {
+      toast.error(t("profile.samePasswordError"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match. Please verify.");
+      toast.error(t("profile.passwordMismatchError"));
       return;
     }
 
     setIsChangingPassword(true);
     try {
+      // If user already has a password, verify their current password first
+      if (hasPassword) {
+        if (!user?.email) {
+          throw new Error("Account email not found.");
+        }
+        const { error: verifyError } = await supabase.auth.signInWithPassword({
+          email: user.email,
+          password: currentPassword,
+        });
+        if (verifyError) {
+          toast.error(t("profile.currentPasswordIncorrect"));
+          return;
+        }
+      }
+
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
+        data: {
+          has_password: true,
+          password_setup_prompted: true,
+        },
       });
 
       if (error) {
         throw error;
       }
 
-      toast.success("🔒 Institutional account password updated successfully!");
+      if (!hasPassword) {
+        setResolvedHasPassword(true);
+        toast.success(t("profile.passwordSetSuccess"));
+      } else {
+        toast.success(t("profile.passwordUpdatedSuccess"));
+      }
+
+      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (err: unknown) {
       console.error("Password change error:", err);
       const errorMsg = err instanceof Error ? err.message : String(err);
-      toast.error(errorMsg || "Could not update password. Please check your credentials.");
+      if (errorMsg.toLowerCase().includes("different from the old password")) {
+        setResolvedHasPassword(true);
+        toast.error(t("profile.samePasswordError"));
+      } else {
+        toast.error(errorMsg || "Could not update password. Please check your credentials.");
+      }
     } finally {
       setIsChangingPassword(false);
     }
@@ -399,8 +459,8 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                   type="button"
                   disabled={isUploadingAvatar}
                   className="group relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer select-none transition-transform hover:scale-[1.03] active:scale-[0.98]"
-                  title="Profile photo options"
-                  aria-label="Profile photo options"
+                  title={t("profile.photoOptions")}
+                  aria-label={t("profile.photoOptions")}
                 >
                   <UserAvatar
                     name={fullName || "Scholar"}
@@ -428,7 +488,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                         />
                       </svg>
                       <span className="text-[8px] sm:text-[9px] font-semibold tracking-wide text-white/95 mt-1 uppercase">
-                        Uploading
+                        {t("profile.uploading")}
                       </span>
                     </div>
                   )}
@@ -438,7 +498,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                     <>
                       <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center rounded-full bg-black/40 text-white opacity-0 transition-opacity group-hover:opacity-100 backdrop-blur-[1px]">
                         <Camera className="h-5 w-5 drop-shadow-sm" />
-                        <span className="text-[9px] font-medium mt-0.5">Options</span>
+                        <span className="text-[9px] font-medium mt-0.5">{t("profile.options")}</span>
                       </span>
                       <span className="absolute bottom-0 right-0 flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md ring-2 ring-card group-hover:scale-110 transition-transform">
                         <Camera className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
@@ -454,7 +514,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                   className="flex items-center gap-2.5 py-2 px-2.5 text-xs font-medium cursor-pointer rounded-lg hover:bg-accent focus:bg-accent"
                 >
                   <Eye className="h-4 w-4 text-primary" />
-                  <span>View profile photo</span>
+                  <span>{t("profile.viewPhoto")}</span>
                 </DropdownMenuItem>
 
                 <DropdownMenuItem
@@ -462,7 +522,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                   className="flex items-center gap-2.5 py-2 px-2.5 text-xs font-medium cursor-pointer rounded-lg hover:bg-accent focus:bg-accent"
                 >
                   <Upload className="h-4 w-4 text-primary" />
-                  <span>Upload photo</span>
+                  <span>{t("profile.uploadPhoto")}</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -480,14 +540,14 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground/95">
-                {(fullName || "Member").replace(/\s*\((?:Admin|Reader)\)/gi, "").trim()}
+                {(fullName || t("profile.roleMember")).replace(/\s*\((?:Admin|Reader)\)/gi, "").trim()}
               </h2>
               <span className="inline-flex items-center rounded-full bg-secondary border border-border/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground capitalize">
-                {role === "admin" ? "Admin" : "Member"}
+                {role === "admin" ? t("profile.roleAdmin") : t("profile.roleMember")}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-secondary border border-border/80 px-2.5 py-0.5 text-[10px] font-medium text-muted-foreground">
                 <ShieldCheck className="h-3 w-3 text-primary" />
-                Verified Fellow
+                {t("profile.verifiedFellow")}
               </span>
             </div>
 
@@ -516,20 +576,20 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
             <div className="flex items-center gap-2 border-b border-border/60 pb-3">
               <GraduationCap className="h-4 w-4 text-primary" />
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Personal &amp; Affiliation Details
+                {t("profile.personalDetails")}
               </h3>
             </div>
 
             <div className="space-y-3.5">
               <div className="space-y-1.5">
                 <Label htmlFor="prof-name" className="text-xs font-semibold">
-                  Full Name
+                  {t("profile.fullName")}
                 </Label>
                 <Input
                   id="prof-name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Your full name"
+                  placeholder={t("profile.fullNamePlaceholder")}
                   className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                   required
                 />
@@ -538,15 +598,15 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="prof-title" className="text-xs font-semibold">
-                    Title / Role
+                    {t("profile.titleRole")}
                   </Label>
-                  <span className="text-[10px] text-muted-foreground">Select or type custom</span>
+                  <span className="text-[10px] text-muted-foreground">{t("profile.selectOrType")}</span>
                 </div>
                 <Input
                   id="prof-title"
                   value={academicTitle}
                   onChange={(e) => setAcademicTitle(e.target.value)}
-                  placeholder="e.g. Research Fellow"
+                  placeholder={t("profile.titlePlaceholder")}
                   className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                 />
                 {/* Quick Title Chips */}
@@ -566,26 +626,26 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
 
               <div className="space-y-1.5">
                 <Label htmlFor="prof-institution" className="text-xs font-semibold">
-                  University / Institution
+                  {t("profile.institution")}
                 </Label>
                 <Input
                   id="prof-institution"
                   value={institution}
                   onChange={(e) => setInstitution(e.target.value)}
-                  placeholder="Your institution or organization"
+                  placeholder={t("profile.institutionPlaceholder")}
                   className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="prof-department" className="text-xs font-semibold">
-                  Department / Faculty
+                  {t("profile.department")}
                 </Label>
                 <Input
                   id="prof-department"
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  placeholder="e.g. Computer Science"
+                  placeholder={t("profile.departmentPlaceholder")}
                   className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                 />
               </div>
@@ -593,7 +653,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div className="space-y-1.5">
                   <Label htmlFor="prof-email" className="text-xs font-semibold">
-                    Email Address
+                    {t("profile.emailAddress")}
                   </Label>
                   <Input
                     id="prof-email"
@@ -605,13 +665,13 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
 
                 <div className="space-y-1.5">
                   <Label htmlFor="prof-phone" className="text-xs font-semibold">
-                    Phone Number
+                    {t("profile.phoneNumber")}
                   </Label>
                   <Input
                     id="prof-phone"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Phone number"
+                    placeholder={t("profile.phonePlaceholder")}
                     className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                   />
                 </div>
@@ -625,14 +685,14 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               <div className="flex items-center gap-2 border-b border-border/60 pb-3">
                 <BookOpen className="h-4 w-4 text-primary" />
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Bio &amp; Reading Interests
+                  {t("profile.bioInterests")}
                 </h3>
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="prof-bio" className="text-xs font-semibold">
-                    About / Bio
+                    {t("profile.aboutBio")}
                   </Label>
                   <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
                     {bio.length} / 500
@@ -643,7 +703,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                   value={bio}
                   maxLength={500}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="Write a short bio and your reading or research interests..."
+                  placeholder={t("profile.bioPlaceholder")}
                   className="min-h-[110px] rounded-xl text-sm sm:text-xs resize-none leading-relaxed"
                 />
               </div>
@@ -651,14 +711,14 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               {/* Research Interests Tags */}
               <div className="space-y-2">
                 <Label className="text-xs font-semibold">
-                  Interests &amp; Topics
+                  {t("profile.interestsTopics")}
                 </Label>
 
                 {/* Current Tags */}
                 <div className="flex flex-wrap gap-1.5 min-h-[40px] p-2.5 rounded-xl border border-border/70 bg-muted/20">
                   {researchInterests.length === 0 ? (
                     <span className="text-xs text-muted-foreground">
-                      No topics selected yet. Pick from below or add your own.
+                      {t("profile.noTopics")}
                     </span>
                   ) : (
                     researchInterests.map((tag) => (
@@ -693,7 +753,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                         handleAddTag();
                       }
                     }}
-                    placeholder="Add topic (e.g. AI)..."
+                    placeholder={t("profile.addTopicPlaceholder")}
                     className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs flex-1"
                   />
                   <Button
@@ -702,14 +762,14 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                     className="h-11 sm:h-10 rounded-xl text-xs px-3.5 gap-1 shrink-0 whitespace-nowrap"
                     onClick={() => handleAddTag()}
                   >
-                    <Plus className="h-3.5 w-3.5" /> Add
+                    <Plus className="h-3.5 w-3.5" /> {t("profile.add")}
                   </Button>
                 </div>
 
                 {/* Suggested Topics */}
                 <div className="pt-1 space-y-1.5">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Suggested Topics:
+                    {t("profile.suggestedTopics")}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {SUGGESTED_RESEARCH_TAGS.map((tag) => {
@@ -739,13 +799,13 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
             <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 text-xs space-y-2 mt-4">
               <div className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <HardDrive className="h-3.5 w-3.5 text-primary shrink-0" /> Library Access:
+                  <HardDrive className="h-3.5 w-3.5 text-primary shrink-0" /> {t("profile.libraryAccess")}
                 </span>
-                <span className="font-semibold text-foreground">Standard Member Access</span>
+                <span className="font-semibold text-foreground">{t("profile.standardMember")}</span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <ShieldCheck className={cn("h-3.5 w-3.5 shrink-0", profile?.is_suspended ? "text-destructive" : "text-emerald-500")} /> Account Status:
+                  <ShieldCheck className={cn("h-3.5 w-3.5 shrink-0", profile?.is_suspended ? "text-destructive" : "text-emerald-500")} /> {t("profile.accountStatus")}
                 </span>
                 <span
                   className={cn(
@@ -755,112 +815,141 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                       : "text-emerald-600 dark:text-emerald-400"
                   )}
                 >
-                  {profile?.is_suspended ? "Suspended" : "Verified Active"}
+                  {profile?.is_suspended ? t("admin.suspend") : t("profile.verifiedActive")}
                 </span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom Action Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card p-4 shadow-2xs">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            {hasUnsavedChanges ? (
-              <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 font-semibold">
-                <AlertCircle className="h-4 w-4 shrink-0" /> You have unsaved changes
+        {/* Sticky Unsaved Changes Bar (Discord / Slack pattern — only visible when edits exist) */}
+        {(hasUnsavedChanges || isSaving) && (
+          <div className="sticky bottom-4 z-30 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-primary/30 bg-card/95 backdrop-blur-md px-4 py-3 shadow-lg ring-1 ring-black/5 dark:ring-white/10 animate-in fade-in slide-in-from-bottom-2 duration-150 ease-out">
+            <div className="flex items-center gap-2 text-xs">
+              <AlertCircle className="h-4 w-4 text-amber-500 shrink-0" />
+              <span className="text-foreground font-medium">
+                {t("profile.unsavedChanges")}
               </span>
-            ) : (
-              <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-                <Check className="h-4 w-4 shrink-0" /> Profile is up to date
-              </span>
-            )}
-          </div>
+            </div>
 
-          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!hasUnsavedChanges || isSaving}
-              onClick={handleReset}
-              className="h-11 sm:h-10 rounded-xl text-xs px-4 flex-1 sm:flex-none whitespace-nowrap"
-            >
-              Discard
-            </Button>
+            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSaving}
+                onClick={handleReset}
+                className="h-11 sm:h-10 rounded-xl text-xs px-4 flex-1 sm:flex-none whitespace-nowrap"
+              >
+                {t("profile.discard")}
+              </Button>
 
-            <Button
-              type="submit"
-              disabled={isSaving}
-              className="h-11 sm:h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs gap-1.5 shadow-xs px-5 flex-1 sm:flex-none whitespace-nowrap"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Saving...
-                </>
-              ) : (
-                <>
-                  <Check className="h-4 w-4" /> Save Changes
-                </>
-              )}
-            </Button>
+              <Button
+                type="submit"
+                disabled={isSaving}
+                className="h-11 sm:h-10 rounded-xl bg-primary text-primary-foreground font-semibold text-xs gap-1.5 shadow-xs px-5 flex-1 sm:flex-none whitespace-nowrap"
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" /> {t("profile.saving")}
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-4 w-4" /> {t("profile.saveChanges")}
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </form>
 
       {/* 3. Account Security & Data Export Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 pt-2">
-        {/* Card C: Account Security & Password Update */}
+        {/* Card C: Account Security & Password Set / Change */}
         <div className="rounded-2xl border border-border/80 bg-card p-4 sm:p-6 shadow-2xs space-y-4">
-          <div className="flex items-center gap-2 border-b border-border/60 pb-3">
-            <Lock className="h-4 w-4 text-primary" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Security &amp; Password
-            </h3>
+          <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3">
+            <div className="flex items-center gap-2">
+              <Lock className="h-4 w-4 text-primary" />
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {hasPassword ? t("profile.securityPassword") : t("profile.setPasswordTitle")}
+              </h3>
+            </div>
+            {!hasPassword && (
+              <span className="inline-flex items-center rounded-full bg-secondary border border-border/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                {t("auth.googleConnected")}
+              </span>
+            )}
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            Change your account password. Use at least 8 characters with mixed case letters.
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            {hasPassword ? t("profile.passwordDesc") : t("profile.setPasswordDesc")}
           </p>
 
           <form onSubmit={handlePasswordChange} className="space-y-3.5">
+            {hasPassword && (
+              <div className="space-y-1.5">
+                <Label htmlFor="current-pw" className="text-xs font-semibold">
+                  {t("profile.currentPassword")}
+                </Label>
+                <PasswordInput
+                  id="current-pw"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder={t("profile.currentPasswordPlaceholder")}
+                  className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
+                />
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <Label htmlFor="new-pw" className="text-xs font-semibold">
-                New Password
+                {t("profile.newPassword")}
               </Label>
               <PasswordInput
                 id="new-pw"
+                autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Min. 8 characters"
+                placeholder={t("profile.newPasswordPlaceholder")}
                 className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
               />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="confirm-pw" className="text-xs font-semibold">
-                Confirm New Password
+                {t("profile.confirmPassword")}
               </Label>
               <PasswordInput
                 id="confirm-pw"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter password"
+                placeholder={t("profile.confirmPasswordPlaceholder")}
                 className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
               />
             </div>
 
             <Button
               type="submit"
-              variant="outline"
-              disabled={isChangingPassword || !newPassword}
+              variant={hasPassword ? "outline" : "default"}
+              disabled={
+                isChangingPassword ||
+                !newPassword ||
+                !confirmPassword ||
+                (hasPassword && !currentPassword)
+              }
               className="h-11 sm:h-10 rounded-xl text-xs gap-1.5 font-semibold w-full sm:w-auto px-4 whitespace-nowrap"
             >
               {isChangingPassword ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Updating...
+                  <Loader2 className="h-4 w-4 animate-spin" />{" "}
+                  {hasPassword ? t("profile.updating") : t("profile.settingPassword")}
                 </>
               ) : (
                 <>
-                  <Lock className="h-4 w-4" /> Update Password
+                  <Lock className="h-4 w-4" />{" "}
+                  {hasPassword ? t("profile.updatePassword") : t("profile.setPasswordBtn")}
                 </>
               )}
             </Button>
@@ -873,24 +962,24 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
             <div className="flex items-center gap-2 border-b border-border/60 pb-3">
               <Download className="h-4 w-4 text-primary" />
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Profile Data Export
+                {t("profile.dataExport")}
               </h3>
             </div>
 
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Download a portable copy of your profile details, affiliation, and saved topics in Markdown or JSON format.
+              {t("profile.dataExportDesc")}
             </p>
 
             <div className="rounded-xl border border-border/70 bg-muted/20 p-3.5 space-y-2.5 text-xs">
               <div className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <Award className="h-3.5 w-3.5 text-amber-500 shrink-0" /> Account ID:
+                  <Award className="h-3.5 w-3.5 text-amber-500 shrink-0" /> {t("profile.accountId")}
                 </span>
                 <span className="font-mono text-foreground">{user?.id?.slice(0, 13)}...</span>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <Layers className="h-3.5 w-3.5 text-indigo-500 shrink-0" /> Saved Topics:
+                  <Layers className="h-3.5 w-3.5 text-indigo-500 shrink-0" /> {t("profile.savedTopics")}
                 </span>
                 <span className="font-semibold text-foreground tabular-nums">{researchInterests.length}</span>
               </div>
@@ -904,7 +993,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               onClick={() => handleExportDossier("markdown")}
               className="h-11 sm:h-10 rounded-xl text-xs gap-1.5 font-semibold flex-1 sm:flex-none px-4 shadow-2xs whitespace-nowrap"
             >
-              <FileText className="h-4 w-4 text-primary" /> Export Markdown
+              <FileText className="h-4 w-4 text-primary" /> {t("profile.exportMarkdown")}
             </Button>
 
             <Button
@@ -913,7 +1002,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               onClick={() => handleExportDossier("json")}
               className="h-11 sm:h-10 rounded-xl text-xs gap-1.5 font-semibold flex-1 sm:flex-none px-4 shadow-2xs whitespace-nowrap"
             >
-              <Download className="h-4 w-4 text-emerald-500" /> Export JSON
+              <Download className="h-4 w-4 text-emerald-500" /> {t("profile.exportJson")}
             </Button>
           </div>
         </div>
@@ -924,10 +1013,10 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
         <DialogContent className="w-[min(92vw,24rem)] sm:max-w-md p-6 text-center">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold text-foreground truncate">
-              {fullName || "Scholar"}
+              {fullName || t("profile.roleMember")}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Profile Photo Preview
+              {t("profile.photoPreview")}
             </DialogDescription>
           </DialogHeader>
 
@@ -949,7 +1038,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                     previewable={false}
                     className="h-28 w-28"
                   />
-                  <span className="text-xs mt-3 text-muted-foreground font-medium">No custom photo uploaded yet</span>
+                  <span className="text-xs mt-3 text-muted-foreground font-medium">{t("profile.noCustomPhoto")}</span>
                 </div>
               )}
             </div>
@@ -960,7 +1049,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               <Button type="button" variant="outline" size="sm" asChild>
                 <a href={avatarUrl} target="_blank" rel="noopener noreferrer" className="gap-1.5 text-xs font-semibold">
                   <ExternalLink className="h-3.5 w-3.5" />
-                  View full image
+                  {t("profile.viewFullImage")}
                 </a>
               </Button>
             )}
@@ -975,7 +1064,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               }}
             >
               <Upload className="h-3.5 w-3.5" />
-              Upload photo
+              {t("profile.uploadPhoto")}
             </Button>
             <Button
               type="button"
@@ -984,7 +1073,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               className="text-xs font-medium"
               onClick={() => setIsViewPhotoOpen(false)}
             >
-              Close
+              {t("profile.close")}
             </Button>
           </div>
         </DialogContent>

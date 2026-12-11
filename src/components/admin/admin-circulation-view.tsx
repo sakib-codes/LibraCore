@@ -19,7 +19,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import { LocalizedNumberInput } from "@/components/ui/localized-number-input";
 import { Label } from "@/components/ui/label";
 import {
   Dialog,
@@ -66,6 +66,7 @@ import {
   type IssueMemberOption,
 } from "@/lib/lms";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import { useCurrency } from "@/lib/currency";
 import { useLibrarySettings } from "@/lib/library-settings";
 import { createUserNotification } from "@/lib/notifications";
@@ -75,6 +76,7 @@ type CirculationTab = "loans" | "waitlist" | "fines" | "requests";
 
 export function AdminCirculationView() {
   const { user } = useAuth();
+  const { t, n } = useLanguage();
   const { format } = useCurrency();
   const { settings } = useLibrarySettings();
 
@@ -360,15 +362,15 @@ export function AdminCirculationView() {
   };
 
   const tabs: { id: CirculationTab; label: string; count: number; icon: typeof BookMarked }[] = [
-    { id: "loans", label: "Active Loans", count: activeLoans.length, icon: BookMarked },
-    { id: "waitlist", label: "Waitlist Queue", count: waitingReservations.length, icon: Users },
+    { id: "loans", label: t("circ.activeLoans"), count: activeLoans.length, icon: BookMarked },
+    { id: "waitlist", label: t("circ.waitlistQueue"), count: waitingReservations.length, icon: Users },
     {
       id: "fines",
-      label: "Fines",
+      label: t("circ.fines"),
       count: fineLoans.filter((l) => l.fine_status === "unpaid").length,
       icon: Receipt,
     },
-    { id: "requests", label: "Book Requests", count: pendingRequests.length, icon: BookPlus },
+    { id: "requests", label: t("circ.bookRequests"), count: pendingRequests.length, icon: BookPlus },
   ];
 
   return (
@@ -377,10 +379,10 @@ export function AdminCirculationView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-border/60">
         <div>
           <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-            Circulation &amp; Requests
+            {t("circ.title")}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-            Manage loans (max {settings.maxActiveLoans || MAX_ACTIVE_LOANS_PER_USER}/member), waitlist queue, late fees ({format(settings.dailyFineUsd)}/day), and acquisition requests.
+            {t("circ.subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -396,7 +398,7 @@ export function AdminCirculationView() {
             ) : (
               <BellRing className="h-3.5 w-3.5 text-primary" />
             )}
-            Send Due Reminders
+            {t("circ.sendReminders")}
           </Button>
           <Button
             type="button"
@@ -404,7 +406,7 @@ export function AdminCirculationView() {
             className="h-10 rounded-xl px-4 text-xs font-semibold gap-1.5 shrink-0 whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5" />
-            Issue Book
+            {t("circ.issueBook")}
           </Button>
         </div>
       </div>
@@ -413,51 +415,51 @@ export function AdminCirculationView() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-            <span>Active Loans</span>
+            <span>{t("circ.activeLoans")}</span>
             <BookMarked className="h-3.5 w-3.5 text-primary" />
           </div>
           <div className="flex items-baseline gap-2 mt-1">
-            <p className="text-2xl font-semibold tabular-nums">{activeLoans.length}</p>
+            <p className="text-2xl font-semibold tabular-nums">{n(activeLoans.length)}</p>
             {overdueLoans.length > 0 && (
               <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400 tabular-nums">
-                ({overdueLoans.length} overdue)
+                ({n(overdueLoans.length)} {t("circ.overdue")})
               </span>
             )}
           </div>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-            <span>Waitlist Queue</span>
+            <span>{t("circ.waitlistQueue")}</span>
             <Users className="h-3.5 w-3.5 text-primary" />
           </div>
-          <p className="text-2xl font-semibold tabular-nums mt-1">{waitingReservations.length}</p>
+          <p className="text-2xl font-semibold tabular-nums mt-1">{n(waitingReservations.length)}</p>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-            <span>Unpaid Fines</span>
+            <span>{t("circ.unpaidFines")}</span>
             <Clock className="h-3.5 w-3.5 text-destructive" />
           </div>
-          <p className="text-2xl font-semibold tabular-nums mt-1">{format(totalUnpaidFines)}</p>
+          <p className="text-2xl font-semibold tabular-nums mt-1">{n(format(totalUnpaidFines))}</p>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground">
-            <span>Pending Requests</span>
+            <span>{t("circ.pendingRequests")}</span>
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
           </div>
-          <p className="text-2xl font-semibold tabular-nums mt-1">{pendingRequests.length}</p>
+          <p className="text-2xl font-semibold tabular-nums mt-1">{n(pendingRequests.length)}</p>
         </div>
       </div>
 
       {/* Segmented Navigation Bar */}
       <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border/70 bg-muted/40 p-1">
-        {tabs.map((t) => {
-          const Icon = t.icon;
-          const isActive = activeTab === t.id;
+        {tabs.map((tabItem) => {
+          const Icon = tabItem.icon;
+          const isActive = activeTab === tabItem.id;
           return (
             <button
-              key={t.id}
+              key={tabItem.id}
               type="button"
-              onClick={() => setActiveTab(t.id)}
+              onClick={() => setActiveTab(tabItem.id)}
               className={cn(
                 "flex items-center gap-2 rounded-lg px-3.5 h-9 text-xs font-medium transition-colors duration-150 cursor-pointer shrink-0",
                 isActive
@@ -466,7 +468,7 @@ export function AdminCirculationView() {
               )}
             >
               <Icon className={cn("h-3.5 w-3.5", isActive ? "text-primary" : "text-muted-foreground")} />
-              <span>{t.label}</span>
+              <span>{tabItem.label}</span>
               <span
                 className={cn(
                   "rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
@@ -475,7 +477,7 @@ export function AdminCirculationView() {
                     : "bg-secondary text-muted-foreground"
                 )}
               >
-                {t.count}
+                {n(tabItem.count)}
               </span>
             </button>
           );
@@ -485,7 +487,7 @@ export function AdminCirculationView() {
       {loading ? (
         <div className="flex flex-col items-center justify-center py-16 text-xs text-muted-foreground gap-2">
           <Loader2 className="h-5 w-5 animate-spin text-primary" />
-          <span>Loading circulation records...</span>
+          <span>{t("circ.loading")}</span>
         </div>
       ) : (
         <>
@@ -495,18 +497,18 @@ export function AdminCirculationView() {
               <Table className="min-w-[720px]">
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="text-[11px] font-semibold uppercase">Book</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Member</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Due Date</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Status &amp; Fine</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase text-right">Actions</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colBook")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colMember")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colDueDate")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colStatusFine")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase text-right">{t("circ.colActions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {activeLoans.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} className="py-12 text-center text-xs text-muted-foreground">
-                        No active loans at this time. Use &ldquo;Issue Book&rdquo; to check out a title to a member.
+                        {t("circ.noLoans")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -522,16 +524,16 @@ export function AdminCirculationView() {
                           </TableCell>
                           <TableCell>
                             <div className="text-xs font-medium text-foreground">
-                              {loan.borrower_name || "Member"}
+                              {loan.borrower_name || t("profile.roleMember")}
                             </div>
                             {loan.borrower_email && (
                               <div className="text-[11px] text-muted-foreground">{loan.borrower_email}</div>
                             )}
                           </TableCell>
                           <TableCell className="text-xs tabular-nums">
-                            <div>{new Date(loan.due_date).toLocaleDateString()}</div>
+                            <div>{n(new Date(loan.due_date).toLocaleDateString())}</div>
                             <div className="text-[10px] text-muted-foreground">
-                              Renewals: {loan.renew_count}/{settings.maxRenewals ?? 3}
+                              {t("circ.renewals")} {n(loan.renew_count)}/{n(settings.maxRenewals ?? 3)}
                             </div>
                           </TableCell>
                           <TableCell>
@@ -541,17 +543,17 @@ export function AdminCirculationView() {
                                 className="text-[10px] tabular-nums"
                               >
                                 {loan.status === "overdue"
-                                  ? `Overdue${unpaid > 0 ? ` · ${format(unpaid)}` : ""}`
-                                  : "Borrowed"}
+                                  ? `${t("circ.overdue")}${unpaid > 0 ? ` · ${n(format(unpaid))}` : ""}`
+                                  : t("circ.borrowed")}
                               </Badge>
                               {loan.fine_status === "paid" && (
                                 <Badge variant="outline" className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                                  Fine Paid
+                                  {t("circ.finePaid")}
                                 </Badge>
                               )}
                               {loan.fine_status === "waived" && (
                                 <Badge variant="outline" className="text-[10px] text-muted-foreground">
-                                  Fine Waived
+                                  {t("circ.fineWaived")}
                                 </Badge>
                               )}
                             </div>
@@ -566,7 +568,7 @@ export function AdminCirculationView() {
                                   onClick={() => handleSettleFine(loan, "paid")}
                                   className="h-8 text-xs text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
                                 >
-                                  Mark Paid
+                                  {t("circ.markPaid")}
                                 </Button>
                               )}
                               <Button
@@ -577,7 +579,7 @@ export function AdminCirculationView() {
                                 className="h-8 text-xs"
                               >
                                 {busyId === loan.id && <Loader2 className="h-3 w-3 animate-spin mr-1" />}
-                                Mark Returned
+                                {t("circ.markReturned")}
                               </Button>
                             </div>
                           </TableCell>
@@ -596,18 +598,18 @@ export function AdminCirculationView() {
               <Table className="min-w-[720px]">
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="text-[11px] font-semibold uppercase">Queue</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Book</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Member</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Availability</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase text-right">Actions</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colQueue")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colBook")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colMember")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colAvailability")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase text-right">{t("circ.colActions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {waitingReservations.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} className="py-12 text-center text-xs text-muted-foreground">
-                        No members are currently waiting on any book waitlist.
+                        {t("circ.noWaitlist")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -617,17 +619,17 @@ export function AdminCirculationView() {
                       return (
                         <TableRow key={res.id}>
                           <TableCell className="text-xs font-mono font-semibold text-primary tabular-nums">
-                            #{pos}
+                            #{n(pos)}
                           </TableCell>
                           <TableCell>
                             <div className="text-xs font-semibold text-foreground">{res.book_title}</div>
                             <div className="text-[11px] text-muted-foreground tabular-nums">
-                              Requested {new Date(res.created_at).toLocaleDateString()}
+                              {new Date(res.created_at).toLocaleDateString()}
                             </div>
                           </TableCell>
                           <TableCell>
                             <div className="text-xs font-medium text-foreground">
-                              {res.member_name || "Library Member"}
+                              {res.member_name || t("profile.roleMember")}
                             </div>
                             {res.member_email && (
                               <div className="text-[11px] text-muted-foreground">{res.member_email}</div>
@@ -638,32 +640,32 @@ export function AdminCirculationView() {
                               variant={copies > 0 ? "default" : "secondary"}
                               className="text-[10px] tabular-nums"
                             >
-                              {copies > 0 ? `${copies} copy ready` : "0 copies available"}
+                              {copies > 0 ? `${copies} ${t("circ.copyReady")}` : t("circ.noCopies")}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            <div className="inline-flex items-center gap-1.5">
+                            <div className="inline-flex items-center gap-2">
                               <Button
                                 size="sm"
                                 disabled={busyId === res.id || copies <= 0}
                                 onClick={() => handleFulfillReservation(res)}
-                                className="h-8 text-xs gap-1"
+                                className="h-9 px-3 rounded-lg text-xs font-medium gap-1.5"
                               >
                                 {busyId === res.id ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                 ) : (
-                                  <Check className="h-3 w-3" />
+                                  <Check className="h-3.5 w-3.5" />
                                 )}
-                                Issue Copy
+                                {t("circ.issueCopy")}
                               </Button>
                               <Button
                                 size="sm"
-                                variant="ghost"
+                                variant="outline"
                                 disabled={busyId === `cancel-${res.id}`}
                                 onClick={() => handleCancelReservation(res)}
-                                className="h-8 text-xs text-destructive hover:bg-destructive/10 gap-1"
+                                className="h-9 px-3 rounded-lg text-xs font-medium border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground gap-1.5"
                               >
-                                <Ban className="h-3 w-3" /> Cancel
+                                <Ban className="h-3.5 w-3.5" /> {t("common.cancel")}
                               </Button>
                             </div>
                           </TableCell>
@@ -682,18 +684,18 @@ export function AdminCirculationView() {
               <Table className="min-w-[720px]">
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="text-[11px] font-semibold uppercase">Book &amp; Member</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Due Date</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Fine Amount</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Settlement</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase text-right">Actions</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colBookMember")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colDueDate")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colFineAmount")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colSettlement")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase text-right">{t("circ.colActions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {fineLoans.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={5} className="py-12 text-center text-xs text-muted-foreground">
-                        No overdue fines recorded.
+                        {t("circ.noFines")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -704,63 +706,62 @@ export function AdminCirculationView() {
                           <TableCell>
                             <div className="text-xs font-semibold text-foreground">{loan.book_title}</div>
                             <div className="text-[11px] text-muted-foreground">
-                              {loan.borrower_name || "Member"}
-                              {loan.status === "returned" ? " · Returned" : " · Active"}
+                              {loan.borrower_name || t("profile.roleMember")}
                             </div>
                           </TableCell>
                           <TableCell className="text-xs tabular-nums">
                             {new Date(loan.due_date).toLocaleDateString()}
                           </TableCell>
                           <TableCell className="text-xs font-semibold tabular-nums">
-                            {format(loan.fine_amount)}
+                            {n(format(loan.fine_amount))}
                           </TableCell>
                           <TableCell>
                             {loan.fine_status === "paid" ? (
                               <Badge variant="outline" className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                                Paid {loan.fine_settled_at ? `· ${new Date(loan.fine_settled_at).toLocaleDateString()}` : ""}
+                                {t("circ.paid")} {loan.fine_settled_at ? `· ${new Date(loan.fine_settled_at).toLocaleDateString()}` : ""}
                               </Badge>
                             ) : loan.fine_status === "waived" ? (
                               <Badge variant="secondary" className="text-[10px]">
-                                Waived {loan.fine_settled_at ? `· ${new Date(loan.fine_settled_at).toLocaleDateString()}` : ""}
+                                {t("circ.waived")} {loan.fine_settled_at ? `· ${new Date(loan.fine_settled_at).toLocaleDateString()}` : ""}
                               </Badge>
                             ) : (
                               <Badge variant="destructive" className="text-[10px] inline-flex items-center gap-1">
-                                <AlertTriangle className="h-2.5 w-2.5" /> Unpaid
+                                <AlertTriangle className="h-2.5 w-2.5" /> {t("circ.unpaid")}
                               </Badge>
                             )}
                           </TableCell>
                           <TableCell className="text-right">
                             {isSettled ? (
                               <span className="text-[11px] text-muted-foreground">
-                                {loan.fine_note || "Settled"}
+                                {loan.fine_note || t("circ.settled")}
                               </span>
                             ) : (
-                              <div className="inline-flex items-center gap-1.5">
+                              <div className="inline-flex items-center gap-2">
                                 <Button
                                   size="sm"
                                   variant="outline"
                                   disabled={busyId === `${loan.id}-paid`}
                                   onClick={() => handleSettleFine(loan, "paid")}
-                                  className="h-8 text-xs gap-1"
+                                  className="h-9 px-3 rounded-lg text-xs font-medium gap-1.5 border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20"
                                 >
                                   {busyId === `${loan.id}-paid` ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                   ) : (
-                                    <Check className="h-3 w-3 text-emerald-500" />
+                                    <Check className="h-3.5 w-3.5" />
                                   )}
-                                  Mark Paid
+                                  {t("circ.markPaid")}
                                 </Button>
                                 <Button
                                   size="sm"
-                                  variant="ghost"
+                                  variant="outline"
                                   disabled={busyId === `${loan.id}-waived`}
                                   onClick={() => handleSettleFine(loan, "waived")}
-                                  className="h-8 text-xs text-muted-foreground hover:text-foreground"
+                                  className="h-9 px-3 rounded-lg text-xs font-medium border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted"
                                 >
                                   {busyId === `${loan.id}-waived` && (
-                                    <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
                                   )}
-                                  Waive
+                                  {t("circ.waive")}
                                 </Button>
                               </div>
                             )}
@@ -780,17 +781,17 @@ export function AdminCirculationView() {
               <Table className="min-w-[680px]">
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="text-[11px] font-semibold uppercase">Title &amp; Author</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Requested By</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase">Status</TableHead>
-                    <TableHead className="text-[11px] font-semibold uppercase text-right">Actions</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colTitleAuthor")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("circ.colRequestedBy")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase">{t("admin.status")}</TableHead>
+                    <TableHead className="text-[11px] font-semibold uppercase text-right">{t("circ.colActions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {requests.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={4} className="py-12 text-center text-xs text-muted-foreground">
-                        No book acquisition requests submitted yet.
+                        {t("circ.noRequests")}
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -828,18 +829,18 @@ export function AdminCirculationView() {
                                   variant="outline"
                                   disabled={busyId === req.id}
                                   onClick={() => handleRequestStatus(req, "approved")}
-                                  className="h-8 text-xs gap-1"
+                                  className="h-9 px-3 rounded-lg text-xs font-medium gap-1.5 border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20"
                                 >
-                                  <Check className="h-3 w-3 text-emerald-500" /> Approve
+                                  <Check className="h-3.5 w-3.5" /> {t("circ.approve")}
                                 </Button>
                                 <Button
                                   size="sm"
-                                  variant="ghost"
+                                  variant="outline"
                                   disabled={busyId === req.id}
                                   onClick={() => handleRequestStatus(req, "rejected")}
-                                  className="h-8 text-xs text-destructive hover:bg-destructive/10 gap-1"
+                                  className="h-9 px-3 rounded-lg text-xs font-medium gap-1.5 border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
                                 >
-                                  <X className="h-3 w-3" /> Reject
+                                  <X className="h-3.5 w-3.5" /> {t("circ.reject")}
                                 </Button>
                               </>
                             )}
@@ -850,7 +851,7 @@ export function AdminCirculationView() {
                                 onClick={() => handleRequestStatus(req, "fulfilled")}
                                 className="h-8 text-xs"
                               >
-                                Mark Fulfilled
+                                {t("circ.markFulfilled")}
                               </Button>
                             )}
                           </div>
@@ -870,27 +871,27 @@ export function AdminCirculationView() {
         <DialogContent className="sm:max-w-[460px] rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-lg font-semibold tracking-tight">
-              Issue Book to Member
+              {t("circ.issueModalTitle")}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Check out an available copy directly to a member&apos;s account and decrement inventory.
+              {t("circ.issueModalDesc")}
             </DialogDescription>
           </DialogHeader>
 
           {issueLoading ? (
             <div className="flex flex-col items-center justify-center py-10 text-xs text-muted-foreground gap-2">
               <Loader2 className="h-5 w-5 animate-spin text-primary" />
-              <span>Loading members and catalog...</span>
+              <span>{t("circ.loadingCatalog")}</span>
             </div>
           ) : (
             <form onSubmit={handleIssueSubmit} className="space-y-4 pt-1">
               <div className="space-y-1.5">
                 <Label htmlFor="issue-member" className="text-xs font-medium">
-                  Library Member
+                  {t("circ.libraryMember")}
                 </Label>
                 <Select value={selectedMemberId} onValueChange={setSelectedMemberId}>
                   <SelectTrigger id="issue-member" className="h-11 rounded-xl text-xs">
-                    <SelectValue placeholder="Select a member" />
+                    <SelectValue placeholder={t("circ.selectMember")} />
                   </SelectTrigger>
                   <SelectContent>
                     {issueMembers.map((m) => (
@@ -901,7 +902,7 @@ export function AdminCirculationView() {
                         className="text-xs"
                       >
                         {m.name} {m.email ? `(${m.email})` : ""}
-                        {m.is_suspended ? " (Suspended)" : ""}
+                        {m.is_suspended ? ` (${t("admin.suspend")})` : ""}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -910,11 +911,11 @@ export function AdminCirculationView() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="issue-book" className="text-xs font-medium">
-                  Available Book
+                  {t("circ.availableBook")}
                 </Label>
                 <Select value={selectedBookId} onValueChange={setSelectedBookId}>
                   <SelectTrigger id="issue-book" className="h-11 rounded-xl text-xs">
-                    <SelectValue placeholder="Select a book to issue" />
+                    <SelectValue placeholder={t("circ.selectBook")} />
                   </SelectTrigger>
                   <SelectContent>
                     {issueBooks.map((b) => (
@@ -924,7 +925,7 @@ export function AdminCirculationView() {
                         disabled={b.available_copies <= 0}
                         className="text-xs"
                       >
-                        {b.title} ({b.available_copies}/{b.total_copies} available)
+                        {b.title} ({b.available_copies}/{b.total_copies})
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -933,16 +934,16 @@ export function AdminCirculationView() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="issue-days" className="text-xs font-medium">
-                  Loan Duration (Days)
+                  {t("circ.loanDuration")}
                 </Label>
                 <div className="flex items-center gap-2">
-                  <Input
+                  <LocalizedNumberInput
                     id="issue-days"
-                    type="number"
                     min={1}
                     max={90}
+                    fallback={14}
                     value={loanDays}
-                    onChange={(e) => setLoanDays(Math.max(1, Math.min(90, Number(e.target.value) || 14)))}
+                    onValueChange={setLoanDays}
                     className="h-11 rounded-xl text-xs tabular-nums"
                   />
                   {[7, 14, 30].map((preset) => (
@@ -953,7 +954,7 @@ export function AdminCirculationView() {
                       onClick={() => setLoanDays(preset)}
                       className="h-11 rounded-xl px-3 text-xs tabular-nums shrink-0"
                     >
-                      {preset}d
+                      {n(preset)} {t("book.days")}
                     </Button>
                   ))}
                 </div>
@@ -966,7 +967,7 @@ export function AdminCirculationView() {
                   onClick={() => setIssueOpen(false)}
                   className="h-11 rounded-xl text-xs"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -974,7 +975,7 @@ export function AdminCirculationView() {
                   className="h-11 rounded-xl text-xs font-semibold gap-1.5 min-w-[120px]"
                 >
                   {issueSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Confirm Issue
+                  {t("circ.confirmIssue")}
                 </Button>
               </DialogFooter>
             </form>

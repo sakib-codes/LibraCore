@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { formatDuration, cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 import type { FileType } from "@/integrations/supabase/types";
 import { motion, AnimatePresence } from "framer-motion";
 import { PdfCanvasViewer } from "@/components/shared/pdf-canvas-viewer";
@@ -119,6 +120,7 @@ export function BookPreviewReader({
   isbn,
   initialPage,
 }: BookPreviewReaderProps) {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<"reader" | "audio" | "bibtex">("reader");
   const [currentPage, setCurrentPage] = useState(
     initialPage && initialPage > 0 ? initialPage : 1
@@ -776,7 +778,7 @@ export function BookPreviewReader({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" /> Document Reader ({fileType})
+            <BookOpen className="h-3.5 w-3.5 text-primary shrink-0" /> {t("reader.docReader")} ({fileType})
           </button>
 
           {fileType === "AUDIO" && (
@@ -789,7 +791,7 @@ export function BookPreviewReader({
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              <Headphones className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" /> Audio Player
+              <Headphones className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" /> {t("reader.audioPlayer")}
             </button>
           )}
 
@@ -802,7 +804,7 @@ export function BookPreviewReader({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Code className="h-3.5 w-3.5 text-indigo-500 shrink-0" /> Metadata & BibTeX
+            <Code className="h-3.5 w-3.5 text-indigo-500 shrink-0" /> {t("book.bibtexTab")}
           </button>
         </div>
 
@@ -816,7 +818,7 @@ export function BookPreviewReader({
             className="h-7 px-2.5 text-xs font-semibold gap-1.5 shadow-2xs shrink-0"
           >
             <PenTool className="h-3 w-3" />
-            <span className="hidden sm:inline">Research Notebook</span>
+            <span className="hidden sm:inline">{t("reader.notebook")}</span>
             {(bookmarks.length > 0 || notes.length > 0) && (
               <span className="ml-0.5 rounded-full bg-primary-foreground/20 px-1.5 py-0.2 text-[10px] font-mono">
                 {bookmarks.length + notes.length}
@@ -841,7 +843,7 @@ export function BookPreviewReader({
               <ChevronLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </Button>
             <form onSubmit={handlePageJump} className="flex items-center gap-1">
-              <span className="font-mono text-xs">Page</span>
+              <span className="font-mono text-xs">{t("reader.page")}</span>
               <input
                 type="text"
                 value={pageInput}
@@ -850,7 +852,7 @@ export function BookPreviewReader({
                 className="h-8 sm:h-7 w-10 rounded border border-border/80 bg-background text-center font-bold font-mono text-xs text-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 title="Enter page number and hit Enter"
               />
-              <span className="font-mono text-xs text-muted-foreground">of {totalPages}</span>
+              <span className="font-mono text-xs text-muted-foreground">{t("reader.of")} {totalPages}</span>
             </form>
             <Button
               variant="outline"
@@ -891,7 +893,7 @@ export function BookPreviewReader({
                   title="Switch to PDF Canvas Viewer"
                 >
                   <FileText className="h-3 w-3" />
-                  <span className="hidden sm:inline">PDF Document</span>
+                  <span className="hidden sm:inline">{t("reader.pdfDoc")}</span>
                   <span className="sm:hidden">PDF</span>
                 </button>
                 <button
@@ -900,11 +902,11 @@ export function BookPreviewReader({
                   className={`px-2 py-0.5 rounded-md transition-all flex items-center gap-1 ${
                     readerDisplayMode === "manuscript" ? "bg-card text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
                   }`}
-                  title="Switch to Typeset Manuscript"
+                  title={t("reader.switchToManuscript")}
                 >
                   <BookOpen className="h-3 w-3" />
-                  <span className="hidden sm:inline">Manuscript</span>
-                  <span className="sm:hidden">Text</span>
+                  <span className="hidden sm:inline">{t("reader.manuscript")}</span>
+                  <span className="sm:hidden">{t("reader.text")}</span>
                 </button>
               </div>
             )}
@@ -918,7 +920,7 @@ export function BookPreviewReader({
                   paperTheme === "paper" ? "bg-card text-foreground font-bold shadow-2xs" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                White
+                {t("reader.white")}
               </button>
               <button
                 type="button"
@@ -927,7 +929,7 @@ export function BookPreviewReader({
                   paperTheme === "parchment" ? "bg-[#FAF7F2] text-[#27272A] font-bold shadow-2xs border border-amber-200/50" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Parchment
+                {t("reader.parchment")}
               </button>
               <button
                 type="button"
@@ -936,7 +938,7 @@ export function BookPreviewReader({
                   paperTheme === "midnight" ? "bg-[#090D16] text-[#F8FAFC] font-bold shadow-2xs border border-slate-700" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Midnight
+                {t("reader.midnight")}
               </button>
             </div>
 
@@ -1458,9 +1460,9 @@ export function BookPreviewReader({
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div>
                   <h3 className="font-bold text-xs uppercase tracking-wider text-foreground">
-                    Scholarly BibTeX Citation
+                    {t("reader.bibtexTitle")}
                   </h3>
-                  <p className="text-[11px] text-muted-foreground">Standard citation entry for LaTeX and reference managers</p>
+                  <p className="text-[11px] text-muted-foreground">{t("reader.bibtexSub")}</p>
                 </div>
                 <Button
                   variant="outline"
@@ -1469,7 +1471,7 @@ export function BookPreviewReader({
                   onClick={handleCopyBibtex}
                 >
                   {copiedBibtex ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedBibtex ? "Copied" : "Copy BibTeX"}
+                  {copiedBibtex ? t("book.copied") : t("book.copyBibtex")}
                 </Button>
               </div>
               <pre className="rounded-lg bg-muted/60 p-4 font-mono text-xs text-foreground overflow-x-auto leading-relaxed border border-border/60">
@@ -1487,12 +1489,12 @@ export function BookPreviewReader({
               <div className="flex items-center justify-between border-b border-border/60 pb-3">
                 <div className="flex items-center gap-2">
                   <PenTool className="h-4 w-4 text-primary" />
-                  <h3 className="font-bold text-sm text-foreground tracking-tight">Research Notebook</h3>
+                  <h3 className="font-bold text-sm text-foreground tracking-tight">{t("reader.notebook")}</h3>
                 </div>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="icon"
-                  className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground"
+                  className="h-8 w-8 rounded-lg border-border/80 text-muted-foreground hover:text-foreground"
                   onClick={() => setNotebookOpen(false)}
                 >
                   <X className="h-4 w-4" />
@@ -1510,7 +1512,7 @@ export function BookPreviewReader({
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  Bookmarks ({bookmarks.length})
+                  {t("reader.bookmarks")} ({bookmarks.length})
                 </button>
                 <button
                   type="button"
@@ -1521,7 +1523,7 @@ export function BookPreviewReader({
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  Notes ({notes.length})
+                  {t("reader.notes")} ({notes.length})
                 </button>
                 <button
                   type="button"
@@ -1532,7 +1534,7 @@ export function BookPreviewReader({
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  Typography
+                  {t("reader.typography")}
                 </button>
               </div>
 
@@ -1541,13 +1543,13 @@ export function BookPreviewReader({
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                      Saved Page Anchors
+                      {t("reader.savedAnchors")}
                     </span>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => setShowAddBookmarkInput(!showAddBookmarkInput)}
-                      className="h-6 px-2 text-[11px] text-primary gap-1"
+                      className="h-8 px-2.5 rounded-lg text-xs border-primary/30 bg-primary/5 text-primary hover:bg-primary/15 gap-1"
                     >
                       <Plus className="h-3 w-3" /> Add for Page {currentPage}
                     </Button>
@@ -1567,7 +1569,7 @@ export function BookPreviewReader({
                           size="sm"
                           variant="ghost"
                           onClick={() => setShowAddBookmarkInput(false)}
-                          className="h-6 px-2 text-[11px]"
+                          className="h-8 px-2.5 rounded-lg text-xs"
                         >
                           Cancel
                         </Button>
@@ -1611,7 +1613,7 @@ export function BookPreviewReader({
                           </div>
                           <div className="flex items-center gap-1">
                             <span className="text-[10px] text-primary font-bold opacity-0 group-hover:opacity-100 transition-opacity">
-                              Jump →
+                              {t("reader.jump")}
                             </span>
                             <button
                               type="button"
@@ -1651,7 +1653,7 @@ export function BookPreviewReader({
                         disabled={!newNoteText.trim()}
                         className="h-7 text-xs font-semibold bg-primary text-primary-foreground gap-1"
                       >
-                        <Plus className="h-3 w-3" /> Save Note
+                        <Plus className="h-3 w-3" /> {t("reader.saveNote")}
                       </Button>
                     </div>
                   </form>
@@ -1659,7 +1661,7 @@ export function BookPreviewReader({
                   <div className="border-t border-border/60 pt-2 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                        Saved Notes ({notes.length})
+                        {t("reader.savedNotes")} ({notes.length})
                       </span>
                       {notes.length > 0 && (
                         <button
@@ -1674,7 +1676,7 @@ export function BookPreviewReader({
 
                     {notes.length === 0 ? (
                       <p className="text-xs text-muted-foreground text-center py-4">
-                        No marginalia notes yet for this monograph.
+                        {t("reader.noNotes")}
                       </p>
                     ) : (
                       <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
@@ -1720,7 +1722,7 @@ export function BookPreviewReader({
                 <div className="space-y-4 text-xs">
                   {/* Font Family Selector */}
                   <div className="space-y-1.5">
-                    <label className="font-bold text-foreground">Typeface</label>
+                    <label className="font-bold text-foreground">{t("reader.typeface")}</label>
                     <div className="grid grid-cols-3 gap-1.5">
                       <Button
                         type="button"
@@ -1729,7 +1731,7 @@ export function BookPreviewReader({
                         className="h-8 text-xs font-serif"
                         onClick={() => setFontFamily("serif")}
                       >
-                        Academic
+                        {t("reader.academic")}
                       </Button>
                       <Button
                         type="button"
@@ -1738,7 +1740,7 @@ export function BookPreviewReader({
                         className="h-8 text-xs font-sans"
                         onClick={() => setFontFamily("sans")}
                       >
-                        Modern
+                        {t("reader.modern")}
                       </Button>
                       <Button
                         type="button"
@@ -1747,14 +1749,14 @@ export function BookPreviewReader({
                         className="h-8 text-xs font-mono"
                         onClick={() => setFontFamily("mono")}
                       >
-                        Technical
+                        {t("reader.technical")}
                       </Button>
                     </div>
                   </div>
 
                   {/* Line Spacing */}
                   <div className="space-y-1.5">
-                    <label className="font-bold text-foreground">Line Height</label>
+                    <label className="font-bold text-foreground">{t("reader.lineHeight")}</label>
                     <div className="grid grid-cols-3 gap-1.5">
                       <Button
                         type="button"
@@ -1763,7 +1765,7 @@ export function BookPreviewReader({
                         className="h-8 text-xs"
                         onClick={() => setLineSpacing("normal")}
                       >
-                        Compact
+                        {t("reader.compact")}
                       </Button>
                       <Button
                         type="button"
@@ -1772,7 +1774,7 @@ export function BookPreviewReader({
                         className="h-8 text-xs"
                         onClick={() => setLineSpacing("relaxed")}
                       >
-                        Balanced
+                        {t("reader.balanced")}
                       </Button>
                       <Button
                         type="button"
@@ -1781,14 +1783,14 @@ export function BookPreviewReader({
                         className="h-8 text-xs"
                         onClick={() => setLineSpacing("loose")}
                       >
-                        Editorial
+                        {t("reader.editorial")}
                       </Button>
                     </div>
                   </div>
 
                   {/* Paper Tone in Appearance */}
                   <div className="space-y-1.5">
-                    <label className="font-bold text-foreground">Background Tone</label>
+                    <label className="font-bold text-foreground">{t("reader.bgTone")}</label>
                     <div className="grid grid-cols-3 gap-1.5">
                       <Button
                         type="button"
@@ -1797,7 +1799,7 @@ export function BookPreviewReader({
                         className="h-8 text-xs"
                         onClick={() => setPaperTheme("paper")}
                       >
-                        Pure White
+                        {t("reader.pureWhite")}
                       </Button>
                       <Button
                         type="button"
@@ -1806,7 +1808,7 @@ export function BookPreviewReader({
                         className="h-8 text-xs bg-[#FAF7F2] text-[#27272A] border-amber-200"
                         onClick={() => setPaperTheme("parchment")}
                       >
-                        Parchment
+                        {t("reader.parchment")}
                       </Button>
                       <Button
                         type="button"
@@ -1815,7 +1817,7 @@ export function BookPreviewReader({
                         className="h-8 text-xs bg-[#090D16] text-[#F8FAFC] border-slate-700"
                         onClick={() => setPaperTheme("midnight")}
                       >
-                        Midnight
+                        {t("reader.midnight")}
                       </Button>
                     </div>
                   </div>
@@ -1831,7 +1833,7 @@ export function BookPreviewReader({
                 onClick={handleExportNotesMarkdown}
                 className="w-full text-xs font-semibold gap-1.5"
               >
-                <FileDown className="h-3.5 w-3.5" /> Export All Research Notes (.md)
+                <FileDown className="h-3.5 w-3.5" /> {t("reader.exportAllNotes")}
               </Button>
             </div>
           </aside>

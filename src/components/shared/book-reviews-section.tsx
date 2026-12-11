@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { upsertBookReview, type BookReview } from "@/lib/lms";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 
 interface BookReviewsSectionProps {
   bookId: string;
@@ -20,6 +21,7 @@ export function BookReviewsSection({
   onReviewsChange,
 }: BookReviewsSectionProps) {
   const { user, profile } = useAuth();
+  const { t } = useLanguage();
   const existingUserReview = user
     ? reviews.find((r) => r.user_id === user.id)
     : undefined;
@@ -83,12 +85,12 @@ export function BookReviewsSection({
         <div className="space-y-0.5">
           <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground flex items-center gap-2">
             <MessageSquare className="h-4 w-4 text-primary" />
-            Reader Ratings &amp; Reviews
+            {t("book.reviewsTitle")}
           </h2>
           <p className="text-xs text-muted-foreground">
             {reviews.length === 0
-              ? "No reader reviews yet. Be the first to rate this book."
-              : `${avgRating} average from ${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}`}
+              ? t("book.noReviews")
+              : `${avgRating} (${reviews.length} ${t("book.reviews")})`}
           </p>
         </div>
 
@@ -138,7 +140,7 @@ export function BookReviewsSection({
           <Textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Share what you found helpful about this book..."
+            placeholder={t("book.reviewPlaceholder")}
             rows={3}
             className="text-xs sm:text-sm rounded-xl resize-none"
           />
@@ -151,7 +153,7 @@ export function BookReviewsSection({
               className="rounded-xl px-4 font-semibold"
             >
               {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
-              {existingUserReview ? "Update Review" : "Submit Review"}
+              {existingUserReview ? t("book.updateReview") : t("book.submitReview")}
             </Button>
           </div>
         </form>

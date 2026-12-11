@@ -38,9 +38,31 @@ export async function updateSession(request: NextRequest) {
   let activeRole: string | null = null;
 
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    verifiedUser = user;
-    activeUser = user;
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (
+      authError &&
+      (authError.code === "refresh_token_not_found" ||
+        authError.code === "invalid_refresh_token" ||
+        authError.message?.toLowerCase().includes("refresh token"))
+    ) {
+      // Purge stale Supabase auth cookies so the browser stops retrying a revoked refresh token
+      request.cookies.getAll().forEach((cookie) => {
+        if (cookie.name.startsWith("sb-") || cookie.name === "libris_session") {
+          supabaseResponse.cookies.set(cookie.name, "", {
+            path: "/",
+            maxAge: 0,
+            expires: new Date(0),
+          });
+        }
+      });
+    } else {
+      verifiedUser = user;
+      activeUser = user;
+    }
   } catch {}
 
   // Fallback to libris_session cookie for resilient client session hydration

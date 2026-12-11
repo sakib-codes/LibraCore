@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
+import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 // Configure PDF.js worker
@@ -237,6 +238,7 @@ export function PdfCanvasViewer({
   onTotalPagesLoaded,
   onSwitchToManuscript,
 }: PdfCanvasViewerProps) {
+  const { t } = useLanguage();
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -457,7 +459,7 @@ export function PdfCanvasViewer({
   if (loading) {
     return (
       <PrecisionCenteredLoader
-        label="Streaming Binary PDF Data..."
+        label={t("reader.streamingPdf")}
         className="min-h-[460px] py-12"
         size="lg"
       />
@@ -471,7 +473,7 @@ export function PdfCanvasViewer({
           <AlertCircle className="h-8 w-8" />
         </div>
         <div className="space-y-1">
-          <h3 className="font-bold text-foreground text-base">Binary PDF Unavailable</h3>
+          <h3 className="font-bold text-foreground text-base">{t("reader.pdfUnavailable")}</h3>
           <p className="text-xs text-muted-foreground leading-relaxed">{loadError}</p>
         </div>
         {onSwitchToManuscript && (
@@ -483,7 +485,7 @@ export function PdfCanvasViewer({
             className="gap-2 text-xs font-semibold"
           >
             <BookOpen className="h-4 w-4" />
-            Switch to Typeset Manuscript
+            {t("reader.switchToManuscript")}
           </Button>
         )}
       </div>
@@ -505,7 +507,7 @@ export function PdfCanvasViewer({
             title="Toggle Page Navigation Drawer"
           >
             <LayoutGrid className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Thumbnails</span>
+            <span className="hidden sm:inline">{t("reader.thumbnails")}</span>
             <Badge variant="outline" className="text-[10px] h-4 px-1 py-0 font-mono">
               {numPages}
             </Badge>
@@ -521,10 +523,10 @@ export function PdfCanvasViewer({
                   ? "bg-card text-foreground font-semibold shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
-              title="Single Page Mode"
+              title={t("reader.single")}
             >
               <Columns className="h-3 w-3" />
-              <span>Single</span>
+              <span>{t("reader.single")}</span>
             </button>
             <button
               type="button"
@@ -535,10 +537,10 @@ export function PdfCanvasViewer({
                   ? "bg-card text-foreground font-semibold shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               )}
-              title="Continuous Scroll Stream"
+              title={t("reader.scroll")}
             >
               <Scroll className="h-3 w-3" />
-              <span>Scroll</span>
+              <span>{t("reader.scroll")}</span>
             </button>
           </div>
         </div>
@@ -548,7 +550,7 @@ export function PdfCanvasViewer({
           {rendering && (
             <div className="flex items-center gap-1 text-[11px] font-mono text-muted-foreground mr-1">
               <Loader2 className="h-3 w-3 animate-spin text-primary" />
-              <span className="hidden sm:inline">Rendering canvas...</span>
+              <span className="hidden sm:inline">{t("reader.rendering")}</span>
             </div>
           )}
 
@@ -564,7 +566,7 @@ export function PdfCanvasViewer({
           </Button>
 
           <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] font-mono py-0.5 px-2">
-            Canvas Streamer Active
+            {t("reader.streamerActive")}
           </Badge>
         </div>
       </div>
@@ -575,7 +577,7 @@ export function PdfCanvasViewer({
         {showThumbnails && (
           <aside className="w-36 sm:w-44 border-r border-border/70 bg-card/50 overflow-y-auto p-2 space-y-2 shrink-0 animate-in slide-in-from-left-2 duration-200 h-full">
             <div className="text-[10px] font-mono font-bold uppercase text-muted-foreground px-1 pb-1 border-b border-border/50 sticky top-0 bg-card/90 backdrop-blur-xs z-10">
-              Pages ({numPages})
+              {t("reader.pages")} ({numPages})
             </div>
             <div className="grid grid-cols-1 gap-1.5">
               {thumbnails.map((p) => (
@@ -594,7 +596,7 @@ export function PdfCanvasViewer({
                       : "hover:bg-muted/60 text-muted-foreground hover:text-foreground border border-border/40"
                   )}
                 >
-                  <span>Page {p}</span>
+                  <span>{t("reader.page")} {p}</span>
                   {currentPage === p && <span className="text-[10px]">●</span>}
                 </button>
               ))}

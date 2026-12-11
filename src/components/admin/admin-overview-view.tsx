@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { useLanguage } from "@/lib/i18n";
 import type { Book, Category, Profile } from "@/integrations/supabase/types";
 
 interface AdminOverviewViewProps {
@@ -30,6 +31,7 @@ export function AdminOverviewView({
   users,
   onNavigateTab,
 }: AdminOverviewViewProps) {
+  const { t, n } = useLanguage();
   // Dynamic Activity audit records generated from actual repository state
   const AUDIT_ACTIVITIES = books.length > 0
     ? [
@@ -100,36 +102,36 @@ export function AdminOverviewView({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
               <Cpu className="h-4 w-4 text-primary" />
-              <span>AI Engine Governance</span>
+              <span>{t("admin.aiGovernance")}</span>
             </div>
             <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-mono">
-              Operational
+              {t("admin.operational")}
             </Badge>
           </div>
 
           <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-muted-foreground shrink-0">Active Primary Model:</span>
+              <span className="text-muted-foreground shrink-0">{t("admin.primaryModel")}</span>
               <span className="font-mono font-semibold text-primary whitespace-nowrap">gemini-3.5-flash</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Request Timeout:</span>
+              <span className="text-muted-foreground">{t("admin.requestTimeout")}</span>
               <span className="font-mono text-foreground font-medium">20s Guard</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Document Grounding:</span>
+              <span className="text-muted-foreground">{t("admin.docGrounding")}</span>
               <span className="text-foreground font-medium">Section Context Indexing</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Model Fallback Chain:</span>
-              <span className="font-mono text-[11px] text-muted-foreground">gemini-3.5-flash-lite (speculative)</span>
+              <span className="text-muted-foreground">{t("admin.fallbackChain")}</span>
+              <span className="font-mono text-[11px] text-muted-foreground">gemini-3.5-flash-lite</span>
             </div>
           </div>
 
           <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px]">
-            <span className="text-muted-foreground">Auto-description:</span>
+            <span className="text-muted-foreground">{t("admin.autoDesc")}</span>
             <span className="text-emerald-500 font-medium flex items-center gap-1">
-              <CheckCircle2 className="h-3 w-3" /> Enabled on Ingest
+              <CheckCircle2 className="h-3 w-3" /> {t("admin.enabledOnIngest")}
             </span>
           </div>
         </div>
@@ -139,20 +141,22 @@ export function AdminOverviewView({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
               <HardDrive className="h-4 w-4 text-sky-500" />
-              <span>Storage & Buckets</span>
+              <span>{t("admin.storageBuckets")}</span>
             </div>
             <span className="text-[11px] text-muted-foreground tabular-nums whitespace-nowrap shrink-0">
-              {books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) > 1024 * 1024 * 1024
-                ? `${(books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (1024 * 1024 * 1024)).toFixed(2)} GB / 10.0 GB`
-                : `${(books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (1024 * 1024)).toFixed(1)} MB / 10.0 GB`}
+              {n(
+                books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) > 1024 * 1024 * 1024
+                  ? `${(books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (1024 * 1024 * 1024)).toFixed(2)} GB / 10.0 GB`
+                  : `${(books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (1024 * 1024)).toFixed(1)} MB / 10.0 GB`
+              )}
             </span>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Institutional Allocation:</span>
+              <span className="text-muted-foreground">{t("admin.allocation")}</span>
               <span className="font-semibold text-foreground">
-                {Math.min(100, Math.round((books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (10 * 1024 * 1024 * 1024)) * 100))}% Allocated
+                {n(Math.min(100, Math.round((books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (10 * 1024 * 1024 * 1024)) * 100)))}% {t("admin.allocated")}
               </span>
             </div>
             <Progress
@@ -167,7 +171,7 @@ export function AdminOverviewView({
                 <span className="h-2 w-2 rounded-full bg-indigo-500" /> library-files:
               </span>
               <span className="font-mono text-foreground">
-                {books.filter((b) => b.file_url).length} manuscript assets
+                {n(books.filter((b) => b.file_url).length)} {t("admin.manuscriptAssets")}
               </span>
             </div>
             <div className="flex items-center justify-between text-[11px]">
@@ -175,7 +179,7 @@ export function AdminOverviewView({
                 <span className="h-2 w-2 rounded-full bg-sky-500" /> book-covers:
               </span>
               <span className="font-mono text-foreground">
-                {books.filter((b) => b.cover_url).length} cover assets
+                {n(books.filter((b) => b.cover_url).length)} {t("admin.coverAssets")}
               </span>
             </div>
             <div className="flex items-center justify-between text-[11px]">
@@ -183,14 +187,14 @@ export function AdminOverviewView({
                 <span className="h-2 w-2 rounded-full bg-emerald-500" /> avatars:
               </span>
               <span className="font-mono text-foreground">
-                {users.filter((u) => u.avatar_url).length} scholar portraits
+                {n(users.filter((u) => u.avatar_url).length)} {t("admin.scholarPortraits")}
               </span>
             </div>
           </div>
 
           <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px]">
-            <span className="text-muted-foreground">Storage Health:</span>
-            <span className="text-foreground font-medium">Optimal • No Quota Breach</span>
+            <span className="text-muted-foreground">{t("admin.storageHealth")}</span>
+            <span className="text-foreground font-medium">{t("admin.storageOptimal")}</span>
           </div>
         </div>
 
@@ -199,35 +203,35 @@ export function AdminOverviewView({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-foreground min-w-0">
               <Database className="h-4 w-4 text-emerald-500 shrink-0" />
-              <span className="truncate">Edge &amp; PostgreSQL</span>
+              <span className="truncate">{t("admin.edgePostgres")}</span>
             </div>
             <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 tabular-nums whitespace-nowrap shrink-0">
-              Connected
+              {t("admin.connected")}
             </Badge>
           </div>
 
           <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Edge Runtime:</span>
+              <span className="text-muted-foreground">{t("admin.edgeRuntime")}</span>
               <span className="font-mono text-foreground font-medium">Cloudflare OpenNext</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Database Engine:</span>
+              <span className="text-muted-foreground">{t("admin.dbEngine")}</span>
               <span className="font-mono text-foreground font-medium">Supabase PostgreSQL</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Catalog Categories:</span>
-              <span className="font-mono text-foreground font-semibold">{categories.length}</span>
+              <span className="text-muted-foreground">{t("admin.catalogCategories")}</span>
+              <span className="font-mono text-foreground font-semibold">{n(categories.length)}</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Security Policies:</span>
-              <span className="text-foreground font-medium">RLS Active On All Tables</span>
+              <span className="text-muted-foreground">{t("admin.securityPolicies")}</span>
+              <span className="text-foreground font-medium">{t("admin.rlsActive")}</span>
             </div>
           </div>
 
           <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px]">
-            <span className="text-muted-foreground">Realtime Sync:</span>
-            <span className="text-primary font-medium">Supabase Realtime Active</span>
+            <span className="text-muted-foreground">{t("admin.realtimeSync")}</span>
+            <span className="text-primary font-medium">{t("admin.realtimeActive")}</span>
           </div>
         </div>
       </div>
@@ -239,10 +243,10 @@ export function AdminOverviewView({
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-semibold text-foreground tracking-tight">
-                Academic Disciplinary Holdings
+                {t("admin.disciplinaryHoldings")}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Active distribution of digital monographs across taxonomy domains.
+                {t("admin.disciplinarySub")}
               </p>
             </div>
             <Button
@@ -251,7 +255,7 @@ export function AdminOverviewView({
               className="text-xs text-primary gap-1"
               onClick={() => onNavigateTab("categories")}
             >
-              <span>Manage</span>
+              <span>{t("admin.manage")}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -270,7 +274,7 @@ export function AdminOverviewView({
                       {cat.name}
                     </span>
                     <span className="text-muted-foreground font-mono">
-                      {count} {count === 1 ? "book" : "books"} ({percentage}%)
+                      {n(count)} {count === 1 ? t("collections.bookSingular") : t("collections.bookPlural")} ({n(percentage)}%)
                     </span>
                   </div>
                   <Progress
@@ -288,14 +292,14 @@ export function AdminOverviewView({
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <h3 className="text-sm font-semibold text-foreground tracking-tight">
-                Administrative Audit Trail
+                {t("admin.auditTrail")}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Real-time security logs, AI pipeline events, and asset transactions.
+                {t("admin.auditSub")}
               </p>
             </div>
             <Badge variant="outline" className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0">
-              Live Feed
+              {t("admin.liveFeed")}
             </Badge>
           </div>
 
@@ -342,14 +346,14 @@ export function AdminOverviewView({
               <BookOpen className="h-4 w-4" />
             </div>
             <h4 className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
-              Manage Books
+              {t("admin.manageBooks")}
             </h4>
             <p className="text-[11px] text-muted-foreground leading-snug">
-              Catalog inventory, copy counts, multi-image covers, and file uploads.
+              {t("admin.manageBooksDesc")}
             </p>
           </div>
           <span className="text-[10px] text-primary font-medium mt-3 flex items-center gap-1">
-            Open Books Table <ArrowUpRight className="h-3 w-3" />
+            {t("admin.openBooksTable")} <ArrowUpRight className="h-3 w-3" />
           </span>
         </button>
 
@@ -363,14 +367,14 @@ export function AdminOverviewView({
               <FolderTree className="h-4 w-4" />
             </div>
             <h4 className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
-              Manage Categories
+              {t("admin.manageCategories")}
             </h4>
             <p className="text-[11px] text-muted-foreground leading-snug">
-              Academic taxonomy, discipline slugs, and shelf assignments.
+              {t("admin.manageCategoriesDesc")}
             </p>
           </div>
           <span className="text-[10px] text-primary font-medium mt-3 flex items-center gap-1">
-            Open Categories <ArrowUpRight className="h-3 w-3" />
+            {t("admin.openCategories")} <ArrowUpRight className="h-3 w-3" />
           </span>
         </button>
 
@@ -384,14 +388,14 @@ export function AdminOverviewView({
               <Users className="h-4 w-4" />
             </div>
             <h4 className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
-              Manage Users
+              {t("admin.manageUsers")}
             </h4>
             <p className="text-[11px] text-muted-foreground leading-snug">
-              Reader access tiers, role privileges, and suspension controls.
+              {t("admin.manageUsersDesc")}
             </p>
           </div>
           <span className="text-[10px] text-primary font-medium mt-3 flex items-center gap-1">
-            Open User Table <ArrowUpRight className="h-3 w-3" />
+            {t("admin.openUserTable")} <ArrowUpRight className="h-3 w-3" />
           </span>
         </button>
 
@@ -405,14 +409,14 @@ export function AdminOverviewView({
               <ShieldCheck className="h-4 w-4" />
             </div>
             <h4 className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
-              Repository Settings
+              {t("admin.repoSettings")}
             </h4>
             <p className="text-[11px] text-muted-foreground leading-snug">
-              AI model governance, storage limits, and institutional policies.
+              {t("admin.repoSettingsDesc")}
             </p>
           </div>
           <span className="text-[10px] text-primary font-medium mt-3 flex items-center gap-1">
-            Open Settings <ArrowUpRight className="h-3 w-3" />
+            {t("admin.openSettings")} <ArrowUpRight className="h-3 w-3" />
           </span>
         </button>
       </div>

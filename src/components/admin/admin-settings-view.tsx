@@ -17,7 +17,9 @@ import {
   Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { LocalizedNumberInput } from "@/components/ui/localized-number-input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -29,6 +31,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import { SUPPORTED_CURRENCIES, formatCurrency, type CurrencyCode } from "@/lib/currency";
 import {
   DEFAULT_LIBRARY_SETTINGS,
@@ -39,6 +42,7 @@ import {
 
 export function AdminSettingsView() {
   const { user } = useAuth();
+  const { t, n } = useLanguage();
   const { settings: liveSettings, loading, source, reload } = useLibrarySettings();
   const [config, setConfig] = useState<LibrarySettings>(DEFAULT_LIBRARY_SETTINGS);
   const [saving, setSaving] = useState(false);
@@ -101,7 +105,7 @@ export function AdminSettingsView() {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-xs text-muted-foreground gap-2">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        <span>Loading library configuration...</span>
+        <span>{t("settings.loadingConfig")}</span>
       </div>
     );
   }
@@ -116,18 +120,18 @@ export function AdminSettingsView() {
               <Settings className="h-4 w-4" />
             </div>
             <h2 className="text-base font-semibold text-foreground tracking-tight">
-              Library Settings &amp; Policies
+              {t("settings.title")}
             </h2>
             <Badge
               variant="outline"
               className="text-[10px] font-medium text-muted-foreground gap-1 whitespace-nowrap"
             >
               <Database className="h-2.5 w-2.5 text-primary" />
-              {source === "database" ? "Cloud Synced" : "Local Cache"}
+              {source === "database" ? t("settings.cloudSynced") : t("settings.localCache")}
             </Badge>
           </div>
           <p className="text-xs text-muted-foreground mt-1">
-            Configure circulation limits, late fees, institutional identity, AI defaults, and security rules.
+            {t("settings.subtitle")}
           </p>
         </div>
 
@@ -139,7 +143,7 @@ export function AdminSettingsView() {
             disabled={saving}
             className="h-10 rounded-xl text-xs gap-1.5"
           >
-            <RotateCcw className="h-3.5 w-3.5" /> Defaults
+            <RotateCcw className="h-3.5 w-3.5" /> {t("admin.defaults")}
           </Button>
           <Button
             type="submit"
@@ -151,7 +155,7 @@ export function AdminSettingsView() {
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
-            <span>{saving ? "Saving..." : "Save Changes"}</span>
+            <span>{saving ? t("profile.saving") : t("profile.saveChanges")}</span>
           </Button>
         </div>
       </div>
@@ -164,79 +168,71 @@ export function AdminSettingsView() {
             <div className="flex items-center gap-2">
               <BookMarked className="h-4 w-4 text-primary" />
               <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-                Circulation &amp; Fine Policies
+                {t("settings.circPolicies")}
               </h3>
             </div>
             <span className="text-[11px] text-muted-foreground tabular-nums">
-              Rate: {formatCurrency(config.dailyFineUsd, config.defaultCurrency)}/day
+              {n(formatCurrency(config.dailyFineUsd, config.defaultCurrency))}{t("settings.perDay")}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="space-y-1.5">
               <Label htmlFor="set-loan-days" className="text-xs font-medium text-foreground">
-                Default Loan Period (Days)
+                {t("settings.defaultLoanPeriod")}
               </Label>
-              <Input
+              <LocalizedNumberInput
                 id="set-loan-days"
-                type="number"
                 min={1}
                 max={90}
+                fallback={14}
                 value={config.defaultLoanDays}
-                onChange={(e) =>
-                  setConfig({ ...config, defaultLoanDays: Number(e.target.value) || 14 })
-                }
+                onValueChange={(val) => setConfig({ ...config, defaultLoanDays: val })}
                 className="h-11 rounded-xl text-xs tabular-nums"
               />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="set-max-loans" className="text-xs font-medium text-foreground">
-                Max Active Loans / Member
+                {t("settings.maxActiveLoans")}
               </Label>
-              <Input
+              <LocalizedNumberInput
                 id="set-max-loans"
-                type="number"
                 min={1}
                 max={50}
+                fallback={5}
                 value={config.maxActiveLoans}
-                onChange={(e) =>
-                  setConfig({ ...config, maxActiveLoans: Number(e.target.value) || 5 })
-                }
+                onValueChange={(val) => setConfig({ ...config, maxActiveLoans: val })}
                 className="h-11 rounded-xl text-xs tabular-nums"
               />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="set-max-renewals" className="text-xs font-medium text-foreground">
-                Max Renewals per Loan
+                {t("settings.maxRenewals")}
               </Label>
-              <Input
+              <LocalizedNumberInput
                 id="set-max-renewals"
-                type="number"
                 min={0}
                 max={10}
+                fallback={0}
                 value={config.maxRenewals}
-                onChange={(e) =>
-                  setConfig({ ...config, maxRenewals: Math.max(0, Number(e.target.value) || 0) })
-                }
+                onValueChange={(val) => setConfig({ ...config, maxRenewals: val })}
                 className="h-11 rounded-xl text-xs tabular-nums"
               />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="set-daily-fine" className="text-xs font-medium text-foreground">
-                Daily Late Fee (USD Base)
+                {t("settings.dailyLateFee")}
               </Label>
-              <Input
+              <LocalizedNumberInput
                 id="set-daily-fine"
-                type="number"
                 min={0}
-                step={0.05}
+                allowDecimal
+                fallback={0}
                 value={config.dailyFineUsd}
-                onChange={(e) =>
-                  setConfig({ ...config, dailyFineUsd: Math.max(0, Number(e.target.value) || 0) })
-                }
+                onValueChange={(val) => setConfig({ ...config, dailyFineUsd: val })}
                 className="h-11 rounded-xl text-xs tabular-nums"
               />
             </div>
@@ -244,7 +240,7 @@ export function AdminSettingsView() {
 
           <div className="space-y-1.5 pt-1">
             <Label htmlFor="set-currency" className="text-xs font-medium text-foreground">
-              Default Library Currency
+              {t("settings.defaultCurrency")}
             </Label>
             <Select
               value={config.defaultCurrency}
@@ -253,7 +249,7 @@ export function AdminSettingsView() {
               }
             >
               <SelectTrigger id="set-currency" className="h-11 rounded-xl text-xs">
-                <SelectValue placeholder="Select currency" />
+                <SelectValue placeholder={t("settings.defaultCurrency")} />
               </SelectTrigger>
               <SelectContent>
                 {SUPPORTED_CURRENCIES.map((c) => (
@@ -271,14 +267,14 @@ export function AdminSettingsView() {
           <div className="flex items-center gap-2 pb-2 border-b border-border/60">
             <Building2 className="h-4 w-4 text-primary" />
             <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-              Library Identity &amp; Access
+              {t("settings.identityAccess")}
             </h3>
           </div>
 
           <div className="space-y-3.5">
             <div className="space-y-1.5">
               <Label htmlFor="set-repo-name" className="text-xs font-medium text-foreground">
-                Library Name
+                {t("settings.libraryName")}
               </Label>
               <Input
                 id="set-repo-name"
@@ -292,7 +288,7 @@ export function AdminSettingsView() {
             <div className="grid grid-cols-1 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="set-institution" className="text-xs font-medium text-foreground">
-                  Institution
+                  {t("settings.institution")}
                 </Label>
                 <Input
                   id="set-institution"
@@ -305,7 +301,7 @@ export function AdminSettingsView() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="set-email" className="text-xs font-medium text-foreground">
-                  Librarian Email
+                  {t("settings.librarianEmail")}
                 </Label>
                 <Input
                   id="set-email"
@@ -318,13 +314,13 @@ export function AdminSettingsView() {
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Access Tier Policy</Label>
+              <Label className="text-xs font-medium text-foreground">{t("settings.accessPolicy")}</Label>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
-                    { id: "open", label: "Open" },
-                    { id: "hybrid", label: "Hybrid" },
-                    { id: "restricted", label: "Restricted" },
+                    { id: "open", label: t("settings.tierOpen") },
+                    { id: "hybrid", label: t("settings.tierHybrid") },
+                    { id: "restricted", label: t("settings.tierRestricted") },
                   ] as const
                 ).map((tier) => (
                   <button
@@ -351,21 +347,21 @@ export function AdminSettingsView() {
             <div className="flex items-center gap-2 min-w-0">
               <Cpu className="h-4 w-4 text-primary shrink-0" />
               <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-                AI Assistant Governance
+                {t("settings.aiGovernance")}
               </h3>
             </div>
             <Badge
               variant="outline"
               className="text-[10px] text-primary border-primary/30 bg-primary/5 flex items-center gap-1 font-mono whitespace-nowrap shrink-0"
             >
-              <Lock className="h-2.5 w-2.5 shrink-0" /> Model Locked
+              <Lock className="h-2.5 w-2.5 shrink-0" /> {t("settings.modelLocked")}
             </Badge>
           </div>
 
           <div className="space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">Primary Gemini Model</Label>
+                <Label className="text-xs font-medium text-foreground">{t("settings.primaryGemini")}</Label>
                 <Input
                   value={config.aiPrimaryModel}
                   disabled
@@ -375,18 +371,15 @@ export function AdminSettingsView() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="set-ai-timeout" className="text-xs font-medium text-foreground">
-                  Request Timeout (ms)
+                  {t("settings.requestTimeoutMs")}
                 </Label>
-                <Input
+                <LocalizedNumberInput
                   id="set-ai-timeout"
-                  type="number"
                   min={5000}
                   max={60000}
-                  step={1000}
+                  fallback={20000}
                   value={config.aiTimeoutMs}
-                  onChange={(e) =>
-                    setConfig({ ...config, aiTimeoutMs: Number(e.target.value) || 20000 })
-                  }
+                  onValueChange={(val) => setConfig({ ...config, aiTimeoutMs: val })}
                   className="h-11 rounded-xl text-xs font-mono tabular-nums"
                 />
               </div>
@@ -396,34 +389,32 @@ export function AdminSettingsView() {
               <label className="flex items-center justify-between p-2.5 rounded-xl bg-secondary/30 border border-border/60 cursor-pointer hover:bg-secondary/50 transition-colors">
                 <div className="space-y-0.5 pr-3">
                   <span className="text-xs font-medium text-foreground block">
-                    Section-Grounded Prompts
+                    {t("settings.sectionGrounding")}
                   </span>
                   <span className="text-[11px] text-muted-foreground block">
-                    Optimizes AI Q&amp;A prompts to reduce token usage and latency.
+                    {t("settings.sectionGroundingDesc")}
                   </span>
                 </div>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={config.aiGroundingEnabled}
-                  onChange={(e) => setConfig({ ...config, aiGroundingEnabled: e.target.checked })}
-                  className="h-4 w-4 rounded border-border text-primary accent-primary shrink-0"
+                  onCheckedChange={(checked) => setConfig({ ...config, aiGroundingEnabled: checked })}
+                  className="shrink-0"
                 />
               </label>
 
               <label className="flex items-center justify-between p-2.5 rounded-xl bg-secondary/30 border border-border/60 cursor-pointer hover:bg-secondary/50 transition-colors">
                 <div className="space-y-0.5 pr-3">
                   <span className="text-xs font-medium text-foreground block">
-                    Auto-Generate Book Abstracts
+                    {t("settings.autoAbstract")}
                   </span>
                   <span className="text-[11px] text-muted-foreground block">
-                    Allows librarians to synthesize summaries during upload.
+                    {t("settings.autoAbstractDesc")}
                   </span>
                 </div>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={config.aiAutoAbstract}
-                  onChange={(e) => setConfig({ ...config, aiAutoAbstract: e.target.checked })}
-                  className="h-4 w-4 rounded border-border text-primary accent-primary shrink-0"
+                  onCheckedChange={(checked) => setConfig({ ...config, aiAutoAbstract: checked })}
+                  className="shrink-0"
                 />
               </label>
             </div>
@@ -435,41 +426,37 @@ export function AdminSettingsView() {
           <div className="flex items-center gap-2 pb-2 border-b border-border/60">
             <Shield className="h-4 w-4 text-emerald-500" />
             <h3 className="text-xs font-semibold text-foreground uppercase tracking-wider">
-              Storage Limits &amp; Security
+              {t("settings.storageSecurity")}
             </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="set-max-file" className="text-xs font-medium text-foreground">
-                Max Book Upload (MB)
+                {t("settings.maxBookUpload")}
               </Label>
-              <Input
+              <LocalizedNumberInput
                 id="set-max-file"
-                type="number"
                 min={1}
                 max={500}
+                fallback={50}
                 value={config.maxFileSizeMb}
-                onChange={(e) =>
-                  setConfig({ ...config, maxFileSizeMb: Number(e.target.value) || 50 })
-                }
+                onValueChange={(val) => setConfig({ ...config, maxFileSizeMb: val })}
                 className="h-11 rounded-xl text-xs tabular-nums"
               />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="set-max-cover" className="text-xs font-medium text-foreground">
-                Max Cover Image (MB)
+                {t("settings.maxCoverUpload")}
               </Label>
-              <Input
+              <LocalizedNumberInput
                 id="set-max-cover"
-                type="number"
                 min={1}
                 max={25}
+                fallback={5}
                 value={config.maxCoverSizeMb}
-                onChange={(e) =>
-                  setConfig({ ...config, maxCoverSizeMb: Number(e.target.value) || 5 })
-                }
+                onValueChange={(val) => setConfig({ ...config, maxCoverSizeMb: val })}
                 className="h-11 rounded-xl text-xs tabular-nums"
               />
             </div>
@@ -479,36 +466,34 @@ export function AdminSettingsView() {
             <label className="flex items-center justify-between p-2.5 rounded-xl bg-secondary/30 border border-border/60 cursor-pointer hover:bg-secondary/50 transition-colors">
               <div className="space-y-0.5 pr-3">
                 <span className="text-xs font-medium text-foreground block">
-                  Auto-Approve New Members
+                  {t("settings.autoApprove")}
                 </span>
                 <span className="text-[11px] text-muted-foreground block">
-                  New registrations receive immediate catalog and borrowing access.
+                  {t("settings.autoApproveDesc")}
                 </span>
               </div>
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={config.autoApproveUsers}
-                onChange={(e) => setConfig({ ...config, autoApproveUsers: e.target.checked })}
-                className="h-4 w-4 rounded border-border text-primary accent-primary shrink-0"
+                onCheckedChange={(checked) => setConfig({ ...config, autoApproveUsers: checked })}
+                className="shrink-0"
               />
             </label>
 
             <label className="flex items-center justify-between p-2.5 rounded-xl bg-secondary/30 border border-border/60 cursor-pointer hover:bg-secondary/50 transition-colors">
               <div className="space-y-0.5 pr-3">
                 <span className="text-xs font-medium text-foreground block">
-                  Require Institutional Email
+                  {t("settings.requireEmail")}
                 </span>
                 <span className="text-[11px] text-muted-foreground block">
-                  Restrict self-registration to verified academic email domains.
+                  {t("settings.requireEmailDesc")}
                 </span>
               </div>
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={config.enforceInstitutionalEmail}
-                onChange={(e) =>
-                  setConfig({ ...config, enforceInstitutionalEmail: e.target.checked })
+                onCheckedChange={(checked) =>
+                  setConfig({ ...config, enforceInstitutionalEmail: checked })
                 }
-                className="h-4 w-4 rounded border-border text-primary accent-primary shrink-0"
+                className="shrink-0"
               />
             </label>
           </div>
@@ -520,9 +505,9 @@ export function AdminSettingsView() {
         <div className="flex items-center gap-2.5">
           <HardDrive className="h-4 w-4 text-muted-foreground shrink-0" />
           <div>
-            <p className="text-xs font-semibold text-foreground">Configuration Maintenance</p>
+            <p className="text-xs font-semibold text-foreground">{t("settings.maintenance")}</p>
             <p className="text-[11px] text-muted-foreground">
-              Reload live policy values from Supabase or export a JSON backup.
+              {t("settings.maintenanceDesc")}
             </p>
           </div>
         </div>
@@ -536,7 +521,7 @@ export function AdminSettingsView() {
             className="h-10 rounded-xl text-xs gap-1.5"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-            {syncing ? "Syncing..." : "Sync from Database"}
+            {syncing ? t("settings.syncing") : t("settings.syncFromDb")}
           </Button>
           <Button
             type="button"
@@ -544,7 +529,7 @@ export function AdminSettingsView() {
             onClick={handleExportConfig}
             className="h-10 rounded-xl text-xs gap-1.5"
           >
-            <Download className="h-3.5 w-3.5" /> Export JSON
+            <Download className="h-3.5 w-3.5" /> {t("profile.exportJson")}
           </Button>
         </div>
       </div>

@@ -20,6 +20,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useLibrarySettings } from "@/lib/library-settings";
+import { useLanguage } from "@/lib/i18n";
 
 interface HelpDialogProps {
   open?: boolean;
@@ -35,6 +36,7 @@ export function HelpDialog({
   trigger,
 }: HelpDialogProps = {}) {
   const { settings } = useLibrarySettings();
+  const { t } = useLanguage();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
@@ -75,10 +77,10 @@ export function HelpDialog({
             </div>
             <div>
               <DialogTitle className="text-base font-semibold tracking-tight text-foreground">
-                LibraCore Repository Protocol & Guide
+                {t("help.title")}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                Institutional documentation for archival navigation, AI research, and keyboard shortcuts.
+                {t("help.subtitle")}
               </DialogDescription>
             </div>
           </div>
@@ -90,40 +92,40 @@ export function HelpDialog({
             <div className="rounded-xl border border-border/70 bg-secondary/30 p-3 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-foreground">
                 <Search className="h-3.5 w-3.5 text-primary" />
-                <span>Catalog & Search</span>
+                <span>{t("help.catalogSearch")}</span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Filter by academic discipline, format (PDF, EPUB, Audio), or access tier. Use the dual slider for publication years.
+                {t("help.catalogSearchDesc")}
               </p>
             </div>
 
             <div className="rounded-xl border border-border/70 bg-secondary/30 p-3 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-foreground">
                 <Sparkles className="h-3.5 w-3.5 text-primary" />
-                <span>LibraCore AI Intelligence</span>
+                <span>{t("help.aiIntel")}</span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Powered by Gemini with section-grounded prompts for fast book Q&amp;A, summaries, and catalog discovery.
+                {t("help.aiIntelDesc")}
               </p>
             </div>
 
             <div className="rounded-xl border border-border/70 bg-secondary/30 p-3 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-foreground">
                 <BookMarked className="h-3.5 w-3.5 text-indigo-400" />
-                <span>Loans &amp; Waitlist</span>
+                <span>{t("help.loansWaitlist")}</span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Borrow available copies, track due dates and renewals, join waitlists for checked-out books, and request new titles.
+                {t("help.loansWaitlistDesc")}
               </p>
             </div>
 
             <div className="rounded-xl border border-border/70 bg-secondary/30 p-3 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-foreground">
                 <FileText className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Canvas PDF Streamer</span>
+                <span>{t("help.canvasPdf")}</span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Continuous high-DPI HTML5 canvas streaming with in-reader annotation bookmarks, dark mode paper filters, and BibTeX export.
+                {t("help.canvasPdfDesc")}
               </p>
             </div>
           </div>
@@ -131,29 +133,29 @@ export function HelpDialog({
           {/* Keyboard Shortcuts Table */}
           <div className="rounded-xl border border-border/70 bg-secondary/20 p-3.5 space-y-2">
             <h4 className="text-[11px] font-semibold text-foreground uppercase tracking-wider">
-              Global Keyboard Shortcuts
+              {t("help.shortcuts")}
             </h4>
             <div className="grid grid-cols-2 gap-2 text-[11px]">
               <div className="flex items-center justify-between py-1 border-b border-border/40">
-                <span className="text-muted-foreground">Spotlight Search</span>
+                <span className="text-muted-foreground">{t("help.spotlightSearch")}</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border/80 font-mono text-[10px]">
                   ⌘K / Ctrl+K
                 </kbd>
               </div>
               <div className="flex items-center justify-between py-1 border-b border-border/40">
-                <span className="text-muted-foreground">Toggle Dark / Light</span>
+                <span className="text-muted-foreground">{t("help.toggleTheme")}</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border/80 font-mono text-[10px]">
                   ⌘D / Ctrl+D
                 </kbd>
               </div>
               <div className="flex items-center justify-between py-1">
-                <span className="text-muted-foreground">Open AI Librarian</span>
+                <span className="text-muted-foreground">{t("help.openAi")}</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border/80 font-mono text-[10px]">
                   ⌘L / Ctrl+L
                 </kbd>
               </div>
               <div className="flex items-center justify-between py-1">
-                <span className="text-muted-foreground">Close Dialogs</span>
+                <span className="text-muted-foreground">{t("help.closeDialogs")}</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border/80 font-mono text-[10px]">
                   ESC
                 </kbd>
@@ -173,7 +175,7 @@ export function HelpDialog({
                 className="text-primary hover:underline flex items-center gap-1 font-medium"
               >
                 <Mail className="h-3 w-3" />
-                <span>Contact Librarian</span>
+                <span>{t("help.contactLibrarian")}</span>
               </a>
             )}
           </div>

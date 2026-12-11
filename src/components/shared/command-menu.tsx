@@ -25,6 +25,7 @@ import {
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 interface MonographItem {
@@ -46,7 +47,7 @@ interface CommandItem {
   subtitle?: string;
   badge?: string;
   icon: React.ElementType;
-  section: "Navigation" | "Monographs" | "Disciplines" | "Tools";
+  section: string;
   onSelect: () => void;
 }
 
@@ -58,6 +59,7 @@ export function CommandMenu() {
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const router = useRouter();
   const { profile } = useAuth();
+  const { t } = useLanguage();
   const listRef = useRef<HTMLDivElement | null>(null);
 
   // Global keydown listener for ⌘K / ⌘L / ⌘G / ⌘D
@@ -161,66 +163,66 @@ export function CommandMenu() {
   const navs: CommandItem[] = [
     {
       id: "nav-catalog",
-      title: "Browse Complete Catalog",
-      subtitle: "Explore indexed books, documents & audiobooks",
+      title: t("nav.catalog"),
+      subtitle: t("dashboard.browseCatalog"),
       icon: Compass,
-      section: "Navigation",
+      section: t("sidebar.navHeader"),
       onSelect: () => runCommand(() => router.push("/")),
     },
     {
       id: "nav-dashboard",
-      title: "Research Workspace & Dashboard",
-      subtitle: "Active workspace, reading metrics & institutional tier",
+      title: t("dashboard.overviewTitle"),
+      subtitle: t("dashboard.subtitle"),
       icon: LayoutDashboard,
-      section: "Navigation",
+      section: t("sidebar.navHeader"),
       onSelect: () => runCommand(() => router.push("/dashboard")),
     },
     {
       id: "nav-saved",
-      title: "Saved Resources & Bookmarks",
-      subtitle: "Pinned monographs ready for immediate offline reference",
+      title: t("sidebar.saved"),
+      subtitle: t("dashboard.savedSub"),
       icon: Bookmark,
-      section: "Navigation",
+      section: t("sidebar.navHeader"),
       onSelect: () => runCommand(() => router.push("/dashboard?tab=saved")),
     },
     {
       id: "nav-collections",
-      title: "Thematic Research Collections",
-      subtitle: "Custom research lists, curated categories & grouped monographs",
+      title: t("sidebar.collections"),
+      subtitle: t("dashboard.collectionsSub"),
       icon: FolderKanban,
-      section: "Navigation",
+      section: t("sidebar.navHeader"),
       onSelect: () => runCommand(() => router.push("/dashboard?tab=collections")),
     },
     {
       id: "nav-notebooks",
-      title: "Research Notebooks & Marginalia",
-      subtitle: "Review manuscript notes, page bookmarks & export to Markdown",
+      title: t("sidebar.notebooks"),
+      subtitle: t("dashboard.notebooksSub"),
       icon: PenTool,
-      section: "Navigation",
+      section: t("sidebar.navHeader"),
       onSelect: () => runCommand(() => router.push("/dashboard?tab=notebooks")),
     },
     {
       id: "nav-history",
-      title: "Download Audit Trail",
-      subtitle: "Recent download history & CSV export logs",
+      title: t("sidebar.history"),
+      subtitle: t("dashboard.historySub"),
       icon: History,
-      section: "Navigation",
+      section: t("sidebar.navHeader"),
       onSelect: () => runCommand(() => router.push("/dashboard?tab=history")),
     },
     {
       id: "nav-categories",
-      title: "Knowledge Taxonomies",
-      subtitle: "Browse repository by academic domains and disciplines",
+      title: t("nav.categories"),
+      subtitle: t("categories.exploreShelves"),
       icon: FolderTree,
-      section: "Navigation",
+      section: t("sidebar.navHeader"),
       onSelect: () => runCommand(() => router.push("/categories")),
     },
     {
       id: "nav-profile",
-      title: "Scholar Credentials & Profile",
-      subtitle: "Manage academic title, affiliation & research bio",
+      title: t("nav.profile"),
+      subtitle: t("profile.subtitle"),
       icon: User,
-      section: "Navigation",
+      section: t("sidebar.navHeader"),
       onSelect: () => runCommand(() => router.push("/dashboard?tab=profile")),
     },
   ];
@@ -228,10 +230,10 @@ export function CommandMenu() {
   if (profile?.role === "admin") {
     navs.push({
       id: "nav-admin",
-      title: "Library Administration Hub",
-      subtitle: "Manage monographs, user roles, taxonomies & AI reports",
+      title: t("nav.adminConsole"),
+      subtitle: t("admin.subtitle"),
       icon: Shield,
-      section: "Navigation",
+      section: t("sidebar.navHeader"),
       onSelect: () => runCommand(() => router.push("/admin")),
     });
   }
@@ -365,7 +367,7 @@ export function CommandMenu() {
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search monographs, authors, disciplines, or jump to workspace..."
+              placeholder={t("command.placeholder")}
               className="w-full bg-transparent text-sm font-medium placeholder:text-muted-foreground focus:outline-none"
             />
             {query ? (
@@ -391,8 +393,8 @@ export function CommandMenu() {
           >
             {filteredItems.length === 0 ? (
               <div className="py-12 text-center text-xs text-muted-foreground">
-                <p className="font-semibold text-foreground text-sm">No scholarly records found</p>
-                <p className="mt-1">Try searching by book title, author name, ISBN, or category.</p>
+                <p className="font-semibold text-foreground text-sm">{t("command.noResults")}</p>
+                <p className="mt-1">{t("command.noResultsDesc")}</p>
               </div>
             ) : (
               sections.map((section) => {
@@ -487,19 +489,19 @@ export function CommandMenu() {
               <span className="flex items-center gap-1">
                 <kbd className="rounded border border-border/80 bg-background px-1.5 py-0.5 text-[10px]">↑</kbd>
                 <kbd className="rounded border border-border/80 bg-background px-1.5 py-0.5 text-[10px]">↓</kbd>
-                <span className="text-[10px] ml-1">Navigate</span>
+                <span className="text-[10px] ml-1">{t("command.navigate")}</span>
               </span>
               <span className="flex items-center gap-1">
                 <kbd className="rounded border border-border/80 bg-background px-1.5 py-0.5 text-[10px]">↵</kbd>
-                <span className="text-[10px] ml-1">Select</span>
+                <span className="text-[10px] ml-1">{t("command.select")}</span>
               </span>
               <span className="flex items-center gap-1">
                 <kbd className="rounded border border-border/80 bg-background px-1.5 py-0.5 text-[10px]">ESC</kbd>
-                <span className="text-[10px] ml-1">Close</span>
+                <span className="text-[10px] ml-1">{t("command.close")}</span>
               </span>
               <span className="hidden sm:inline-flex items-center gap-1">
                 <kbd className="rounded border border-border/80 bg-background px-1.5 py-0.5 text-[10px]">⌘L</kbd>
-                <span className="text-[10px] ml-1">Librarian</span>
+                <span className="text-[10px] ml-1">{t("command.librarian")}</span>
               </span>
             </div>
             <div className="flex items-center gap-1 text-[10px] text-primary font-sans font-semibold">

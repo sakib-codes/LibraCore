@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 
 export interface FilterCriteria {
   minYear: number;
@@ -55,6 +56,7 @@ export function CatalogFilterPopover({
   onReset,
   totalResultsCount,
 }: CatalogFilterPopoverProps) {
+  const { t, n } = useLanguage();
   const [open, setOpen] = useState(false);
 
   const activeFiltersCount = [
@@ -88,11 +90,11 @@ export function CatalogFilterPopover({
               ? "bg-primary text-primary-foreground hover:bg-primary/90"
               : "border-border/80 bg-card hover:bg-secondary/60 text-foreground"
           )}
-          aria-label="Filter Catalog"
-          title="Filter and refine publications index"
+          aria-label={t("filter.title")}
+          title={t("filter.subtitle")}
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
-          <span>Filter</span>
+          <span>{t("catalog.filter")}</span>
 
           {criteria.format !== "ALL" && (
             <span
@@ -144,7 +146,7 @@ export function CatalogFilterPopover({
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-1.5">
                 <h4 className="text-xs font-semibold text-foreground truncate tracking-tight">
-                  Catalog Filters
+                  {t("filter.title")}
                 </h4>
                 <span
                   className={cn(
@@ -154,14 +156,14 @@ export function CatalogFilterPopover({
                       : "bg-background/80 text-muted-foreground border-border/70"
                   )}
                 >
-                  {activeFiltersCount > 0 ? `${activeFiltersCount} Active` : "Default"}
+                  {activeFiltersCount > 0 ? `${n(activeFiltersCount)} ${t("filter.active")}` : t("filter.default")}
                 </span>
               </div>
 
               <p className="text-[11px] text-muted-foreground truncate font-normal mt-0.5">
                 {totalResultsCount !== undefined
-                  ? `Showing ${totalResultsCount} matching publications`
-                  : "Multi-criteria taxonomy & format refinement"}
+                  ? `${t("filter.showingPrefix")} ${n(totalResultsCount)} ${t("filter.showingSuffix")}`
+                  : t("filter.subtitle")}
               </p>
             </div>
           </div>
@@ -169,14 +171,14 @@ export function CatalogFilterPopover({
           {/* Quick Active Reset Tier if filters active */}
           {activeFiltersCount > 0 && (
             <div className="mt-2.5 pt-2 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground">
-              <span className="text-[10.5px]">Filter overrides in effect</span>
+              <span className="text-[10.5px]">{t("filter.overridesActive")}</span>
               <button
                 type="button"
                 onClick={handleReset}
                 className="inline-flex items-center gap-1 font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer select-none"
               >
                 <RotateCcw className="h-3 w-3" />
-                <span>Reset all</span>
+                <span>{t("filter.resetAll")}</span>
               </button>
             </div>
           )}
@@ -186,11 +188,11 @@ export function CatalogFilterPopover({
         <div className="space-y-1.5 px-0.5">
           <div className="flex items-center justify-between px-1">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-              Resource Format
+              {t("filter.format")}
             </p>
             {criteria.format !== "ALL" && (
               <span className="text-[10px] font-mono font-medium text-primary">
-                Selected: {criteria.format}
+                {t("filter.selected")}: {criteria.format}
               </span>
             )}
           </div>
@@ -199,27 +201,27 @@ export function CatalogFilterPopover({
             {[
               {
                 id: "ALL" as const,
-                label: "All Formats",
+                label: t("filter.allFormats"),
                 icon: Layers,
-                desc: "PDF, ePub & Audio",
+                desc: t("filter.allFormatsDesc"),
               },
               {
                 id: "PDF" as const,
                 label: "PDF",
                 icon: FileText,
-                desc: "Research papers",
+                desc: t("filter.pdfDesc"),
               },
               {
                 id: "EPUB" as const,
                 label: "ePub",
                 icon: BookOpen,
-                desc: "Digital monographs",
+                desc: t("filter.epubDesc"),
               },
               {
                 id: "AUDIO" as const,
                 label: "Audio",
                 icon: Headphones,
-                desc: "Speech recordings",
+                desc: t("filter.audioDesc"),
               },
             ].map((fmt) => {
               const Icon = fmt.icon;
@@ -269,24 +271,24 @@ export function CatalogFilterPopover({
         {/* 2. ACCESS & REVIEW TIER */}
         <div className="space-y-1.5 px-0.5">
           <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-            Access & Review Tier
+            {t("filter.accessTier")}
           </p>
 
           <div className="grid grid-cols-3 gap-1.5">
             {[
               {
                 id: "all" as const,
-                label: "All Tiers",
+                label: t("filter.allTiers"),
                 icon: Shield,
               },
               {
                 id: "open-access" as const,
-                label: "Open Access",
+                label: t("filter.openAccess"),
                 icon: Unlock,
               },
               {
                 id: "peer-reviewed" as const,
-                label: "Peer Reviewed",
+                label: t("filter.peerReviewed"),
                 icon: CheckCircle2,
               },
             ].map((tier) => {
@@ -316,19 +318,19 @@ export function CatalogFilterPopover({
         <div className="space-y-1.5 px-0.5">
           <div className="flex items-center justify-between px-1">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-              Publication Era
+              {t("filter.yearRange")}
             </p>
             <span className="font-mono text-[10.5px] font-semibold text-primary">
-              {criteria.minYear} – {criteria.maxYear}
+              {n(criteria.minYear)} – {n(criteria.maxYear)}
             </span>
           </div>
 
           <div className="flex flex-wrap gap-1">
             {[
-              { label: "All Years", min: 2010, max: 2026 },
-              { label: "2024–2026 (Recent)", min: 2024, max: 2026 },
+              { label: t("filter.allYears"), min: 2010, max: 2026 },
+              { label: t("filter.recentYears"), min: 2024, max: 2026 },
               { label: "2020–2023", min: 2020, max: 2023 },
-              { label: "Historical (<2020)", min: 1990, max: 2019 },
+              { label: t("filter.historicalYears"), min: 1990, max: 2019 },
             ].map((preset) => {
               const isSelected =
                 criteria.minYear === preset.min && criteria.maxYear === preset.max;
@@ -356,15 +358,15 @@ export function CatalogFilterPopover({
         {/* 4. SORT MONOGRAPH INDEX */}
         <div className="space-y-1.5 px-0.5">
           <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-            Sort Index Order
+            {t("filter.sortOrder")}
           </p>
 
           <div className="grid grid-cols-2 gap-1.5">
             {[
-              { id: "popular" as const, label: "Most Downloaded", icon: TrendingUp },
-              { id: "recent" as const, label: "Recently Added", icon: Sparkles },
-              { id: "citations" as const, label: "Most Citations", icon: Eye },
-              { id: "year" as const, label: "Publication Year", icon: Calendar },
+              { id: "popular" as const, label: t("filter.mostDownloaded"), icon: TrendingUp },
+              { id: "recent" as const, label: t("filter.recentlyAdded"), icon: Sparkles },
+              { id: "citations" as const, label: t("filter.mostCitations"), icon: Eye },
+              { id: "year" as const, label: t("filter.publicationYear"), icon: Calendar },
             ].map((sort) => {
               const Icon = sort.icon;
               const isSelected = criteria.sortBy === sort.id;
@@ -404,7 +406,7 @@ export function CatalogFilterPopover({
             className="h-7.5 px-2.5 text-xs text-muted-foreground hover:text-foreground gap-1.5 disabled:opacity-40"
           >
             <RotateCcw className="h-3 w-3" />
-            <span>Reset All</span>
+            <span>{t("filter.resetAll")}</span>
           </Button>
 
           <Button
@@ -414,7 +416,7 @@ export function CatalogFilterPopover({
             className="h-7.5 px-3.5 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 rounded-lg shadow-2xs"
           >
             <Check className="h-3.5 w-3.5" />
-            <span>Done</span>
+            <span>{t("filter.apply")}</span>
           </Button>
         </div>
       </PopoverContent>

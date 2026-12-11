@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -307,7 +308,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
         <div className="relative z-10 my-auto space-y-3.5 max-w-sm rounded-2xl bg-white/70 dark:bg-[#0c1222]/70 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 p-6 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.4)]">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-200/90 dark:border-indigo-500/40 bg-white/90 dark:bg-indigo-950/70 px-3 py-1 text-xs font-semibold text-indigo-950 dark:text-indigo-200 shadow-xs">
             <Shield className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span>Scholarly Repository Hub</span>
+            <span>{t("auth.heroBadge")}</span>
           </div>
 
           <h2 className="text-2xl lg:text-[24px] font-extrabold tracking-tight leading-snug text-slate-950 dark:text-white [text-shadow:0_1px_4px_rgba(255,255,255,0.8)] dark:[text-shadow:0_1px_6px_rgba(0,0,0,0.6)]">
@@ -315,7 +316,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
           </h2>
 
           <p className="text-[14px] font-medium text-slate-700 dark:text-slate-300 leading-relaxed [text-shadow:0_1px_3px_rgba(255,255,255,0.9)] dark:[text-shadow:0_1px_4px_rgba(0,0,0,0.6)]">
-            Fast citation analysis, full-text indexing, and collaborative research tools.
+            {t("auth.heroSub")}
           </p>
         </div>
 
@@ -323,12 +324,12 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
         <div className="relative z-10 p-3.5 rounded-2xl bg-white/75 dark:bg-[#0c1222]/75 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs flex items-center justify-between">
           <div className="px-2">
             <h4 className="text-xl font-extrabold tracking-tight text-slate-950 dark:text-white">1.2M+</h4>
-            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Downloads / Month</p>
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">{t("auth.downloadsPerMonth")}</p>
           </div>
           <div className="h-8 w-px bg-slate-200 dark:bg-slate-800" />
           <div className="px-2">
             <h4 className="text-xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400">99.9%</h4>
-            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">Index Uptime</p>
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 mt-0.5">{t("auth.indexUptime")}</p>
           </div>
         </div>
       </div>
@@ -439,7 +440,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
 
                     <div className="space-y-1.5">
                       <Label htmlFor="signin-email" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        Institutional Email
+                        {t("auth.emailLabel")}
                       </Label>
                       <Input
                         id="signin-email"
@@ -456,7 +457,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
 
                     <div className="space-y-1.5">
                       <Label htmlFor="signin-password" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        Password
+                        {t("auth.passwordLabel")}
                       </Label>
                       <div className="relative">
                         <Input
@@ -483,13 +484,13 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
 
                     {/* Remember me + Forgot password */}
                     <div className="flex items-center justify-between pt-0.5">
-                      <label htmlFor="remember" className="flex items-center gap-2 cursor-pointer group">
-                        <input
-                          type="checkbox"
+                      <label htmlFor="remember" className="flex items-center gap-2.5 cursor-pointer group select-none py-1">
+                        <Checkbox
                           id="remember"
-                          className="h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-[#090d18] text-indigo-600 focus:ring-indigo-500 focus:ring-offset-0 cursor-pointer accent-indigo-600"
+                          name="remember"
+                          className="h-[18px] w-[18px] rounded-[6px] data-[state=unchecked]:border-slate-300 dark:data-[state=unchecked]:border-slate-700/90 data-[state=unchecked]:bg-slate-50 dark:data-[state=unchecked]:bg-[#090d18] data-[state=unchecked]:hover:border-indigo-500/70 data-[state=checked]:border-indigo-500 data-[state=checked]:bg-indigo-600 data-[state=checked]:text-white focus-visible:ring-indigo-500/40"
                         />
-                        <span className="text-xs text-slate-600 group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-slate-300 transition-colors">
+                        <span className="text-xs font-medium text-slate-600 group-hover:text-slate-900 dark:text-slate-400 dark:group-hover:text-slate-200 transition-colors">
                           {t("auth.rememberMe")}
                         </span>
                       </label>
@@ -531,7 +532,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
 
                     <div className="space-y-1">
                       <Label htmlFor="reg-fullName" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        Full Academic Name
+                        {t("auth.fullNameLabel")}
                       </Label>
                       <Input
                         id="reg-fullName"
@@ -547,7 +548,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
 
                     <div className="space-y-1">
                       <Label htmlFor="reg-email" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                        Institutional Email
+                        {t("auth.emailLabel")}
                       </Label>
                       <Input
                         id="reg-email"
@@ -566,7 +567,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1">
                         <Label htmlFor="reg-password" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                          Password
+                          {t("auth.passwordLabel")}
                         </Label>
                         <div className="relative">
                           <Input
@@ -593,7 +594,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
 
                       <div className="space-y-1">
                         <Label htmlFor="reg-confirmPassword" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                          Confirm Password
+                          {t("auth.confirmPasswordLabel")}
                         </Label>
                         <div className="relative">
                           <Input
@@ -685,13 +686,13 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.15 }}
                   >
-                    Don&apos;t have an account?{" "}
+                    {t("auth.noAccount")}{" "}
                     <button
                       type="button"
                       onClick={() => switchTab("register")}
                       className="font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 hover:underline cursor-pointer"
                     >
-                      Register.
+                      {t("landing.register")}
                     </button>
                   </motion.span>
                 ) : (
@@ -702,13 +703,13 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.15 }}
                   >
-                    Already have an account?{" "}
+                    {t("auth.haveAccount")}{" "}
                     <button
                       type="button"
                       onClick={() => switchTab("signin")}
                       className="font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 hover:underline cursor-pointer"
                     >
-                      Sign In.
+                      {t("nav.signIn")}
                     </button>
                   </motion.span>
                 )}

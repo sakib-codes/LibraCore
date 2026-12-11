@@ -31,6 +31,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -72,6 +73,7 @@ import {
   formatBytes,
 } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/lib/i18n";
 import type { Book, Category, Profile, FileType, AppRole } from "@/integrations/supabase/types";
 
 export interface BookImageEntry {
@@ -84,6 +86,7 @@ export interface BookImageEntry {
 
 function AdminDashboardContent() {
   const { user } = useAuth();
+  const { t, n } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") || "overview";
@@ -1407,41 +1410,14 @@ function AdminDashboardContent() {
   return (
     <RoleLayout allow="admin">
       <div className="space-y-6">
-        {/* Breadcrumb matching Image 4 */}
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Link href="/admin" className="hover:text-foreground transition-colors">
-            Admin
-          </Link>
-          <span>/</span>
-          <span>Repository Management</span>
-          <span>/</span>
-          <span className="font-semibold text-primary">
-            {activeTab === "overview"
-              ? "Dashboard"
-              : activeTab === "books"
-              ? "Monographs"
-              : activeTab === "categories"
-              ? "Categories"
-              : activeTab === "users"
-              ? "Users"
-              : activeTab === "settings"
-              ? "Settings"
-              : activeTab === "loans" || activeTab === "circulation"
-              ? "Circulation & Requests"
-              : activeTab === "requests"
-              ? "Book Requests"
-              : activeTab}
-          </span>
-        </div>
-
         {/* Header matching Image 4 */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
           <div>
             <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground/95">
-              Library Administration & Inventory
+              {t("admin.title")}
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Manage digital catalog assets, organize academic categories, and manage reader accounts.
+              {t("admin.subtitle")}
             </p>
           </div>
 
@@ -1452,14 +1428,14 @@ function AdminDashboardContent() {
               className="gap-2 text-xs font-semibold shadow-2xs"
               onClick={handleExportIndex}
             >
-              <Download className="h-3.5 w-3.5 text-muted-foreground" /> Export Index
+              <Download className="h-3.5 w-3.5 text-muted-foreground" /> {t("admin.exportIndex")}
             </Button>
             <Button
               size="sm"
               className="gap-2 text-xs font-semibold bg-primary text-primary-foreground shadow-xs"
               onClick={() => setNewBookOpen(true)}
             >
-              <Plus className="h-4 w-4" /> Upload New Book
+              <Plus className="h-4 w-4" /> {t("admin.uploadBook")}
             </Button>
           </div>
         </div>
@@ -1470,7 +1446,7 @@ function AdminDashboardContent() {
           <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs hover:border-primary/30 transition-colors">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider leading-tight min-w-0">
-                Total Users
+                {t("admin.totalUsers")}
               </span>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
                 <Users className="h-5 w-5" />
@@ -1478,10 +1454,10 @@ function AdminDashboardContent() {
             </div>
             <div className="mt-3">
               <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground/95 tabular-nums">
-                {users.length}
+                {n(users.length)}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                Active scholar accounts
+                {t("admin.activeAccounts")}
               </p>
             </div>
           </div>
@@ -1490,7 +1466,7 @@ function AdminDashboardContent() {
           <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs hover:border-primary/30 transition-colors">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider leading-tight min-w-0">
-                Total Books &amp; Media
+                {t("admin.totalBooks")}
               </span>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
                 <BookOpen className="h-5 w-5" />
@@ -1498,10 +1474,10 @@ function AdminDashboardContent() {
             </div>
             <div className="mt-3">
               <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground/95 tabular-nums">
-                {books.length}
+                {n(books.length)}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                Monographs &amp; audiobooks indexed
+                {t("admin.booksIndexed")}
               </p>
             </div>
           </div>
@@ -1510,7 +1486,7 @@ function AdminDashboardContent() {
           <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs hover:border-primary/30 transition-colors">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider leading-tight min-w-0">
-                Total Downloads
+                {t("admin.totalDownloads")}
               </span>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
                 <Download className="h-5 w-5" />
@@ -1518,10 +1494,10 @@ function AdminDashboardContent() {
             </div>
             <div className="mt-3">
               <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground/95 tabular-nums">
-                {totalDownloads.toLocaleString()}
+                {n(totalDownloads)}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                All-time scholarly downloads
+                {t("admin.allTimeDownloads")}
               </p>
             </div>
           </div>
@@ -1530,7 +1506,7 @@ function AdminDashboardContent() {
           <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs hover:border-primary/30 transition-colors">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider leading-tight min-w-0">
-                Total Categories
+                {t("admin.totalCategories")}
               </span>
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                 <FolderTree className="h-5 w-5" />
@@ -1538,10 +1514,10 @@ function AdminDashboardContent() {
             </div>
             <div className="mt-3">
               <h3 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground/95 tabular-nums">
-                {categories.length}
+                {n(categories.length)}
               </h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                Active academic domains
+                {t("admin.activeDomains")}
               </p>
             </div>
           </div>
@@ -1576,7 +1552,7 @@ function AdminDashboardContent() {
               <div className="relative w-full sm:w-80">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
-                  placeholder="Search books by title or author..."
+                  placeholder={t("admin.searchBooks")}
                   value={bookSearch}
                   onChange={(e) => setBookSearch(e.target.value)}
                   className="pl-9 h-9 text-xs"
@@ -1586,10 +1562,10 @@ function AdminDashboardContent() {
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <Select value={bookCategoryFilter} onValueChange={setBookCategoryFilter}>
                   <SelectTrigger className="h-9 text-xs flex-1 sm:w-[180px]">
-                    <SelectValue placeholder="All Categories" />
+                    <SelectValue placeholder={t("catalog.allCategories")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Disciplines</SelectItem>
+                    <SelectItem value="all">{t("admin.allDisciplines")}</SelectItem>
                     {categories.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {c.name}
@@ -1605,13 +1581,13 @@ function AdminDashboardContent() {
               <Table className="min-w-[750px]">
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
-                    <TableHead className="w-16 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Cover</TableHead>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Title</TableHead>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Author</TableHead>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Category</TableHead>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Format</TableHead>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Downloads</TableHead>
-                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground text-right">Actions</TableHead>
+                    <TableHead className="w-16 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t("admin.colCover")}</TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t("admin.colTitle")}</TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t("admin.colAuthor")}</TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t("admin.colCategory")}</TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t("admin.colFormat")}</TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t("admin.colDownloads")}</TableHead>
+                    <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground text-right">{t("circ.colActions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1655,14 +1631,14 @@ function AdminDashboardContent() {
                         </span>
                       </TableCell>
                       <TableCell className="text-xs font-mono font-semibold text-foreground">
-                        {(b.download_count ?? 0).toLocaleString()}
+                        {n(b.download_count ?? 0)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex items-center justify-end gap-1.5">
                           <Button
                             size="icon"
-                            variant="ghost"
-                            className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
+                            variant="outline"
+                            className="h-9 w-9 rounded-lg border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted"
                             onClick={() => {
                               setSelectedBook(b as any);
                               setEditTitle(b.title);
@@ -1694,9 +1670,9 @@ function AdminDashboardContent() {
                             <Edit className="h-3.5 w-3.5" />
                           </Button>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                            className="h-9 w-9 rounded-lg border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
                             onClick={() => {
                               setDeleteTarget({ id: b.id, type: "book" });
                               setDeleteModalOpen(true);
@@ -1720,15 +1696,15 @@ function AdminDashboardContent() {
               {/* Category Creation Form */}
               <div className="md:col-span-5 rounded-2xl border border-border bg-card p-5 shadow-2xs space-y-4">
                 <div>
-                  <h3 className="font-bold text-foreground text-sm">Add New Category</h3>
+                  <h3 className="font-bold text-foreground text-sm">{t("admin.addNewCategory")}</h3>
                   <p className="text-xs text-muted-foreground">
-                    Create academic departments and classifications.
+                    {t("admin.addNewCategorySub")}
                   </p>
                 </div>
 
                 <form onSubmit={handleAddCategory} className="space-y-3">
                   <div className="space-y-1.5">
-                    <Label htmlFor="catName" className="text-xs">Category Name</Label>
+                    <Label htmlFor="catName" className="text-xs">{t("admin.categoryName")}</Label>
                     <Input
                       id="catName"
                       placeholder="e.g. Distributed Systems"
@@ -1738,7 +1714,7 @@ function AdminDashboardContent() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="catDesc" className="text-xs">Description (Optional)</Label>
+                    <Label htmlFor="catDesc" className="text-xs">{t("collections.descOptional")}</Label>
                     <Input
                       id="catDesc"
                       placeholder="e.g. Distributed systems & protocols"
@@ -1747,7 +1723,7 @@ function AdminDashboardContent() {
                     />
                   </div>
                   <Button type="submit" size="sm" className="w-full bg-primary text-primary-foreground font-semibold">
-                    <Plus className="h-3.5 w-3.5 mr-1" /> Create Category
+                    <Plus className="h-3.5 w-3.5 mr-1" /> {t("admin.createCategory")}
                   </Button>
                 </form>
               </div>
@@ -1757,10 +1733,10 @@ function AdminDashboardContent() {
                 <Table className="min-w-[420px]">
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Category</TableHead>
-                      <TableHead>Slug</TableHead>
-                      <TableHead>Book Count</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
+                      <TableHead>{t("admin.colCategory")}</TableHead>
+                      <TableHead>{t("admin.colSlug")}</TableHead>
+                      <TableHead>{t("admin.colBookCount")}</TableHead>
+                      <TableHead className="text-right">{t("admin.action")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1779,24 +1755,24 @@ function AdminDashboardContent() {
                           </TableCell>
                           <TableCell className="text-xs">
                             <Badge variant="secondary" className="text-[11px] tabular-nums whitespace-nowrap">
-                              {count} {count === 1 ? "item" : "items"}
+                              {n(count)} {count === 1 ? t("collections.bookSingular") : t("collections.bookPlural")}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1">
+                            <div className="flex items-center justify-end gap-1.5">
                               <Button
-                                variant="ghost"
+                                variant="outline"
                                 size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                className="h-9 w-9 rounded-lg border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted"
                                 onClick={() => handleOpenEditCategory(c)}
                                 title="Edit category"
                               >
                                 <Edit className="h-3.5 w-3.5" />
                               </Button>
                               <Button
-                                variant="ghost"
+                                variant="outline"
                                 size="icon"
-                                className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                                className="h-9 w-9 rounded-lg border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
                                 onClick={() => {
                                   setDeleteTarget({ id: c.id, type: "category" });
                                   setDeleteModalOpen(true);
@@ -1822,10 +1798,10 @@ function AdminDashboardContent() {
               <Table className="min-w-[480px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>User</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
+                    <TableHead>{t("admin.userCol")}</TableHead>
+                    <TableHead>{t("admin.roleCol")}</TableHead>
+                    <TableHead>{t("admin.statusCol")}</TableHead>
+                    <TableHead className="text-right">{t("admin.actionCol")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -1851,27 +1827,37 @@ function AdminDashboardContent() {
                         <StatusBadge status={u.is_suspended ? "suspended" : "active"} />
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-2">
                           {user && u.id !== user.id && (
                             <Button
                               size="sm"
-                              variant="ghost"
-                              className="text-xs h-7 px-2 text-muted-foreground hover:text-foreground gap-1"
+                              variant="outline"
+                              className={cn(
+                                "h-9 px-3 rounded-lg text-xs font-medium gap-1.5 transition-colors whitespace-nowrap",
+                                u.role === "admin"
+                                  ? "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20"
+                                  : "border-primary/35 bg-primary/5 text-primary hover:bg-primary/15"
+                              )}
                               onClick={() => toggleUserRole(u.id, u.role || "user")}
-                              title={u.role === "admin" ? "Demote to Scholar" : "Promote to Admin"}
+                              title={u.role === "admin" ? "Demote to Member" : "Promote to Admin"}
                             >
-                              <ShieldCheck className="h-3 w-3 text-primary" />
-                              <span className="hidden sm:inline">{u.role === "admin" ? "Demote" : "Make Admin"}</span>
+                              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                              <span>{u.role === "admin" ? t("admin.demote") : t("admin.makeAdmin")}</span>
                             </Button>
                           )}
                           {u.role !== "admin" && (
                             <Button
                               size="sm"
-                              variant={u.is_suspended ? "secondary" : "outline"}
-                              className="text-xs h-7"
+                              variant="outline"
+                              className={cn(
+                                "h-9 px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap",
+                                u.is_suspended
+                                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20"
+                                  : "border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                              )}
                               onClick={() => toggleUserSuspension(u.id, !!u.is_suspended)}
                             >
-                              {u.is_suspended ? "Reactivate" : "Suspend"}
+                              {u.is_suspended ? t("admin.reactivate") : t("admin.suspend")}
                             </Button>
                           )}
                         </div>
@@ -1898,9 +1884,9 @@ function AdminDashboardContent() {
         <ConfirmModal
           open={deleteModalOpen}
           onOpenChange={setDeleteModalOpen}
-          title={deleteTarget?.type === "book" ? "Delete Library Book?" : "Delete Category?"}
-          description="Are you sure you want to remove this item? This action will permanently affect catalog indexing."
-          confirmLabel="Delete Resource"
+          title={deleteTarget?.type === "book" ? t("admin.deleteResource") : t("admin.deleteResource")}
+          description={t("admin.deleteConfirmDesc")}
+          confirmLabel={t("admin.deleteResource")}
           destructive
           onConfirm={handleConfirmDelete}
         />
@@ -1909,15 +1895,15 @@ function AdminDashboardContent() {
         <Dialog open={newBookOpen} onOpenChange={(open) => { if (!open) handleCloseNewBookModal(); else setNewBookOpen(true); }}>
           <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Upload New Digital Resource</DialogTitle>
+              <DialogTitle>{t("admin.uploadModalTitle")}</DialogTitle>
               <DialogDescription>
-                Publish a document, eBook, or audiobook to the LibraCore digital repository.
+                {t("admin.uploadModalDesc")}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleSaveBook} className="space-y-4 pt-2">
               <div className="space-y-1.5">
-                <Label htmlFor="title" className="text-xs font-semibold">Book / Resource Title</Label>
+                <Label htmlFor="title" className="text-xs font-semibold">{t("admin.bookTitleLabel")}</Label>
                 <Input
                   id="title"
                   placeholder="e.g. Distributed Systems: Principles and Paradigms"
@@ -1929,7 +1915,7 @@ function AdminDashboardContent() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="author" className="text-xs font-semibold">Author / Creator</Label>
+                  <Label htmlFor="author" className="text-xs font-semibold">{t("admin.authorCreator")}</Label>
                   <Input
                     id="author"
                     placeholder="e.g. Andrew S. Tanenbaum"
@@ -1940,26 +1926,26 @@ function AdminDashboardContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Format Type</Label>
+                  <Label className="text-xs font-semibold">{t("admin.formatType")}</Label>
                   <Select value={newFormat} onValueChange={(val) => setNewFormat(val as FileType)}>
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="PDF">PDF Document</SelectItem>
-                      <SelectItem value="EPUB">ePub eBook</SelectItem>
-                      <SelectItem value="AUDIO">Audiobook</SelectItem>
-                      <SelectItem value="DOC">Notes / Document</SelectItem>
+                      <SelectItem value="PDF">{t("admin.pdfDocument")}</SelectItem>
+                      <SelectItem value="EPUB">{t("admin.epubEbook")}</SelectItem>
+                      <SelectItem value="AUDIO">{t("admin.audiobook")}</SelectItem>
+                      <SelectItem value="DOC">{t("admin.notesDoc")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Academic Category</Label>
+                <Label className="text-xs font-semibold">{t("admin.academicCategory")}</Label>
                 <Select value={newCategoryId} onValueChange={setNewCategoryId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select discipline" />
+                    <SelectValue placeholder={t("admin.selectDiscipline")} />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((cat) => (
@@ -1974,7 +1960,7 @@ function AdminDashboardContent() {
               {/* Extended Book Metadata: ISBN, Publisher, Year, Pages, Total Copies, Featured */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-isbn" className="text-xs font-semibold">ISBN (Optional)</Label>
+                  <Label htmlFor="new-isbn" className="text-xs font-semibold">{t("admin.isbnOptional")}</Label>
                   <Input
                     id="new-isbn"
                     value={newIsbn}
@@ -1984,7 +1970,7 @@ function AdminDashboardContent() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-publisher" className="text-xs font-semibold">Publisher</Label>
+                  <Label htmlFor="new-publisher" className="text-xs font-semibold">{t("admin.publisher")}</Label>
                   <Input
                     id="new-publisher"
                     value={newPublisher}
@@ -1997,7 +1983,7 @@ function AdminDashboardContent() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-year" className="text-xs font-semibold">Published Year</Label>
+                  <Label htmlFor="new-year" className="text-xs font-semibold">{t("admin.publishedYear")}</Label>
                   <Input
                     id="new-year"
                     type="number"
@@ -2009,7 +1995,7 @@ function AdminDashboardContent() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-pages" className="text-xs font-semibold">Page Count</Label>
+                  <Label htmlFor="new-pages" className="text-xs font-semibold">{t("admin.pageCount")}</Label>
                   <Input
                     id="new-pages"
                     type="number"
@@ -2021,7 +2007,7 @@ function AdminDashboardContent() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-copies" className="text-xs font-semibold">Total Copies</Label>
+                  <Label htmlFor="new-copies" className="text-xs font-semibold">{t("admin.totalCopies")}</Label>
                   <Input
                     id="new-copies"
                     type="number"
@@ -2034,15 +2020,13 @@ function AdminDashboardContent() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/30 px-3 py-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
+              <label className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/30 px-3 py-2.5 cursor-pointer select-none">
+                <Checkbox
                   checked={newIsFeatured}
-                  onChange={(e) => setNewIsFeatured(e.target.checked)}
-                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                  onCheckedChange={(checked) => setNewIsFeatured(checked)}
                 />
                 <span className="text-xs font-medium text-foreground">
-                  Mark as Featured Book on Catalog
+                  {t("admin.markFeatured")}
                 </span>
               </label>
 
@@ -2050,7 +2034,7 @@ function AdminDashboardContent() {
               <div className="space-y-2 p-3 rounded-xl border border-dashed border-border/80 bg-muted/30">
                 <div className="flex items-center justify-between">
                   <Label className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
-                    <UploadCloud className="h-4 w-4 text-primary" /> Monograph Document Source
+                    <UploadCloud className="h-4 w-4 text-primary" /> {t("admin.docSource")}
                   </Label>
                   <div className="flex items-center bg-secondary rounded-lg p-0.5 border border-border/60 text-[11px]">
                     <button
@@ -2430,7 +2414,7 @@ function AdminDashboardContent() {
                                 onClick={() => handleSetPrimaryImage(img.id, false)}
                                 className="h-6 px-1.5 text-[9px] font-semibold rounded bg-white text-black hover:bg-white/90 cursor-pointer"
                               >
-                                Set Cover
+                                {t("admin.setCover")}
                               </Button>
                             )}
                             <Button
@@ -2487,8 +2471,8 @@ function AdminDashboardContent() {
                       ⚡
                     </span>
                     <div>
-                      <h4 className="text-xs font-semibold text-foreground">LibraCore AI Document Intelligence</h4>
-                      <p className="text-[10px] text-muted-foreground">Automated structured text parsing &amp; token-optimized indexing</p>
+                      <h4 className="text-xs font-semibold text-foreground">{t("admin.aiDocIntel")}</h4>
+                      <p className="text-[10px] text-muted-foreground">{t("admin.aiDocIntelSub")}</p>
                     </div>
                   </div>
                   <Button
@@ -2501,11 +2485,11 @@ function AdminDashboardContent() {
                   >
                     {markitdownProcessing ? (
                       <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Processing...
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("admin.processing")}
                       </>
                     ) : (
                       <>
-                        <Sparkles className="h-3.5 w-3.5" /> Auto-Process with LibraCore AI
+                        <Sparkles className="h-3.5 w-3.5" /> {t("admin.autoProcessAi")}
                       </>
                     )}
                   </Button>
@@ -2515,10 +2499,10 @@ function AdminDashboardContent() {
                   <div className="flex items-center justify-between flex-wrap gap-1 text-[11px] font-mono bg-background/80 border border-primary/20 rounded-lg p-2 text-foreground">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-primary">✓ Indexed:</span>
-                      <span>{markitdownMetrics.sectionsCount} Sections Extracted</span>
+                      <span>{n(markitdownMetrics.sectionsCount)} Sections Extracted</span>
                     </div>
                     <div className="font-semibold text-primary">
-                      Saved {markitdownMetrics.percentSaved}% Tokens ({markitdownMetrics.tokensUsed.toLocaleString()} vs ~{markitdownMetrics.estimatedOriginalTokens.toLocaleString()})
+                      Saved {n(markitdownMetrics.percentSaved)}% Tokens ({n(markitdownMetrics.tokensUsed)} vs ~{n(markitdownMetrics.estimatedOriginalTokens)})
                     </div>
                   </div>
                 )}
@@ -2527,7 +2511,7 @@ function AdminDashboardContent() {
               {/* LibraCore AI Description Generator */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="desc" className="text-xs font-semibold">Catalog Description</Label>
+                  <Label htmlFor="desc" className="text-xs font-semibold">{t("admin.catalogDesc")}</Label>
                   <Button
                     type="button"
                     variant="ghost"
@@ -2537,13 +2521,13 @@ function AdminDashboardContent() {
                     disabled={aiGenerating}
                   >
                     <Sparkles className="h-3 w-3" />
-                    {aiGenerating ? "Synthesizing with LibraCore AI..." : "✨ Auto-Generate with LibraCore AI"}
+                    {aiGenerating ? t("admin.synthesizingAi") : t("admin.autoGenAi")}
                   </Button>
                 </div>
                 <Textarea
                   id="desc"
                   rows={3}
-                  placeholder="Overview of this work, major takeaways, and conceptual chapters..."
+                  placeholder={t("admin.descPlaceholder")}
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
                 />
@@ -2551,7 +2535,7 @@ function AdminDashboardContent() {
 
               <DialogFooter className="pt-2">
                 <Button type="button" variant="outline" onClick={handleCloseNewBookModal}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -2560,10 +2544,10 @@ function AdminDashboardContent() {
                 >
                   {uploadingFiles ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" /> Uploading to Supabase...
+                      <Loader2 className="h-4 w-4 animate-spin" /> {t("admin.uploadingToSupabase")}
                     </>
                   ) : (
-                    "Publish Resource"
+                    t("admin.publishResource")
                   )}
                 </Button>
               </DialogFooter>
@@ -2575,15 +2559,15 @@ function AdminDashboardContent() {
         <Dialog open={editModalOpen} onOpenChange={(open) => { if (!open) handleCloseEditBookModal(); else setEditModalOpen(true); }}>
           <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold">Edit Monograph Metadata</DialogTitle>
+              <DialogTitle className="text-lg font-bold">{t("admin.editModalTitle")}</DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Update the scholarly title, author, academic discipline, and catalog description.
+                {t("admin.editModalDesc")}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleUpdateBook} className="space-y-4 py-2">
               <div className="space-y-1.5">
-                <Label htmlFor="edit-title" className="text-xs font-semibold">Title</Label>
+                <Label htmlFor="edit-title" className="text-xs font-semibold">{t("admin.colTitle")}</Label>
                 <Input
                   id="edit-title"
                   value={editTitle}
@@ -2594,7 +2578,7 @@ function AdminDashboardContent() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="edit-author" className="text-xs font-semibold">Author</Label>
+                <Label htmlFor="edit-author" className="text-xs font-semibold">{t("admin.colAuthor")}</Label>
                 <Input
                   id="edit-author"
                   value={editAuthor}
@@ -2605,10 +2589,10 @@ function AdminDashboardContent() {
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold">Academic Category</Label>
+                <Label className="text-xs font-semibold">{t("admin.academicCategory")}</Label>
                 <Select value={editCategoryId} onValueChange={setEditCategory}>
                   <SelectTrigger className="h-9 text-xs">
-                    <SelectValue placeholder="Select discipline" />
+                    <SelectValue placeholder={t("admin.selectDiscipline")} />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((cat) => (
@@ -2633,7 +2617,7 @@ function AdminDashboardContent() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-publisher" className="text-xs font-semibold">Publisher</Label>
+                  <Label htmlFor="edit-publisher" className="text-xs font-semibold">{t("admin.publisher")}</Label>
                   <Input
                     id="edit-publisher"
                     value={editPublisher}
@@ -2646,7 +2630,7 @@ function AdminDashboardContent() {
 
               <div className="grid grid-cols-3 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-year" className="text-xs font-semibold">Published Year</Label>
+                  <Label htmlFor="edit-year" className="text-xs font-semibold">{t("admin.publishedYear")}</Label>
                   <Input
                     id="edit-year"
                     type="number"
@@ -2658,7 +2642,7 @@ function AdminDashboardContent() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-pages" className="text-xs font-semibold">Page Count</Label>
+                  <Label htmlFor="edit-pages" className="text-xs font-semibold">{t("admin.pageCount")}</Label>
                   <Input
                     id="edit-pages"
                     type="number"
@@ -2669,7 +2653,7 @@ function AdminDashboardContent() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-copies" className="text-xs font-semibold">Total Copies</Label>
+                  <Label htmlFor="edit-copies" className="text-xs font-semibold">{t("admin.totalCopies")}</Label>
                   <Input
                     id="edit-copies"
                     type="number"
@@ -2682,15 +2666,13 @@ function AdminDashboardContent() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/30 px-3 py-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
+              <label className="flex items-center gap-2.5 rounded-xl border border-border/70 bg-muted/30 px-3 py-2.5 cursor-pointer select-none">
+                <Checkbox
                   checked={editIsFeatured}
-                  onChange={(e) => setEditIsFeatured(e.target.checked)}
-                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                  onCheckedChange={(checked) => setEditIsFeatured(checked)}
                 />
                 <span className="text-xs font-medium text-foreground">
-                  Mark as Featured Book on Catalog
+                  {t("admin.markFeatured")}
                 </span>
               </label>
 
@@ -2861,7 +2843,7 @@ function AdminDashboardContent() {
                                 onClick={() => handleSetPrimaryImage(img.id, true)}
                                 className="h-6 px-1.5 text-[9px] font-semibold rounded bg-white text-black hover:bg-white/90 cursor-pointer"
                               >
-                                Set Cover
+                                {t("admin.setCover")}
                               </Button>
                             )}
                             <Button
@@ -2911,7 +2893,7 @@ function AdminDashboardContent() {
 
 
               <div className="space-y-1.5">
-                <Label htmlFor="edit-desc" className="text-xs font-semibold">Catalog Description</Label>
+                <Label htmlFor="edit-desc" className="text-xs font-semibold">{t("admin.catalogDesc")}</Label>
                 <Textarea
                   id="edit-desc"
                   rows={4}
@@ -2923,11 +2905,11 @@ function AdminDashboardContent() {
 
               <DialogFooter className="pt-2">
                 <Button type="button" variant="outline" size="sm" onClick={handleCloseEditBookModal}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button type="submit" size="sm" disabled={savingEdit} className="bg-primary text-primary-foreground font-semibold">
                   {savingEdit ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-                  Save Changes
+                  {t("profile.saveChanges")}
                 </Button>
               </DialogFooter>
             </form>
@@ -2940,16 +2922,16 @@ function AdminDashboardContent() {
             <DialogHeader>
               <DialogTitle className="text-base font-bold flex items-center gap-2">
                 <FolderTree className="h-4 w-4 text-primary" />
-                Edit Category
+                {t("admin.editCategoryTitle")}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Update classification taxonomy, title, and descriptive overview.
+                {t("admin.editCategorySub")}
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleUpdateCategory} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="editCatName" className="text-xs font-semibold">Category Name</Label>
+                <Label htmlFor="editCatName" className="text-xs font-semibold">{t("admin.categoryName")}</Label>
                 <Input
                   id="editCatName"
                   value={editCatName}
@@ -2960,7 +2942,7 @@ function AdminDashboardContent() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="editCatDesc" className="text-xs font-semibold">Description</Label>
+                <Label htmlFor="editCatDesc" className="text-xs font-semibold">{t("collections.descOptional")}</Label>
                 <Input
                   id="editCatDesc"
                   value={editCatDesc}
@@ -2971,10 +2953,10 @@ function AdminDashboardContent() {
 
               <DialogFooter className="pt-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setEditCategoryOpen(false)}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button type="submit" size="sm" className="bg-primary text-primary-foreground font-semibold">
-                  Update Category
+                  {t("admin.updateCategory")}
                 </Button>
               </DialogFooter>
             </form>

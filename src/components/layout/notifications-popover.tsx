@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import {
   fetchUserNotifications,
@@ -39,15 +40,16 @@ import {
 export { type NotificationItem };
 
 const FILTER_TABS = [
-  { id: "all", label: "All" },
-  { id: "academic", label: "Library" },
-  { id: "ai", label: "AI" },
-  { id: "system", label: "System" },
+  { id: "all", key: "notifications.all" },
+  { id: "academic", key: "notifications.academic" },
+  { id: "ai", key: "notifications.ai" },
+  { id: "system", key: "notifications.system" },
 ] as const;
 
 export function NotificationsPopover() {
   const router = useRouter();
   const { user } = useAuth();
+  const { t, n } = useLanguage();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<"all" | "academic" | "system" | "ai">("all");
   const [open, setOpen] = useState(false);
@@ -222,11 +224,11 @@ export function NotificationsPopover() {
         <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
           <div className="flex items-center gap-2 min-w-0">
             <h3 className="text-sm font-semibold text-foreground tracking-tight">
-              Notifications
+              {t("notifications.title")}
             </h3>
             {unreadCount > 0 && (
               <span className="inline-flex h-5 items-center rounded-full bg-primary/12 px-2 text-[11px] font-medium text-primary tabular-nums">
-                {unreadCount} unread
+                {n(unreadCount)} {t("notifications.unread")}
               </span>
             )}
           </div>
@@ -237,10 +239,10 @@ export function NotificationsPopover() {
                 type="button"
                 onClick={markAllAsRead}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-                title="Mark all as read"
+                title={t("notifications.markAllRead")}
               >
                 <CheckCheck className="h-3.5 w-3.5" />
-                <span>Mark read</span>
+                <span>{t("notifications.markAllRead")}</span>
               </button>
             )}
 
@@ -258,11 +260,11 @@ export function NotificationsPopover() {
                     ? "bg-destructive/15 px-2.5 text-destructive hover:bg-destructive/20"
                     : "w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 )}
-                title={confirmClear ? "Click again to clear all notifications" : "Clear all notifications"}
-                aria-label={confirmClear ? "Confirm clear all notifications" : "Clear all notifications"}
+                title={confirmClear ? t("notifications.clearAllConfirm") : t("notifications.clearAll")}
+                aria-label={confirmClear ? t("notifications.clearAllConfirm") : t("notifications.clearAll")}
               >
                 {confirmClear ? (
-                  <span>Clear all?</span>
+                  <span>{t("notifications.clearAllConfirm")}</span>
                 ) : (
                   <Trash2 className="h-3.5 w-3.5" />
                 )}
@@ -293,7 +295,7 @@ export function NotificationsPopover() {
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
-                {tab.label}
+                {t(tab.key)}
               </button>
             );
           })}
@@ -307,12 +309,10 @@ export function NotificationsPopover() {
                 <Check className="h-5 w-5 text-emerald-500" />
               </div>
               <p className="text-sm font-medium text-foreground">
-                You&apos;re all caught up
+                {t("notifications.empty")}
               </p>
               <p className="mt-1 max-w-[240px] text-xs leading-relaxed text-muted-foreground">
-                {filter === "all"
-                  ? "Loan updates, waitlist alerts, and library notices will appear here."
-                  : `No ${FILTER_TABS.find((t) => t.id === filter)?.label.toLowerCase()} notifications right now.`}
+                {t("notifications.emptyDesc")}
               </p>
             </div>
           ) : (
@@ -402,7 +402,7 @@ export function NotificationsPopover() {
             onClick={() => setOpen(false)}
             className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:bg-primary/10 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span>My Borrowed Books</span>
+            <span>{t("sidebar.loans")}</span>
             <ChevronRight className="h-3.5 w-3.5" />
           </Link>
           <Link
@@ -410,7 +410,7 @@ export function NotificationsPopover() {
             onClick={() => setOpen(false)}
             className="inline-flex h-8 items-center rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            Workspace
+            {t("notifications.workspace")}
           </Link>
         </div>
       </DropdownMenuContent>

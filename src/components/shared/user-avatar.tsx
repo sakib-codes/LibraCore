@@ -12,6 +12,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function UserAvatar({
@@ -25,6 +26,7 @@ export function UserAvatar({
   className?: string;
   previewable?: boolean;
 }) {
+  const { t } = useLanguage();
   const [previewOpen, setPreviewOpen] = useState(false);
 
   // Validate photo URL: ensure it is a real image and not a dummy Unsplash photo
@@ -80,7 +82,7 @@ export function UserAvatar({
               {name}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              User photo preview
+              {t("profile.photoPreview")}
             </DialogDescription>
           </DialogHeader>
 
@@ -94,7 +96,7 @@ export function UserAvatar({
             <Button type="button" variant="outline" size="sm" asChild>
               <a href={path!} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                View full image
+                {t("profile.viewFullImage")}
               </a>
             </Button>
             <Button
@@ -103,7 +105,7 @@ export function UserAvatar({
               size="sm"
               onClick={() => setPreviewOpen(false)}
             >
-              Close
+              {t("profile.close")}
             </Button>
           </div>
         </DialogContent>

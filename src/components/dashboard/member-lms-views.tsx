@@ -34,9 +34,11 @@ import {
 } from "@/lib/lms";
 import { useCurrency } from "@/lib/currency";
 import { useLibrarySettings } from "@/lib/library-settings";
+import { useLanguage } from "@/lib/i18n";
 
 export function MemberLoansView() {
   const { user } = useAuth();
+  const { t, n } = useLanguage();
   const { format } = useCurrency();
   const { settings } = useLibrarySettings();
   const maxActiveLoans = settings.maxActiveLoans || MAX_ACTIVE_LOANS_PER_USER;
@@ -101,15 +103,15 @@ export function MemberLoansView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-border/60">
         <div>
           <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-            Borrowed Books
+            {t("dashboard.borrowedTitle")}
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-            Free {defaultLoanDays}-day digital loans · Late return fee: <strong className="text-foreground">{dailyFineLabel}/day</strong> after due date.
+            {defaultLoanDays}d · <strong className="text-foreground">{dailyFineLabel}/day</strong>
           </p>
         </div>
         <Button asChild size="sm" className="rounded-xl">
           <Link href="/">
-            <BookOpen className="h-3.5 w-3.5 mr-1.5" /> Browse Catalog
+            <BookOpen className="h-3.5 w-3.5 mr-1.5" /> {t("dashboard.browseCatalog")}
           </Link>
         </Button>
       </div>
@@ -118,45 +120,45 @@ export function MemberLoansView() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-            Active Loans
+            {t("dashboard.activeLoans")}
           </p>
           <p className="text-2xl font-semibold tabular-nums mt-1">
-            {activeLoans.length}
+            {n(activeLoans.length)}
             <span className="text-xs font-medium text-muted-foreground ml-1">
-              / {maxActiveLoans}
+              / {n(maxActiveLoans)}
             </span>
           </p>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-            Overdue Items
+            {t("dashboard.overdueItems")}
           </p>
           <p className="text-2xl font-semibold tabular-nums mt-1 text-amber-600 dark:text-amber-400">
-            {activeLoans.filter((l) => l.status === "overdue").length}
+            {n(activeLoans.filter((l) => l.status === "overdue").length)}
           </p>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-            Unpaid Fines
+            {t("dashboard.unpaidFines")}
           </p>
           <p className="text-2xl font-semibold tabular-nums mt-1">
-            {format(totalFines)}
+            {n(format(totalFines))}
           </p>
         </div>
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center py-12 text-xs text-muted-foreground gap-2">
-          <Loader2 className="h-4 w-4 animate-spin text-primary" /> Loading borrowed books...
+          <Loader2 className="h-4 w-4 animate-spin text-primary" />
         </div>
       ) : activeLoans.length === 0 ? (
         <EmptyState
           icon={BookOpen}
-          title="No active borrowed books"
-          description={`Borrow any available book from the catalog to read and track its ${defaultLoanDays}-day due date here.`}
+          title={t("dashboard.noActiveLoans")}
+          description={t("dashboard.subtitle")}
           action={
             <Button asChild size="sm">
-              <Link href="/">Explore Library Catalog</Link>
+              <Link href="/">{t("dashboard.exploreCatalog")}</Link>
             </Button>
           }
         />
@@ -229,7 +231,7 @@ export function MemberLoansView() {
                     className="gap-1.5 text-xs"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Return
+                    {t("lms.returnBtn")}
                   </Button>
                 </div>
               </div>
@@ -241,7 +243,7 @@ export function MemberLoansView() {
       {returnedLoans.length > 0 && (
         <div className="space-y-2 pt-4 border-t border-border/60">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Returned History ({returnedLoans.length})
+            {t("lms.returnedHistory")} ({n(returnedLoans.length)})
           </h2>
           <div className="space-y-2">
             {returnedLoans.slice(0, 8).map((loan) => (
@@ -254,27 +256,27 @@ export function MemberLoansView() {
                     {loan.book_title}
                   </Link>
                   <span className="text-muted-foreground ml-2 tabular-nums">
-                    Returned {loan.returned_at ? new Date(loan.returned_at).toLocaleDateString() : "-"}
+                    {t("lms.returned")} {loan.returned_at ? n(new Date(loan.returned_at).toLocaleDateString()) : "-"}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   {loan.fine_status === "unpaid" && loan.fine_amount > 0 && (
                     <Badge variant="destructive" className="text-[10px] tabular-nums">
-                      Unpaid Fine · {format(loan.fine_amount)}
+                      {t("circ.unpaidFines")} · {n(format(loan.fine_amount))}
                     </Badge>
                   )}
                   {loan.fine_status === "paid" && (
                     <Badge variant="outline" className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                      Fine Paid
+                      {t("circ.finePaid")}
                     </Badge>
                   )}
                   {loan.fine_status === "waived" && (
                     <Badge variant="secondary" className="text-[10px]">
-                      Fine Waived
+                      {t("circ.fineWaived")}
                     </Badge>
                   )}
                   <Badge variant="outline" className="text-[10px]">
-                    Returned
+                    {t("lms.returned")}
                   </Badge>
                 </div>
               </div>
@@ -288,6 +290,7 @@ export function MemberLoansView() {
 
 export function MemberRequestsView() {
   const { user, profile } = useAuth();
+  const { t, n } = useLanguage();
   const [requests, setRequests] = useState<BookRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -344,10 +347,10 @@ export function MemberRequestsView() {
     <div className="space-y-6">
       <div className="pb-3.5 border-b border-border/60">
         <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
-          Book Acquisition Requests
+          {t("dashboard.requestsTitle")}
         </h1>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Can&apos;t find a book in the catalog? Request it and librarians will review it for addition.
+          {t("dashboard.requestsSub")}
         </p>
       </div>
 
@@ -357,27 +360,27 @@ export function MemberRequestsView() {
         className="rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-4 shadow-2xs"
       >
         <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-          <Plus className="h-4 w-4 text-primary" /> Request a New Book
+          <Plus className="h-4 w-4 text-primary" /> {t("dashboard.requestNewBook")}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="space-y-1.5">
-            <Label htmlFor="req-title" className="text-xs">Book Title *</Label>
+            <Label htmlFor="req-title" className="text-xs">{t("dashboard.bookTitle")} *</Label>
             <Input
               id="req-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., Designing Data-Intensive Applications"
+              placeholder={t("dashboard.bookTitle")}
               required
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="req-author" className="text-xs">Author *</Label>
+            <Label htmlFor="req-author" className="text-xs">{t("dashboard.author")} *</Label>
             <Input
               id="req-author"
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
-              placeholder="e.g., Martin Kleppmann"
+              placeholder={t("dashboard.author")}
               required
             />
           </div>
@@ -385,21 +388,21 @@ export function MemberRequestsView() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="space-y-1.5">
-            <Label htmlFor="req-isbn" className="text-xs">ISBN (Optional)</Label>
+            <Label htmlFor="req-isbn" className="text-xs">{t("dashboard.isbnOptional")}</Label>
             <Input
               id="req-isbn"
               value={isbn}
               onChange={(e) => setIsbn(e.target.value)}
-              placeholder="978-1449373320"
+              placeholder="978-..."
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="req-notes" className="text-xs">Course / Reason (Optional)</Label>
+            <Label htmlFor="req-notes" className="text-xs">{t("dashboard.reasonOptional")}</Label>
             <Textarea
               id="req-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Why this book would help your studies..."
+              placeholder={t("dashboard.reasonOptional")}
               rows={2}
               className="resize-none text-xs sm:text-sm"
             />
@@ -409,7 +412,7 @@ export function MemberRequestsView() {
         <div className="flex justify-end">
           <Button type="submit" disabled={submitting} className="gap-2 rounded-xl">
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            Submit Request
+            {t("dashboard.submitRequest")}
           </Button>
         </div>
       </form>
@@ -417,15 +420,15 @@ export function MemberRequestsView() {
       {/* Submitted Requests */}
       <div className="space-y-2.5">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Your Requests ({requests.length})
+          {t("dashboard.yourRequests")} ({n(requests.length)})
         </h2>
         {loading ? (
           <div className="flex items-center justify-center py-8 text-xs text-muted-foreground gap-2">
-            <Loader2 className="h-4 w-4 animate-spin text-primary" /> Loading requests...
+            <Loader2 className="h-4 w-4 animate-spin text-primary" /> {t("lms.loadingRequests")}
           </div>
         ) : requests.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border/80 p-8 text-center text-xs text-muted-foreground">
-            You haven&apos;t submitted any book requests yet.
+            {t("lms.noRequestsYet")}
           </div>
         ) : (
           <div className="space-y-2.5">

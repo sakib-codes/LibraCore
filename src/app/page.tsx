@@ -43,7 +43,7 @@ function CatalogHome() {
   const queryParam = searchParams.get("q") || "";
   const categoryParam = searchParams.get("category") || "all";
   const { user, profile } = useAuth();
-  const { t } = useLanguage();
+  const { t, n } = useLanguage();
 
   const [books, setBooks] = useState<(Book & { categories?: Category | null })[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -213,12 +213,12 @@ function CatalogHome() {
         <aside className="w-full lg:w-[310px] xl:w-[340px] 2xl:w-[360px] shrink-0 lg:h-full lg:overflow-y-auto lg:scrollbar-none space-y-3.5 pr-1 pb-4">
           {/* Repository Search Card matching Image 5 */}
           <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
-            <h3 className="font-bold text-sm text-foreground tracking-tight">Repository Search</h3>
+            <h3 className="font-bold text-sm text-foreground tracking-tight">{t("catalog.repositorySearch")}</h3>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder="Filter monographs by keyword..."
+                placeholder={t("catalog.filterPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 pr-3 h-10 text-xs rounded-xl bg-muted/40 border-border/70"
@@ -241,7 +241,7 @@ function CatalogHome() {
                 }}
                 className="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-medium hover:bg-emerald-500/20 transition-colors"
               >
-                Open Access
+                {t("filter.openAccess")}
               </button>
               <button
                 type="button"
@@ -251,7 +251,7 @@ function CatalogHome() {
                 }}
                 className="rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 px-2.5 py-1 text-[11px] font-medium hover:bg-amber-500/20 transition-colors"
               >
-                Audio Lectures
+                {t("catalog.audioLectures")}
               </button>
             </div>
           </div>
@@ -259,8 +259,7 @@ function CatalogHome() {
           {/* Active Disciplines Card */}
           <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-3.5">
             <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
-              <h3 className="font-semibold text-sm text-foreground tracking-tight">Academic Disciplines</h3>
-              <span className="text-[11px] text-muted-foreground">Holdings Index</span>
+              <h3 className="font-semibold text-sm text-foreground tracking-tight">{t("catalog.categoriesLabel")}</h3>
             </div>
 
             <div className="space-y-1.5 text-xs">
@@ -279,9 +278,9 @@ function CatalogHome() {
                       selectedCategory === "all" ? "bg-primary" : "bg-muted-foreground/40"
                     )}
                   />
-                  <span className="truncate">All Disciplines</span>
+                  <span className="truncate">{t("catalog.allCategories")}</span>
                 </div>
-                <span className="text-muted-foreground tabular-nums text-[11px] shrink-0 ml-2">{books.length}</span>
+                <span className="text-muted-foreground tabular-nums text-[11px] shrink-0 ml-2">{n(books.length)}</span>
               </button>
 
               {categories.slice(0, 5).map((cat) => {
@@ -306,7 +305,7 @@ function CatalogHome() {
                       />
                       <span className="truncate">{cat.name}</span>
                     </div>
-                    <span className="text-muted-foreground tabular-nums text-[11px] shrink-0 ml-2">{count}</span>
+                    <span className="text-muted-foreground tabular-nums text-[11px] shrink-0 ml-2">{n(count)}</span>
                   </button>
                 );
               })}
@@ -359,7 +358,7 @@ function CatalogHome() {
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary text-[10px] font-medium px-2 py-0.2 shrink-0 whitespace-nowrap">
-                            {feat.is_featured ? "Featured" : "Curated"}
+                            {feat.is_featured ? t("catalog.featured") : t("catalog.curated")}
                           </span>
                           <FileTypeBadge type={feat.file_type} className="text-[9.5px] py-0 px-1.5 h-4 shrink-0" />
                         </div>
@@ -370,7 +369,7 @@ function CatalogHome() {
 
                         <div className="flex items-center justify-between gap-2 pt-0.5">
                           <p className="text-[11px] text-muted-foreground truncate font-normal min-w-0">
-                            {feat.author || "Faculty Author"}
+                            {feat.author || t("catalog.facultyAuthor")}
                           </p>
                           <span className="text-[11px] text-primary/90 group-hover:text-primary font-medium shrink-0 flex items-center gap-0.5">
                             {t("catalog.read")} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
@@ -396,7 +395,7 @@ function CatalogHome() {
                   {t("catalog.title")}
                 </h2>
                 <p className="text-xs text-muted-foreground pt-0.5">
-                  {t("catalog.showingPrefix")} {filteredBooks.length} {t("catalog.showingSuffix")}
+                  {t("catalog.showingPrefix")} {n(filteredBooks.length)} {t("catalog.showingSuffix")}
                 </p>
               </div>
 
@@ -427,8 +426,8 @@ function CatalogHome() {
                         ? "bg-card text-foreground shadow-2xs"
                         : "text-muted-foreground hover:text-foreground"
                     )}
-                    title="Compact Grid View"
-                    aria-label="Compact Grid View"
+                    title={t("catalog.gridView")}
+                    aria-label={t("catalog.gridView")}
                   >
                     <LayoutGrid className="h-4 w-4" />
                   </button>
@@ -441,8 +440,8 @@ function CatalogHome() {
                         ? "bg-card text-foreground shadow-2xs"
                         : "text-muted-foreground hover:text-foreground"
                     )}
-                    title="Dense Scholarly List View"
-                    aria-label="Dense Scholarly List View"
+                    title={t("catalog.listView")}
+                    aria-label={t("catalog.listView")}
                   >
                     <List className="h-4 w-4" />
                   </button>
@@ -458,13 +457,13 @@ function CatalogHome() {
                 </span>
                 {selectedCategory !== "all" && (
                   <Badge variant="outline" className="text-[11px] bg-card gap-1.5 py-0.5 border-border shadow-2xs">
-                    <span className="font-semibold text-primary">Discipline:</span>
+                    <span className="font-semibold text-primary">{t("catalog.discipline")}:</span>
                     <span>{categories.find((c) => c.id === selectedCategory || c.slug === selectedCategory)?.name || selectedCategory}</span>
                     <button
                       type="button"
                       onClick={() => setSelectedCategory("all")}
-                      title="Clear discipline filter"
-                      aria-label="Clear discipline filter"
+                      title={t("catalog.clearAll")}
+                      aria-label={t("catalog.clearAll")}
                       className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <X className="h-3 w-3" />
@@ -473,12 +472,12 @@ function CatalogHome() {
                 )}
                 {(filterCriteria.minYear > 2010 || filterCriteria.maxYear < 2026) && (
                   <Badge variant="outline" className="text-[11px] bg-card gap-1.5 py-0.5 border-border shadow-2xs">
-                    <span>Year: {filterCriteria.minYear}–{filterCriteria.maxYear}</span>
+                    <span>{t("catalog.yearLabel")}: {filterCriteria.minYear}–{filterCriteria.maxYear}</span>
                     <button
                       type="button"
                       onClick={() => setFilterCriteria({ ...filterCriteria, minYear: 2010, maxYear: 2026 })}
-                      title="Clear year filter"
-                      aria-label="Clear year filter"
+                      title={t("catalog.clearAll")}
+                      aria-label={t("catalog.clearAll")}
                       className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <X className="h-3 w-3" />
@@ -487,7 +486,7 @@ function CatalogHome() {
                 )}
                 {filterCriteria.accessTier !== "all" && (
                   <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
-                    <span>Tier: {filterCriteria.accessTier === "open-access" ? "Open Access" : "Peer Reviewed"}</span>
+                    <span>{t("catalog.tierLabel")}: {filterCriteria.accessTier === "open-access" ? t("filter.openAccess") : t("filter.peerReviewed")}</span>
                     <X
                       className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
                       onClick={() => setFilterCriteria({ ...filterCriteria, accessTier: "all" })}
@@ -496,7 +495,7 @@ function CatalogHome() {
                 )}
                 {filterCriteria.format !== "ALL" && (
                   <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
-                    <span>Format: {filterCriteria.format}</span>
+                    <span>{t("catalog.formatLabel")}: {filterCriteria.format}</span>
                     <X
                       className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
                       onClick={() => {
@@ -508,7 +507,7 @@ function CatalogHome() {
                 )}
                 {filterCriteria.sortBy !== "popular" && (
                   <Badge variant="outline" className="text-[11px] bg-card gap-1 py-0.5 border-border">
-                    <span>Sort: {filterCriteria.sortBy}</span>
+                    <span>{t("catalog.sortLabel")}: {filterCriteria.sortBy}</span>
                     <X
                       className="h-3 w-3 cursor-pointer text-muted-foreground hover:text-foreground"
                       onClick={() => setFilterCriteria({ ...filterCriteria, sortBy: "popular" })}
@@ -525,7 +524,7 @@ function CatalogHome() {
                   }}
                   className="text-[11px] text-muted-foreground hover:text-primary underline ml-auto font-medium"
                 >
-                  Clear All
+                  {t("catalog.clearAll")}
                 </button>
               </div>
             )}
@@ -567,18 +566,14 @@ function CatalogHome() {
             ) : books.length === 0 ? (
               <EmptyState
                 icon={BookOpen}
-                title="Academic Repository Initializing"
-                description={
-                  profile?.role === "admin"
-                    ? "No monographs have been registered in the digital library yet. Access the Administrator Console to upload manuscripts, PDF files, covers, and audio lectures."
-                    : "No monographs have been cataloged yet. Faculty administrators are actively indexing institutional digital holdings."
-                }
+                title={t("catalog.noBooksTitle")}
+                description={t("catalog.noBooksDesc")}
                 action={
                   profile?.role === "admin" ? (
                     <Button size="sm" asChild>
                       <Link href="/admin?tab=books">
                         <BookOpen className="h-4 w-4 mr-2" />
-                        Upload New Monograph
+                        {t("catalog.uploadNew")}
                       </Link>
                     </Button>
                   ) : (
@@ -588,7 +583,7 @@ function CatalogHome() {
                       onClick={() => window.location.reload()}
                     >
                       <RotateCcw className="h-4 w-4 mr-2" />
-                      Refresh Repository
+                      {t("catalog.refreshRepo")}
                     </Button>
                   )
                 }
@@ -596,8 +591,8 @@ function CatalogHome() {
             ) : (
               <EmptyState
                 icon={BookOpen}
-                title="No matching scholarly texts found"
-                description="Try clearing your search filters or select All Disciplines."
+                title={t("catalog.noMatchTitle")}
+                description={t("catalog.noMatchDesc")}
                 action={
                   <Button
                     size="sm"
@@ -608,7 +603,7 @@ function CatalogHome() {
                       setFilterCriteria(DEFAULT_FILTER_CRITERIA);
                     }}
                   >
-                    Reset Filters
+                    {t("catalog.resetFilters")}
                   </Button>
                 }
               />
@@ -639,17 +634,22 @@ function CatalogHome() {
 }
 
 export default function HomePage() {
-  const { user, loading } = useAuth();
+  const { user, loading, signingOut } = useAuth();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // During SSR and before client mount: render a neutral full-screen loader.
-  // This prevents logged-in users from ever seeing the landing page flash.
-  if (!mounted || loading) {
-    return <PrecisionCenteredLoader label="Initializing LibraCore..." fullScreen />;
+  // During SSR, mount, loading, or active sign-out: render a neutral full-screen loader.
+  // Prevents logged-in users or signing-out users from ever seeing a landing page flash.
+  if (!mounted || loading || signingOut) {
+    return (
+      <PrecisionCenteredLoader
+        label={signingOut ? "Signing out..." : "Initializing LibraCore..."}
+        fullScreen
+      />
+    );
   }
 
   // If user is authenticated, render the Monograph Catalog Explorer

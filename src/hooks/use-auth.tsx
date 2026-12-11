@@ -26,6 +26,7 @@ export interface AuthContextValue {
   profile: Profile | null;
   role: AppRole | null;
   loading: boolean;
+  signingOut: boolean;
   isAdmin: boolean;
   isSuspended: boolean;
   signIn: (email: string, password?: string) => Promise<{ error: Error | null; role: AppRole }>;
@@ -227,6 +228,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [signingOut, setSigningOut] = useState<boolean>(false);
 
   // Apply stored session data to state
   const applySessionData = useCallback((data: StoredSessionData) => {
@@ -505,10 +507,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    setSigningOut(true);
+    setSessionCookie(null);
     try {
-      // Race timeout guard (1500ms) so network stalls or browser lock issues never stall logout
+      // Race timeout guard (1200ms) so network stalls or browser lock issues never stall logout
       const signOutPromise = supabase.auth.signOut();
-      const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 1500));
+      const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 1200));
       await Promise.race([signOutPromise, timeoutPromise]);
     } catch (err) {
       console.warn("Supabase auth signOut warning:", err);
@@ -666,14 +670,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (isMounted) setLoading(false);
     }
 
-    // Call getSession with a race timeout guard (1000ms) to ensure Brave Browser or slow locks never stall rendering
-    const sessionPromise = supabase.auth.getSession();
-    const timeoutPromise = new Promise<{ data: { session: null }; error: null }>((resolve) =>
-      setTimeout(() => resolve({ data: { session: null }, error: null }), 1000)
+    // Call getSession with a race timeout guard (2500ms) so slow locks never stall rendering,
+    // while distinguishing a real null session from a timeout so stale ghost sessions get cleared.
+    const sessionPromise = supabase.auth
+      .getSession()
+      .then((res) => ({ timedOut: false, data: res.data, error: res.error }));
+    const timeoutPromise = new Promise<{ timedOut: true; data: { session: null }; error: null }>((resolve) =>
+      setTimeout(() => resolve({ timedOut: true, data: { session: null }, error: null }), 2500)
     );
 
     Promise.race([sessionPromise, timeoutPromise])
-      .then(async ({ data }: any) => {
+      .then(async ({ timedOut, data }: any) => {
         if (!isMounted) return;
         const initialSession = data?.session;
         if (initialSession?.user) {
@@ -681,6 +688,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(initialSession.user);
           // Sync profile in background without blocking rendering
           syncUserProfile(initialSession.user).catch(() => {});
+        } else if (!timedOut) {
+          // Real Supabase session is gone/expired — clear any stale localStorage ghost session
+          // so the UI never pretends to be logged in and surprise-redirects on /admin.
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+          setRole(null);
+          setSessionCookie(null);
         }
         setLoading(false);
       })
@@ -697,14 +712,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(nextSession.user);
         syncUserProfile(nextSession.user).catch(() => {});
         setLoading(false);
-      } else if (event === "SIGNED_OUT") {
+      } else if (event === "SIGNED_OUT" || event === "INITIAL_SESSION") {
         setSession(null);
         setUser(null);
         setProfile(null);
         setRole(null);
         setSessionCookie(null);
-        setLoading(false);
-      } else if (event === "INITIAL_SESSION") {
         setLoading(false);
       }
     });
@@ -812,6 +825,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     profile,
     role,
     loading,
+    signingOut,
     isAdmin: role === "admin",
     isSuspended: profile?.is_suspended ?? false,
     signIn,

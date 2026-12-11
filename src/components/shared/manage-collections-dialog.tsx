@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import {
   createUserCollection,
   deleteUserCollection,
@@ -49,6 +50,7 @@ export function ManageCollectionsDialog({
   userId,
 }: ManageCollectionsDialogProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const notifyUpdated = () => {
     onCollectionsUpdated?.();
     onCollectionsChange?.();
@@ -118,9 +120,9 @@ export function ManageCollectionsDialog({
               <FolderKanban className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-base font-bold truncate">Manage Research Collections</DialogTitle>
+              <DialogTitle className="text-base font-bold truncate">{t("collections.manageTitle")}</DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground truncate">
-                Organize your thematic reading lists, syllabus dossiers, and research archives.
+                {t("dashboard.collectionsSub")}
               </DialogDescription>
             </div>
           </div>
@@ -153,7 +155,7 @@ export function ManageCollectionsDialog({
                             variant="outline"
                             className="text-[10px] py-0 px-1.5 font-mono text-muted-foreground border-border/80 shrink-0"
                           >
-                            {col.book_count} {col.book_count === 1 ? "book" : "books"}
+                            {col.book_count} {col.book_count === 1 ? t("collections.bookSingular") : t("collections.bookPlural")}
                           </Badge>
                         </div>
                         {col.description && (
@@ -166,12 +168,12 @@ export function ManageCollectionsDialog({
 
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="icon"
                       disabled={deletingId === col.id}
                       onClick={() => handleDelete(col.id, col.name)}
-                      className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 shrink-0"
-                      title="Delete Collection"
+                      className="h-9 w-9 rounded-lg border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground shrink-0"
+                      title={t("collections.deleteCollection")}
                     >
                       {deletingId === col.id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -185,9 +187,9 @@ export function ManageCollectionsDialog({
             ) : (
               <div className="text-center py-6 border border-dashed rounded-xl">
                 <FolderOpen className="h-8 w-8 mx-auto text-muted-foreground/50 mb-1.5" />
-                <p className="text-xs font-semibold text-foreground">No Collections Created</p>
+                <p className="text-xs font-semibold text-foreground">{t("collections.noCollectionsManage")}</p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Create custom collections below to categorize your saved monographs.
+                  {t("collections.noCollectionsManageDesc")}
                 </p>
               </div>
             )}
@@ -202,7 +204,7 @@ export function ManageCollectionsDialog({
               onClick={() => setShowCreateForm(true)}
               className="w-full text-xs font-semibold gap-1.5 border-dashed hover:border-primary/50 text-muted-foreground hover:text-foreground"
             >
-              <Plus className="h-3.5 w-3.5 text-primary" /> Create New Collection
+              <Plus className="h-3.5 w-3.5 text-primary" /> {t("collections.createNew")}
             </Button>
           ) : (
             <form
@@ -210,23 +212,23 @@ export function ManageCollectionsDialog({
               className="rounded-xl border border-border/80 bg-card p-4 space-y-3.5 shadow-2xs"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-foreground">Create Collection</span>
+                <span className="text-xs font-bold text-foreground">{t("collections.createBtn")}</span>
                 <button
                   type="button"
                   onClick={() => setShowCreateForm(false)}
                   className="text-[11px] text-muted-foreground hover:text-foreground"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               </div>
 
               <div className="space-y-1">
                 <Label htmlFor="manage-col-name" className="text-[11px] font-semibold">
-                  Collection Title
+                  {t("collections.titleLabel")}
                 </Label>
                 <Input
                   id="manage-col-name"
-                  placeholder="e.g. Distributed Consensus Systems"
+                  placeholder={t("collections.titlePlaceholder")}
                   value={newColName}
                   onChange={(e) => setNewColName(e.target.value)}
                   className="h-8 text-xs"
@@ -237,11 +239,11 @@ export function ManageCollectionsDialog({
 
               <div className="space-y-1">
                 <Label htmlFor="manage-col-desc" className="text-[11px] font-semibold">
-                  Description
+                  {t("collections.descOptional")}
                 </Label>
                 <Input
                   id="manage-col-desc"
-                  placeholder="e.g. Research materials for upcoming dissertation"
+                  placeholder={t("collections.manageDescPlaceholder")}
                   value={newColDesc}
                   onChange={(e) => setNewColDesc(e.target.value)}
                   className="h-8 text-xs"
@@ -249,7 +251,7 @@ export function ManageCollectionsDialog({
               </div>
 
               <div className="space-y-1.5">
-                <Label className="text-[11px] font-semibold">Color Tag</Label>
+                <Label className="text-[11px] font-semibold">{t("collections.colorTag")}</Label>
                 <div className="flex items-center gap-2">
                   {(Object.keys(COLLECTION_COLORS) as CollectionColor[]).map((colorKey) => {
                     const c = COLLECTION_COLORS[colorKey];
@@ -278,7 +280,7 @@ export function ManageCollectionsDialog({
                 className="w-full text-xs font-semibold bg-primary text-primary-foreground gap-1.5"
               >
                 {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                Create Collection
+                {t("collections.createBtn")}
               </Button>
             </form>
           )}
@@ -292,7 +294,7 @@ export function ManageCollectionsDialog({
             onClick={() => onOpenChange(false)}
             className="text-xs"
           >
-            Done
+            {t("filter.apply")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -123,15 +123,15 @@ export default function CategoriesPage() {
       ) : categories.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border/80 p-12 text-center space-y-3">
           <FolderOpen className="h-10 w-10 text-muted-foreground mx-auto" />
-          <h3 className="text-base font-bold text-foreground">No Categories Defined</h3>
+          <h3 className="text-base font-bold text-foreground">{t("categories.emptyTitle")}</h3>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             {profile?.role === "admin"
-              ? "No discipline taxonomies exist yet. Add categories from the Admin Console."
-              : "Academic categories are being configured by institutional librarians."}
+              ? t("categories.emptyAdmin")
+              : t("categories.emptyMember")}
           </p>
           {profile?.role === "admin" && (
             <Button size="sm" asChild className="mt-2">
-              <Link href="/admin?tab=categories">Go to Category Manager</Link>
+              <Link href="/admin?tab=categories">{t("categories.goToManager")}</Link>
             </Button>
           )}
         </div>
@@ -173,7 +173,7 @@ export default function CategoriesPage() {
                     className="w-full justify-between text-xs font-semibold text-primary hover:text-primary hover:bg-primary/5 p-2 rounded-lg"
                   >
                     <Link href={`/?category=${cat.id}`}>
-                      <span>Explore Shelves</span>
+                      <span>{t("categories.exploreShelves")}</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                     </Link>
                   </Button>

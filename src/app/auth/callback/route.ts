@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { checkUserHasPassword } from "@/lib/auth-password";
 import type { Database } from "@/integrations/supabase/types";
 
 export const dynamic = "force-dynamic";
@@ -150,6 +151,14 @@ export async function GET(request: NextRequest) {
           .replace(/\u2028/g, "\\u2028")
           .replace(/\u2029/g, "\\u2029");
 
+      // First-time OAuth users without a password are offered an optional password setup screen once
+      const hasExistingPassword = await checkUserHasPassword(supabase, user);
+      const needsPasswordSetup =
+        !hasExistingPassword && !user.user_metadata?.password_setup_prompted;
+      const finalRedirectUrl = needsPasswordSetup
+        ? `${targetOrigin}/auth/setup-password?next=${encodeURIComponent(next)}`
+        : redirectUrl;
+
       // Build HTML hydration bridge response with Set-Cookie headers
       const html = `<!DOCTYPE html>
 <html lang="en">
@@ -178,7 +187,7 @@ export async function GET(request: NextRequest) {
       } catch (e) {
         console.warn("[OAuth Bridge] Storage write notice:", e);
       }
-      window.location.replace(${safeInlineJson(redirectUrl)});
+      window.location.replace(${safeInlineJson(finalRedirectUrl)});
     })();
   </script>
 </body>

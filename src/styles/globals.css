@@ -13,6 +13,22 @@ html[lang="bn"] body {
   letter-spacing: 0;
 }
 
+/* Gentle optical bump only for micro px labels — never touch root rem size so layout never shifts */
+html[data-locale="bn"] .text-\[10px\],
+html[lang="bn"] .text-\[10px\] {
+  font-size: 11px;
+}
+
+html[data-locale="bn"] .text-\[10\.5px\],
+html[lang="bn"] .text-\[10\.5px\] {
+  font-size: 11.5px;
+}
+
+html[data-locale="bn"] .text-\[11px\],
+html[lang="bn"] .text-\[11px\] {
+  font-size: 12px;
+}
+
 @layer base {
   :root {
     --radius: 0.75rem;

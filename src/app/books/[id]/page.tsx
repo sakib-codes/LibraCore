@@ -24,14 +24,6 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Breadcrumb,
-  BreadcrumbList,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { BookPreviewReader } from "@/components/shared/book-preview-reader";
 import { BookAiPanel } from "@/components/shared/book-ai-panel";
 import { BookReviewsSection } from "@/components/shared/book-reviews-section";
@@ -39,6 +31,7 @@ import { AddToCollectionDialog } from "@/components/shared/add-to-collection-dia
 import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 import { getAllCoverImages } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import { addNotification } from "@/lib/notifications";
 import {
@@ -75,6 +68,7 @@ function BookDetailContent() {
   const parsedPage = pageParam ? parseInt(pageParam, 10) : NaN;
   const initialPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : undefined;
   const { user, profile, loading: authLoading } = useAuth();
+  const { t, n } = useLanguage();
   const { format } = useCurrency();
   const { settings } = useLibrarySettings();
   const defaultLoanDays = settings.defaultLoanDays || 14;
@@ -388,13 +382,13 @@ function BookDetailContent() {
         <div className="h-16 w-16 rounded-2xl bg-muted/40 border border-border/80 flex items-center justify-center text-muted-foreground">
           <BookOpen className="h-8 w-8" />
         </div>
-        <h2 className="text-xl font-bold tracking-tight text-foreground">Publication Not Found</h2>
+        <h2 className="text-xl font-bold tracking-tight text-foreground">{t("book.notFound")}</h2>
         <p className="text-xs text-muted-foreground max-w-md">
           The requested monograph could not be located in the institutional repository catalog. It may have been archived or removed by administrators.
         </p>
         <Button asChild size="sm" className="mt-2">
           <Link href="/">
-            <ArrowLeft className="h-4 w-4 mr-2" /> Return to Catalog
+            <ArrowLeft className="h-4 w-4 mr-2" /> {t("book.returnToCatalog")}
           </Link>
         </Button>
       </div>
@@ -403,27 +397,6 @@ function BookDetailContent() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Breadcrumb Navigation matching Image 2 */}
-      <Breadcrumb>
-        <BreadcrumbList className="text-xs">
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/" className="hover:text-foreground">Catalog</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink href={`/?category=${book.categories?.slug || "all"}`} className="hover:text-foreground">
-              {book.categories?.name || "Academic"}
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage className="max-w-[140px] truncate sm:max-w-md font-semibold text-foreground">
-              {book.title}
-            </BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
-
       {/* 2-Column Desktop Grid matching Image 2 */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Book Header & In-Browser Reader (approx 65% width) */}
@@ -501,11 +474,11 @@ function BookDetailContent() {
                         {/* Embossed Metallic Foil Seal Badge */}
                         {book.is_featured ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2 py-0.5 text-[9.5px] tracking-tight">
-                            <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
+                            <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> {t("catalog.featured")}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-0.5 rounded-full bg-gradient-to-r from-amber-400/90 via-amber-300/95 to-amber-500/90 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-1.5 py-0.5 text-[8.5px] tracking-tight font-serif uppercase">
-                            Archival
+                            {t("book.archival")}
                           </span>
                         )}
                       </div>
@@ -548,7 +521,7 @@ function BookDetailContent() {
                 <div className="flex flex-wrap items-center gap-1.5">
                   {book.is_featured && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2.5 py-0.5 text-[10px] tracking-tight">
-                      <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured Monograph
+                      <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> {t("catalog.featured")}
                     </span>
                   )}
                   <Badge variant="secondary" className="bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20 text-[10px] font-bold">
@@ -558,7 +531,7 @@ function BookDetailContent() {
                     {book.categories?.name || "Uncategorized"}
                   </Badge>
                   <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border-0 text-[10px] font-bold">
-                    Open Access
+                    {t("filter.openAccess")}
                   </Badge>
                 </div>
 
@@ -569,7 +542,7 @@ function BookDetailContent() {
 
                 {/* Author & Publisher */}
                 <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                  By <span className="font-semibold text-foreground">{book.author}</span>
+                  {t("book.by")} <span className="font-semibold text-foreground">{book.author}</span>
                   {book.publisher ? ` • ${book.publisher}` : ""}
                 </p>
 
@@ -578,10 +551,10 @@ function BookDetailContent() {
                   <a href="#reviews" className="flex items-center gap-1 font-semibold text-amber-500 hover:underline whitespace-nowrap">
                     <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
                     {reviews.length > 0
-                      ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
-                      : "Unrated"}
+                      ? n((reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1))
+                      : t("book.unrated")}
                     <span className="font-normal text-muted-foreground">
-                      ({reviews.length} {reviews.length === 1 ? "review" : "reviews"})
+                      ({n(reviews.length)} {reviews.length === 1 ? t("book.reviewSingular") : t("book.reviewPlural")})
                     </span>
                   </a>
                   <span
@@ -593,28 +566,28 @@ function BookDetailContent() {
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     {availableCopies > 0
-                      ? `${availableCopies} of ${totalCopies} copies available`
-                      : "All copies checked out"}
+                      ? `${n(availableCopies)} / ${n(totalCopies)} ${t("book.copiesAvailable")}`
+                      : t("book.allCheckedOut")}
                   </span>
                   <span className="inline-flex items-center gap-1 whitespace-nowrap">
                     <Download className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     {(book.download_count ?? 0) > 0
-                      ? `${(book.download_count ?? 0).toLocaleString()} downloads`
+                      ? `${n(book.download_count ?? 0)} ${t("book.downloadsCount")}`
                       : (book.published_year ?? 0) >= new Date().getFullYear() - 1
-                      ? "New Release"
-                      : "0 downloads"}
+                      ? t("catalog.newRelease")
+                      : `${n(0)} ${t("book.downloadsCount")}`}
                   </span>
                   {book.published_year && (
                     <span className="inline-flex items-center gap-1 whitespace-nowrap">
                       <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                      Published {book.published_year}
+                      {t("book.publishedLabel")} {n(book.published_year)}
                     </span>
                   )}
                 </div>
 
                 {/* Description */}
                 <p className="text-xs sm:text-sm text-foreground/80 leading-relaxed pt-1">
-                  {book.description || "No description provided for this academic publication."}
+                  {book.description || t("book.noDescription")}
                 </p>
 
                 {/* Primary Circulation & Library Actions */}
@@ -636,12 +609,12 @@ function BookDetailContent() {
                       <Clock className="h-3.5 w-3.5" />
                     )}
                     {activeLoan
-                      ? "Return Book"
+                      ? t("book.returnBook")
                       : availableCopies > 0
-                      ? `Borrow Book (${defaultLoanDays}d)`
+                      ? `${t("book.borrowBook")} (${defaultLoanDays}d)`
                       : reservation
-                      ? "Cancel Waitlist"
-                      : "Join Waitlist"}
+                      ? t("book.cancelWaitlist")
+                      : t("book.joinWaitlist")}
                   </Button>
 
                   <Button
@@ -685,7 +658,7 @@ function BookDetailContent() {
                     onClick={() => setCollectionDialogOpen(true)}
                   >
                     <FolderPlus className="h-3.5 w-3.5 text-indigo-500" />
-                    Add to Collection
+                    {t("book.addToCollection")}
                   </Button>
 
                   <Button
@@ -694,9 +667,9 @@ function BookDetailContent() {
                     size="sm"
                     className="gap-1.5 text-xs font-semibold shadow-2xs hover:bg-muted text-foreground/85"
                   >
-                    <a href="#reviews" title="Jump to Reader Reviews">
+                    <a href="#reviews" title={t("book.reviews")}>
                       <MessageSquare className="h-3.5 w-3.5 text-primary" />
-                      Reviews ({reviews.length})
+                      {t("book.reviews")} ({reviews.length})
                     </a>
                   </Button>
 
@@ -716,18 +689,18 @@ function BookDetailContent() {
                   <Clock className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                   {activeLoan ? (
                     <span>
-                      Digital loan active · Due{" "}
+                      {t("circ.borrowed")} · {t("circ.colDueDate")}{" "}
                       <strong className="text-foreground">
-                        {new Date(activeLoan.due_date).toLocaleDateString()}
+                        {n(new Date(activeLoan.due_date).toLocaleDateString())}
                       </strong>{" "}
-                      · Late return fee:{" "}
-                      <strong className="text-foreground">{dailyFineLabel}/day</strong> after due date.
+                      · {t("book.lateFeeLabel")}{" "}
+                      <strong className="text-foreground">{n(dailyFineLabel)}</strong>
                     </span>
                   ) : (
                     <span>
-                      Free digital borrowing for <strong className="text-foreground">{defaultLoanDays} days</strong>{" "}
-                      (instant in-browser soft copy) · Late return fee:{" "}
-                      <strong className="text-foreground">{dailyFineLabel}/day</strong> if overdue.
+                      {t("book.freeBorrowPrefix")} <strong className="text-foreground">{n(defaultLoanDays)} {t("book.days")}</strong>{" "}
+                      · {t("book.lateFeeLabel")}{" "}
+                      <strong className="text-foreground">{n(dailyFineLabel)}</strong>
                     </span>
                   )}
                 </p>
@@ -760,7 +733,7 @@ function BookDetailContent() {
                   <Lock className="h-5 w-5" />
                 </div>
                 <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
-                  Borrow to Unlock Full Reader &amp; Download
+                  {t("book.borrowToUnlock")}
                 </h2>
                 <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-muted-foreground">
                   {availableCopies > 0

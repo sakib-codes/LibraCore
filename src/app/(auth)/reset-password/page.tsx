@@ -20,11 +20,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { useLanguage } from "@/lib/i18n";
 import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 
 type ResetMode = "request" | "submitted" | "update" | "success";
 
 function ResetPasswordContent() {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -163,17 +165,17 @@ function ResetPasswordContent() {
               <KeyRound className="h-5 w-5" />
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Reset Password
+              {t("auth.resetTitle")}
             </h1>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Enter your registered institutional email to receive recovery instructions.
+              {t("auth.resetSub")}
             </p>
           </div>
 
           <form onSubmit={handleRequestReset} className="space-y-4">
             <div className="space-y-1">
               <Label htmlFor="email" className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Institutional Email
+                {t("auth.emailLabel")}
               </Label>
               <Input
                 id="email"
@@ -193,22 +195,22 @@ function ResetPasswordContent() {
             >
               {loading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Sending Link...
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t("auth.sendingLink")}
                 </>
               ) : (
                 <>
-                  Send Recovery Instructions <Send className="h-3.5 w-3.5" />
+                  {t("auth.sendRecovery")} <Send className="h-3.5 w-3.5" />
                 </>
               )}
             </Button>
 
             <p className="text-center text-xs text-slate-600 dark:text-slate-400 pt-1">
-              Remembered your credentials?{" "}
+              {t("auth.remembered")}{" "}
               <Link
                 href="/login"
                 className="font-bold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300 hover:underline"
               >
-                Back to Login.
+                {t("auth.backToLogin")}
               </Link>
             </p>
           </form>
@@ -222,10 +224,10 @@ function ResetPasswordContent() {
             <Send className="h-5 w-5" />
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Check Your Inbox
+            {t("auth.checkInbox")}
           </h1>
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            A password recovery link has been dispatched to your institutional address.
+            {t("auth.checkInboxSub")}
           </p>
 
           <div className="rounded-xl border border-slate-200 dark:border-slate-700/70 bg-slate-50 dark:bg-[#090d18] p-4 text-xs text-slate-700 dark:text-slate-300 leading-relaxed text-left">
@@ -239,7 +241,7 @@ function ResetPasswordContent() {
               className="w-full h-11 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition-all cursor-pointer"
             >
               <Link href="/login" className="gap-2">
-                <ArrowLeft className="h-4 w-4" /> Return to Login
+                <ArrowLeft className="h-4 w-4" /> {t("auth.returnToLogin")}
               </Link>
             </Button>
 
@@ -248,7 +250,7 @@ function ResetPasswordContent() {
               onClick={() => setMode("request")}
               className="text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors cursor-pointer"
             >
-              Didn&apos;t receive it? Try another address
+              {t("auth.tryAnotherEmail")}
             </button>
           </div>
         </div>
@@ -263,13 +265,13 @@ function ResetPasswordContent() {
             </div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[11px] font-semibold mb-1">
               <ShieldCheck className="h-3 w-3" />
-              <span>Verified Recovery Session</span>
+              <span>{t("auth.verifiedRecovery")}</span>
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Create New Password
+              {t("auth.createNewPassword")}
             </h1>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Enter and confirm your new secure institutional password.
+              {t("auth.createNewPasswordSub")}
             </p>
           </div>
 
@@ -280,7 +282,7 @@ function ResetPasswordContent() {
                 htmlFor="new-password"
                 className="text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
-                New Password
+                {t("profile.newPassword")}
               </Label>
               <div className="relative">
                 <Input
@@ -310,13 +312,13 @@ function ResetPasswordContent() {
                 htmlFor="confirm-password"
                 className="text-xs font-semibold text-slate-700 dark:text-slate-200"
               >
-                Confirm New Password
+                {t("profile.confirmPassword")}
               </Label>
               <div className="relative">
                 <Input
                   id="confirm-password"
                   type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Repeat new password"
+                  placeholder={t("profile.confirmPasswordPlaceholder")}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
@@ -344,7 +346,7 @@ function ResetPasswordContent() {
                 }`}
               >
                 <Check className={`h-3 w-3 ${isLengthValid ? "opacity-100" : "opacity-40"}`} />
-                <span>6+ characters</span>
+                <span>{t("auth.sixChars")}</span>
               </span>
 
               <span
@@ -355,7 +357,7 @@ function ResetPasswordContent() {
                 }`}
               >
                 <Check className={`h-3 w-3 ${isMatchValid ? "opacity-100" : "opacity-40"}`} />
-                <span>Passwords match</span>
+                <span>{t("auth.passwordsMatch")}</span>
               </span>
             </div>
 
@@ -367,11 +369,11 @@ function ResetPasswordContent() {
             >
               {updating ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Saving Password...
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t("auth.savingPassword")}
                 </>
               ) : (
                 <>
-                  Save New Password & Continue <CheckCircle2 className="h-4 w-4" />
+                  {t("auth.savePasswordContinue")} <CheckCircle2 className="h-4 w-4" />
                 </>
               )}
             </Button>
@@ -386,14 +388,14 @@ function ResetPasswordContent() {
             <CheckCircle2 className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Password Updated!
+            {t("auth.passwordUpdated")}
           </h1>
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Your institutional account credentials have been securely updated.
+            {t("auth.passwordUpdatedSub")}
           </p>
 
           <div className="rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-950/20 p-4 text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed text-left">
-            Your session is active. You can now access your research collections, monographs, and academic workspace.
+            {t("auth.sessionActiveDesc")}
           </div>
 
           <div className="space-y-2 pt-2">
@@ -401,7 +403,7 @@ function ResetPasswordContent() {
               onClick={() => router.push("/")}
               className="w-full h-11 text-sm font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/30 transition-all cursor-pointer"
             >
-              Enter Monograph Catalog
+              {t("auth.enterCatalog")}
             </Button>
 
             <Button
@@ -409,7 +411,7 @@ function ResetPasswordContent() {
               asChild
               className="w-full h-11 text-sm font-semibold rounded-xl border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
             >
-              <Link href="/dashboard">Go to Research Workspace</Link>
+              <Link href="/dashboard">{t("auth.goToWorkspace")}</Link>
             </Button>
           </div>
         </div>

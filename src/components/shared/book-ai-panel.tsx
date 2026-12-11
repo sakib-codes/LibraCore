@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 import { ChatFormattedMessage } from "@/components/shared/chat-formatted-message";
 
 export interface BookAiPanelProps {
@@ -66,6 +67,7 @@ export function BookAiPanel({
   variant = "sheet",
   className,
 }: BookAiPanelProps) {
+  const { t } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "init-1",
@@ -243,7 +245,7 @@ export function BookAiPanel({
             <Bot className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-bold text-sm text-foreground tracking-tight">Ask LibraCore AI</h3>
+            <h3 className="font-bold text-sm text-foreground tracking-tight">{t("book.askAiTitle")}</h3>
           </div>
         </div>
 
@@ -260,7 +262,7 @@ export function BookAiPanel({
       {/* Suggested Prompts Pills */}
       <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-b border-border/50 bg-background/50">
         <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground shrink-0">
-          Suggested:
+          {t("ai.suggested")}
         </span>
         {PRESET_PROMPTS.map((prompt) => (
           <button
@@ -303,7 +305,7 @@ export function BookAiPanel({
               {/* Citations Tag - revealed when typing finishes */}
               {m.citations && m.citations.length > 0 && !m.isTyping && (
                 <div className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground px-1 mt-0.5 animate-in fade-in duration-300">
-                  <span className="font-semibold text-primary">Source:</span>
+                  <span className="font-semibold text-primary">{t("ai.source")}</span>
                   <span>{m.citations.join("; ")}</span>
                 </div>
               )}
@@ -335,7 +337,7 @@ export function BookAiPanel({
                     </div>
                     <span className="text-[11px] font-bold text-foreground">LibraCore AI</span>
                     <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-primary/10 text-primary font-mono font-medium">
-                      Analyzing
+                      {t("ai.analyzing")}
                     </span>
                   </div>
                   <span className="flex items-center gap-1 text-[10px] font-mono text-muted-foreground bg-muted/60 px-2 py-0.5 rounded-full border border-border/50">
@@ -378,8 +380,8 @@ export function BookAiPanel({
           <Input
             placeholder={
               loading
-                ? "LibraCore AI is analyzing monograph sections..."
-                : "Ask anything about this monograph..."
+                ? t("ai.analyzingPlaceholder")
+                : t("ai.askPlaceholder")
             }
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -405,9 +407,9 @@ export function BookAiPanel({
         <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1">
           <span className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Grounded in this monograph
+            {t("ai.groundedInBook")}
           </span>
-          <span>Contextual AI</span>
+          <span>{t("ai.contextualAi")}</span>
         </div>
       </div>
     </div>
@@ -422,7 +424,7 @@ export function BookAiPanel({
       <SheetTrigger asChild>
         {trigger || (
           <Button variant="outline" size="sm" className="gap-2 text-xs font-semibold">
-            <Sparkles className="h-3.5 w-3.5 text-primary" /> Ask AI Librarian
+            <Sparkles className="h-3.5 w-3.5 text-primary" /> {t("chat.askAi")}
           </Button>
         )}
       </SheetTrigger>

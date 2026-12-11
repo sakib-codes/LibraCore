@@ -48,6 +48,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
 import { addNotification } from "@/lib/notifications";
 import {
   fetchUserCollections,
@@ -61,6 +68,7 @@ import { ManageCollectionsDialog } from "@/components/shared/manage-collections-
 import { ProfileSettings } from "@/components/shared/profile-settings";
 import { MemberLoansView, MemberRequestsView } from "@/components/dashboard/member-lms-views";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import type { Book, Category, FileType } from "@/integrations/supabase/types";
 import { getCoverUrl } from "@/lib/utils";
@@ -79,6 +87,7 @@ interface DownloadRecord {
 
 function StudentDashboardContent() {
   const { user, loading: authLoading } = useAuth();
+  const { t, n } = useLanguage();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab") || "overview";
 
@@ -518,25 +527,14 @@ function StudentDashboardContent() {
             transition={{ duration: 0.12, ease: "easeOut" }}
             className="space-y-4"
           >
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Link href="/" className="hover:text-foreground transition-colors">
-                LibraCore Repository
-              </Link>
-              <span>/</span>
-              <span className="text-muted-foreground">Research Workspace</span>
-              <span>/</span>
-              <span className="font-semibold text-primary">Overview</span>
-            </div>
-
             {/* Screen Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 sm:pb-3.5 border-b border-border/60">
               <div>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95">
-                  Research Workspace Overview
+                  {t("dashboard.overviewTitle")}
                 </h1>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Manage research monographs, collections, and academic download activity.
+                  {t("dashboard.subtitle")}
                 </p>
               </div>
 
@@ -545,7 +543,7 @@ function StudentDashboardContent() {
                   className="h-9 px-3.5 text-xs gap-2 font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all hover:shadow-primary/20 hover:shadow-sm"
                   onClick={() => setCollectionModalOpen(true)}
                 >
-                  <Plus className="h-4 w-4" /> New Collection
+                  <Plus className="h-4 w-4" /> {t("dashboard.newCollection")}
                 </Button>
               </div>
             </div>
@@ -556,7 +554,7 @@ function StudentDashboardContent() {
               <div className="rounded-xl border border-border/70 bg-card/90 hover:bg-card p-3 sm:p-3.5 shadow-2xs transition-all hover:border-border/90 hover:shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    Saved Books
+                    {t("dashboard.savedBooks")}
                   </span>
                   <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <Bookmark className="h-3.5 w-3.5" />
@@ -564,14 +562,14 @@ function StudentDashboardContent() {
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
                   <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground/95">
-                    {savedBooks.length}
+                    {n(savedBooks.length)}
                   </h3>
                   <span className="inline-flex items-center rounded-full bg-primary/10 text-primary border border-primary/20 px-2 py-0.2 text-[10px] font-semibold">
-                    Personal Queue
+                    {t("dashboard.personalQueue")}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground truncate">
-                  Monographs pinned for study
+                  {t("dashboard.savedBooksSub")}
                 </p>
               </div>
 
@@ -579,7 +577,7 @@ function StudentDashboardContent() {
               <div className="rounded-xl border border-border/70 bg-card/90 hover:bg-card p-3 sm:p-3.5 shadow-2xs transition-all hover:border-border/90 hover:shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    Total Downloads
+                    {t("dashboard.downloads")}
                   </span>
                   <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
                     <Download className="h-3.5 w-3.5" />
@@ -587,14 +585,14 @@ function StudentDashboardContent() {
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
                   <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground/95">
-                    {downloads.length}
+                    {n(downloads.length)}
                   </h3>
                   <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.2 text-[10px] font-medium text-muted-foreground border border-border/60 font-mono">
-                    Audited Transfers
+                    {t("dashboard.auditedTransfers")}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground truncate">
-                  Verified institutional downloads
+                  {t("dashboard.downloadsSub")}
                 </p>
               </div>
 
@@ -602,7 +600,7 @@ function StudentDashboardContent() {
               <div className="rounded-xl border border-border/70 bg-card/90 hover:bg-card p-3 sm:p-3.5 shadow-2xs transition-all hover:border-border/90 hover:shadow-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    Categories Explored
+                    {t("dashboard.categoriesExplored")}
                   </span>
                   <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
                     <Layers className="h-3.5 w-3.5" />
@@ -610,14 +608,14 @@ function StudentDashboardContent() {
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
                   <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground/95">
-                    {categoriesExploredCount}
+                    {n(categoriesExploredCount)}
                   </h3>
                   <span className="inline-flex items-center rounded-full bg-secondary px-2 py-0.2 text-[10px] font-medium text-muted-foreground border border-border/60">
-                    Domains
+                    {t("dashboard.domains")}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground truncate">
-                  Across saved & downloaded publications
+                  {t("dashboard.categoriesExploredSub")}
                 </p>
               </div>
             </div>
@@ -628,10 +626,10 @@ function StudentDashboardContent() {
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <Bookmark className="h-4 w-4 text-primary shrink-0" />
                   <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
-                    Recent Saved Monographs
+                    {t("dashboard.recentSaved")}
                   </h2>
                   <span className="text-[11px] tabular-nums whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
-                    {savedBooks.length} queued
+                    {savedBooks.length} {t("dashboard.queued")}
                   </span>
                 </div>
                 <button
@@ -642,7 +640,7 @@ function StudentDashboardContent() {
                   }}
                   className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>View all saved monographs</span>
+                  <span>{t("dashboard.viewAllSaved")}</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </div>
@@ -708,7 +706,7 @@ function StudentDashboardContent() {
                               </span>
                               {book.is_featured && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-amber-950 font-bold border border-amber-200/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2 py-0.5 text-[10px] tracking-tight">
-                                  <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
+                                  <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> {t("catalog.featured")}
                                 </span>
                               )}
                             </div>
@@ -744,7 +742,7 @@ function StudentDashboardContent() {
                             className="flex-1 h-[34px] text-xs font-semibold rounded-xl bg-primary text-primary-foreground gap-1.5 shadow-xs hover:bg-primary/90 transition-all active:scale-[0.98]"
                           >
                             <Link href={`/books/${book.id}`}>
-                              <BookOpen className="h-3.5 w-3.5" /> Read
+                              <BookOpen className="h-3.5 w-3.5" /> {t("catalog.read")}
                             </Link>
                           </Button>
                           <Button
@@ -763,9 +761,9 @@ function StudentDashboardContent() {
                 </div>
               ) : (
                 <div className="py-6 text-center space-y-2">
-                  <p className="text-xs text-muted-foreground italic">No saved monographs in your queue yet.</p>
-                  <Button asChild size="sm" variant="outline" className="h-7 text-xs">
-                    <Link href="/">Browse Catalog</Link>
+                  <p className="text-xs text-muted-foreground italic">{t("dashboard.noSavedYet")}</p>
+                  <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+                    <Link href="/">{t("dashboard.browseCatalog")}</Link>
                   </Button>
                 </div>
               )}
@@ -777,10 +775,10 @@ function StudentDashboardContent() {
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <History className="h-4 w-4 text-primary shrink-0" />
                   <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
-                    Recent Download Activity
+                    {t("dashboard.recentDownloads")}
                   </h2>
                   <span className="text-[11px] tabular-nums whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
-                    {downloads.length} {downloads.length === 1 ? "item" : "items"} logged
+                    {downloads.length} {t("dashboard.itemsLogged")}
                   </span>
                 </div>
                 <button
@@ -791,7 +789,7 @@ function StudentDashboardContent() {
                   }}
                   className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Full download audit</span>
+                  <span>{t("dashboard.fullDownloadAudit")}</span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </div>
@@ -799,7 +797,7 @@ function StudentDashboardContent() {
               {downloads.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border/70 bg-muted/15 px-4 py-8 text-center">
                   <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-                    No download activity recorded yet. Publications you stream or export will appear here.
+                    {t("dashboard.noDownloadsYet")}
                   </p>
                 </div>
               ) : (
@@ -808,19 +806,19 @@ function StudentDashboardContent() {
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead className="w-[38%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Book Title
+                        {t("dashboard.bookTitle")}
                       </TableHead>
                       <TableHead className="w-[24%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Author
+                        {t("dashboard.author")}
                       </TableHead>
                       <TableHead className="w-[12%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Format
+                        {t("dashboard.format")}
                       </TableHead>
                       <TableHead className="w-[18%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Timestamp
+                        {t("dashboard.timestamp")}
                       </TableHead>
                       <TableHead className="w-[8%] text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-right">
-                        Action
+                        {t("dashboard.action")}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -881,33 +879,14 @@ function StudentDashboardContent() {
             transition={{ duration: 0.12, ease: "easeOut" }}
             className="space-y-4"
           >
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Link href="/" className="hover:text-foreground transition-colors">
-                LibraCore Repository
-              </Link>
-              <span>/</span>
-              <span className="text-muted-foreground">Research Workspace</span>
-              <span>/</span>
-              <span className="font-semibold text-primary">Saved Resources</span>
-              {selectedCollectionId !== "all" && (
-                <>
-                  <span>/</span>
-                  <span className="font-medium text-foreground">
-                    {collections.find((c) => c.id === selectedCollectionId)?.name || "Filtered Collection"}
-                  </span>
-                </>
-              )}
-            </div>
-
             {/* Screen Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
               <div>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95">
-                  Saved Resources & Reading Queue
+                  {t("dashboard.savedTitle")}
                 </h1>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Pinned monographs, peer-reviewed articles, and personal literature queue ready for offline reference.
+                  {t("dashboard.savedSub")}
                 </p>
               </div>
 
@@ -917,13 +896,13 @@ function StudentDashboardContent() {
                   className="h-9 px-3.5 text-xs gap-2 font-medium rounded-xl border-border/80 bg-background/80 hover:bg-secondary text-foreground shadow-2xs hover:border-border transition-all"
                   onClick={() => setManageCollectionsOpen(true)}
                 >
-                  <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> Manage Collections
+                  <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> {t("dashboard.manageCollections")}
                 </Button>
                 <Button
                   className="h-9 px-3.5 text-xs gap-2 font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all hover:shadow-primary/20 hover:shadow-sm"
                   onClick={() => setCollectionModalOpen(true)}
                 >
-                  <Plus className="h-4 w-4" /> New Collection
+                  <Plus className="h-4 w-4" /> {t("dashboard.newCollection")}
                 </Button>
               </div>
             </div>
@@ -934,24 +913,25 @@ function StudentDashboardContent() {
                 <div className="flex items-center gap-2">
                   <FolderKanban className="h-4 w-4 text-primary" />
                   <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Filter by Collection
+                    {t("dashboard.filterByCollection")}
                   </span>
                   <Badge variant="outline" className="text-[10px] px-2 py-0.5 rounded-full font-mono border-border/80 text-muted-foreground">
-                    {collections.length} Folders
+                    {collections.length} {t("dashboard.folders")}
                   </Badge>
                 </div>
 
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <span>Sort by:</span>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="h-8 rounded-lg border border-border bg-card px-2.5 py-1 text-xs text-foreground font-medium shadow-2xs outline-none focus:ring-1 focus:ring-primary"
-                  >
-                    <option value="recent">Recently Added</option>
-                    <option value="title">Title (A-Z)</option>
-                    <option value="downloads">Most Downloaded</option>
-                  </select>
+                  <span className="shrink-0">{t("dashboard.sortBy")}</span>
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger className="h-9 w-[160px] rounded-lg text-xs font-medium bg-card">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="recent" className="text-xs">{t("dashboard.sortRecent")}</SelectItem>
+                      <SelectItem value="title" className="text-xs">{t("dashboard.sortTitle")}</SelectItem>
+                      <SelectItem value="downloads" className="text-xs">{t("dashboard.sortDownloads")}</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
@@ -966,7 +946,7 @@ function StudentDashboardContent() {
                       : "bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground border-border/70"
                   }`}
                 >
-                  <span>All Saved Resources</span>
+                  <span>{t("dashboard.allSavedResources")}</span>
                   <span
                     className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono ${
                       selectedCollectionId === "all"
@@ -1164,11 +1144,11 @@ function StudentDashboardContent() {
                 action={
                   selectedCollectionId === "all" ? (
                     <Button asChild size="sm">
-                      <Link href="/">Explore Catalog</Link>
+                      <Link href="/">{t("dashboard.browseCatalog")}</Link>
                     </Button>
                   ) : (
                     <Button size="sm" variant="outline" onClick={() => setSelectedCollectionId("all")}>
-                      View All Saved Resources
+                      {t("dashboard.allSavedResources")}
                     </Button>
                   )
                 }
@@ -1188,35 +1168,24 @@ function StudentDashboardContent() {
             transition={{ duration: 0.12, ease: "easeOut" }}
             className="space-y-4"
           >
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Link href="/" className="hover:text-foreground transition-colors">
-                LibraCore Repository
-              </Link>
-              <span>/</span>
-              <span className="text-muted-foreground">Research Workspace</span>
-              <span>/</span>
-              <span className="font-semibold text-primary">Download History</span>
-            </div>
-
             {/* Screen Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
               <div>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95">
-                  Offline Downloads & Asset Audit
+                  {t("dashboard.historyTitle")}
                 </h1>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Complete audit trail of all monograph exports and digital assets fetched to local storage.
+                  {t("dashboard.historySub")}
                 </p>
               </div>
 
               <Button
                 variant="outline"
                 size="sm"
-                className="h-7.5 px-3 text-xs gap-1.5 font-semibold shadow-2xs self-start sm:self-auto rounded-full"
+                className="h-9 px-3.5 text-xs gap-1.5 font-semibold shadow-2xs self-start sm:self-auto rounded-xl"
                 onClick={handleExportCSV}
               >
-                <Download className="h-3.5 w-3.5 text-muted-foreground" /> Export CSV Log
+                <Download className="h-3.5 w-3.5 text-muted-foreground" /> {t("dashboard.exportCsv")}
               </Button>
             </div>
 
@@ -1226,22 +1195,22 @@ function StudentDashboardContent() {
                   <TableHeader>
                     <TableRow className="bg-muted/40 hover:bg-muted/40">
                       <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Book Cover & Title
+                        {t("dashboard.bookTitle")}
                       </TableHead>
                       <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Author
+                        {t("dashboard.author")}
                       </TableHead>
                       <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Category
+                        {t("dashboard.category")}
                       </TableHead>
                       <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        File Format
+                        {t("dashboard.format")}
                       </TableHead>
                       <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        Download Timestamp
+                        {t("dashboard.timestamp")}
                       </TableHead>
                       <TableHead className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground text-right">
-                        Action
+                        {t("dashboard.action")}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -1250,8 +1219,8 @@ function StudentDashboardContent() {
                       <TableRow>
                         <TableCell colSpan={6} className="py-12 text-center text-xs text-muted-foreground">
                           <History className="h-8 w-8 mx-auto mb-2 text-muted-foreground/60" />
-                          <p className="font-semibold text-foreground">No downloads recorded</p>
-                          <p className="text-[11px] mt-0.5">Publications you stream or export will be logged here for offline auditing.</p>
+                          <p className="font-semibold text-foreground">{t("dashboard.noDownloadsTitle")}</p>
+                          <p className="text-[11px] mt-0.5">{t("dashboard.noDownloadsDesc")}</p>
                         </TableCell>
                       </TableRow>
                     ) : (
@@ -1316,7 +1285,7 @@ function StudentDashboardContent() {
                     disabled={safeDownloadsPage <= 1}
                     onClick={() => setDownloadsPage((p) => Math.max(1, p - 1))}
                   >
-                    Previous
+                    {t("common.previous")}
                   </Button>
                   <Button
                     variant="outline"
@@ -1325,7 +1294,7 @@ function StudentDashboardContent() {
                     disabled={safeDownloadsPage >= totalDownloadPages}
                     onClick={() => setDownloadsPage((p) => Math.min(totalDownloadPages, p + 1))}
                   >
-                    Next
+                    {t("common.next")}
                   </Button>
                 </div>
               </div>
@@ -1344,25 +1313,14 @@ function StudentDashboardContent() {
             transition={{ duration: 0.12, ease: "easeOut" }}
             className="space-y-4"
           >
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Link href="/" className="hover:text-foreground transition-colors">
-                LibraCore Repository
-              </Link>
-              <span>/</span>
-              <span className="text-muted-foreground">Research Workspace</span>
-              <span>/</span>
-              <span className="font-semibold text-primary">Collections</span>
-            </div>
-
             {/* Screen Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
               <div>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95">
-                  Thematic Research Collections
+                  {t("dashboard.collectionsTitle")}
                 </h1>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Organize literature into domain-specific research clusters, subject bibliographies, and collaborative reading lists.
+                  {t("dashboard.collectionsSub")}
                 </p>
               </div>
 
@@ -1372,13 +1330,13 @@ function StudentDashboardContent() {
                   className="h-9 px-3.5 text-xs gap-2 font-medium rounded-xl border-border/80 bg-background/80 hover:bg-secondary text-foreground shadow-2xs hover:border-border transition-all"
                   onClick={() => setManageCollectionsOpen(true)}
                 >
-                  <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> Manage Folders
+                  <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> {t("dashboard.manageFolders")}
                 </Button>
                 <Button
                   className="h-9 px-3.5 text-xs gap-2 font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all hover:shadow-primary/20 hover:shadow-sm"
                   onClick={() => setCollectionModalOpen(true)}
                 >
-                  <Plus className="h-4 w-4" /> New Collection
+                  <Plus className="h-4 w-4" /> {t("dashboard.newCollection")}
                 </Button>
               </div>
             </div>
@@ -1425,7 +1383,7 @@ function StudentDashboardContent() {
                           }}
                         >
                           <BookOpen className="h-3.5 w-3.5" />
-                          <span>View Monographs</span>
+                          <span>{t("dashboard.viewMonographs")}</span>
                         </Button>
 
                         <Button
@@ -1434,7 +1392,7 @@ function StudentDashboardContent() {
                           className="text-xs text-muted-foreground hover:text-foreground"
                           onClick={() => setManageCollectionsOpen(true)}
                         >
-                          Settings
+                          {t("sidebar.adminSettings")}
                         </Button>
                       </div>
                     </div>
@@ -1444,11 +1402,11 @@ function StudentDashboardContent() {
             ) : (
               <EmptyState
                 icon={FolderOpen}
-                title="No thematic collections created"
-                description="Organize your research by creating collections for specific theses, literature reviews, or seminars."
+                title={t("dashboard.noCollectionsTitle")}
+                description={t("dashboard.noCollectionsDesc")}
                 action={
                   <Button size="sm" onClick={() => setCollectionModalOpen(true)}>
-                    <Plus className="h-4 w-4 mr-2" /> Create First Collection
+                    <Plus className="h-4 w-4 mr-2" /> {t("dashboard.createFirstCollection")}
                   </Button>
                 }
               />
@@ -1467,26 +1425,15 @@ function StudentDashboardContent() {
             transition={{ duration: 0.12, ease: "easeOut" }}
             className="space-y-4"
           >
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Link href="/" className="hover:text-foreground transition-colors">
-                LibraCore Repository
-              </Link>
-              <span>/</span>
-              <span className="text-muted-foreground">Research Workspace</span>
-              <span>/</span>
-              <span className="font-semibold text-primary">Research Notebooks</span>
-            </div>
-
             {/* Screen Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 sm:pb-2.5 border-b border-border/60">
               <div>
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-foreground/95 flex items-center gap-2">
                   <PenTool className="h-5 w-5 text-primary" />
-                  Research Notebooks & Marginalia
+                  {t("dashboard.notebooksTitle")}
                 </h1>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Aggregated annotations, theorem quotes, and reader bookmarks captured across your study monographs.
+                  {t("dashboard.notebooksSub")}
                 </p>
               </div>
 
@@ -1498,7 +1445,7 @@ function StudentDashboardContent() {
                   onClick={handleExportNotebook}
                   disabled={annotations.length === 0}
                 >
-                  <Download className="h-3.5 w-3.5 text-muted-foreground" /> Export Notes (.md)
+                  <Download className="h-3.5 w-3.5 text-muted-foreground" /> {t("dashboard.exportNotes")}
                 </Button>
               </div>
             </div>
@@ -1508,14 +1455,14 @@ function StudentDashboardContent() {
               <div className="relative flex-1 max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
-                  placeholder="Filter annotations by keyword or book title..."
+                  placeholder={t("dashboard.filterNotesPlaceholder")}
                   value={annotationSearch}
                   onChange={(e) => setAnnotationSearch(e.target.value)}
                   className="pl-9 h-9 text-xs rounded-xl bg-card border-border/70"
                 />
               </div>
               <span className="text-xs font-mono text-muted-foreground self-center sm:self-auto">
-                {annotations.length} {annotations.length === 1 ? "entry" : "entries"} recorded
+                {annotations.length} {t("dashboard.entriesRecorded")}
               </span>
             </div>
 
@@ -1577,23 +1524,23 @@ function StudentDashboardContent() {
                         </p>
                       </div>
 
-                      <div className="pt-2 border-t border-border/50 flex items-center justify-between">
+                      <div className="pt-2 border-t border-border/50 flex items-center justify-between gap-2">
                         {item.bookId ? (
-                          <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs font-semibold text-primary hover:bg-primary/5 gap-1">
+                          <Button asChild size="sm" variant="outline" className="h-9 px-3 rounded-lg text-xs font-medium border-primary/30 bg-primary/5 text-primary hover:bg-primary/15 gap-1.5">
                             <Link href={`/books/${item.bookId}?page=${item.page}`}>
                               <span>Open Page {item.page}</span>
-                              <ExternalLink className="h-3 w-3" />
+                              <ExternalLink className="h-3.5 w-3.5" />
                             </Link>
                           </Button>
                         ) : (
-                          <span className="text-[11px] text-muted-foreground italic">In-Reader Note</span>
+                          <span className="text-[11px] text-muted-foreground italic">{t("dashboard.inReaderNote")}</span>
                         )}
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                            className="h-9 w-9 rounded-lg border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted"
                             onClick={() => {
                               navigator.clipboard.writeText(item.text);
                               toast.success("Note copied to clipboard!");
@@ -1603,9 +1550,9 @@ function StudentDashboardContent() {
                             <Copy className="h-3.5 w-3.5" />
                           </Button>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             size="icon"
-                            className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                            className="h-9 w-9 rounded-lg border-destructive/35 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground"
                             onClick={() => handleDeleteAnnotation(item)}
                             title="Delete note"
                           >
@@ -1619,7 +1566,7 @@ function StudentDashboardContent() {
             ) : (
               <EmptyState
                 icon={PenTool}
-                title="No research notes found"
+                title={t("dashboard.noNotesTitle")}
                 description={
                   annotationSearch
                     ? "No marginalia or bookmarks match your search query."
@@ -1641,25 +1588,14 @@ function StudentDashboardContent() {
             transition={{ duration: 0.12, ease: "easeOut" }}
             className="space-y-6"
           >
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Link href="/" className="hover:text-foreground transition-colors">
-                LibraCore Repository
-              </Link>
-              <span>/</span>
-              <span className="text-muted-foreground">Research Workspace</span>
-              <span>/</span>
-              <span className="font-semibold text-primary">Profile</span>
-            </div>
-
             {/* Screen Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
               <div>
                 <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground/95">
-                  Profile
+                  {t("nav.profile")}
                 </h1>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                  Manage your academic identity, verified credentials, research tags, and institutional security.
+                  {t("profile.subtitle")}
                 </p>
               </div>
             </div>
@@ -1675,16 +1611,16 @@ function StudentDashboardContent() {
             <DialogHeader>
               <DialogTitle className="text-base font-bold flex items-center gap-2">
                 <FolderPlus className="h-4 w-4 text-primary" />
-                Create Research Collection
+                {t("collections.createNew")}
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Group related academic monographs and journal papers into a dedicated research collection.
+                {t("dashboard.collectionsSub")}
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleCreateCollection} className="space-y-4 py-2">
               <div className="space-y-1.5">
                 <Label htmlFor="col-name" className="text-xs font-semibold">
-                  Collection Name <span className="text-destructive">*</span>
+                  {t("collections.nameLabel")} <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="col-name"
@@ -1698,11 +1634,11 @@ function StudentDashboardContent() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="col-desc" className="text-xs font-semibold">
-                  Description / Thesis Notes
+                  {t("collections.descOptional")}
                 </Label>
                 <Input
                   id="col-desc"
-                  placeholder="Optional notes or subject scope for this collection"
+                  placeholder={t("collections.manageDescPlaceholder")}
                   value={newColDesc}
                   onChange={(e) => setNewColDesc(e.target.value)}
                   className="h-9 text-xs"
@@ -1710,7 +1646,7 @@ function StudentDashboardContent() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-xs font-semibold">Collection Theme Color</Label>
+                <Label className="text-xs font-semibold">{t("dashboard.themeColor")}</Label>
                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
                   {(Object.keys(COLLECTION_COLORS) as CollectionColor[]).map((cKey) => {
                     const cMeta = COLLECTION_COLORS[cKey];
@@ -1736,7 +1672,7 @@ function StudentDashboardContent() {
 
               <DialogFooter className="gap-2 sm:gap-0 pt-2">
                 <Button type="button" variant="outline" size="sm" onClick={() => setCollectionModalOpen(false)}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -1745,7 +1681,7 @@ function StudentDashboardContent() {
                   className="bg-primary text-primary-foreground font-semibold gap-1.5"
                 >
                   {creatingCollection ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                  Create Collection
+                  {t("collections.createBtn")}
                 </Button>
               </DialogFooter>
             </form>

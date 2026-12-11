@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import {
   fetchUserCollections,
   createUserCollection,
@@ -51,6 +52,7 @@ export function AddToCollectionDialog({
   userId,
 }: AddToCollectionDialogProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const effectiveUserId = userId || user?.id || "";
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = externalOpen !== undefined ? externalOpen : internalOpen;
@@ -157,9 +159,9 @@ export function AddToCollectionDialog({
               <FolderPlus className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-base font-bold truncate">Research Collections</DialogTitle>
+              <DialogTitle className="text-base font-bold truncate">{t("collections.addTitle")}</DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground truncate">
-                Save &quot;{bookTitle}&quot; to your research dossiers
+                {bookTitle}
               </DialogDescription>
             </div>
           </div>
@@ -204,7 +206,7 @@ export function AddToCollectionDialog({
                           </p>
                         )}
                         <span className="text-[10px] text-muted-foreground font-mono">
-                          {col.book_count} {col.book_count === 1 ? "monograph" : "monographs"}
+                          {col.book_count} {col.book_count === 1 ? t("collections.monographSingular") : t("collections.monographPlural")}
                         </span>
                       </div>
                     </div>
@@ -225,9 +227,9 @@ export function AddToCollectionDialog({
           ) : (
             <div className="text-center py-6 border border-dashed rounded-xl p-4">
               <FolderOpen className="h-8 w-8 mx-auto text-muted-foreground/60 mb-2" />
-              <p className="text-xs font-semibold text-foreground">No Collections Yet</p>
+              <p className="text-xs font-semibold text-foreground">{t("collections.noCollections")}</p>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                Create your first collection below to organize this monograph.
+                {t("collections.noCollectionsAddDesc")}
               </p>
             </div>
           )}
@@ -241,7 +243,7 @@ export function AddToCollectionDialog({
               onClick={() => setShowCreateForm(true)}
               className="w-full text-xs font-semibold gap-1.5 border-dashed hover:border-primary/50 text-muted-foreground hover:text-foreground"
             >
-              <Plus className="h-3.5 w-3.5 text-primary" /> Create New Collection
+              <Plus className="h-3.5 w-3.5 text-primary" /> {t("collections.createNew")}
             </Button>
           ) : (
             <form
@@ -249,23 +251,23 @@ export function AddToCollectionDialog({
               className="rounded-xl border border-border/80 bg-card p-3.5 space-y-3 mt-2 shadow-2xs"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-foreground">New Research Collection</span>
+                <span className="text-xs font-bold text-foreground">{t("collections.newResearchCollection")}</span>
                 <button
                   type="button"
                   onClick={() => setShowCreateForm(false)}
                   className="text-[11px] text-muted-foreground hover:text-foreground"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </button>
               </div>
 
               <div className="space-y-1">
                 <Label htmlFor="inline-col-name" className="text-[11px] font-semibold">
-                  Name
+                  {t("collections.nameLabel")}
                 </Label>
                 <Input
                   id="inline-col-name"
-                  placeholder="e.g. Reading List"
+                  placeholder={t("collections.namePlaceholder")}
                   value={newColName}
                   onChange={(e) => setNewColName(e.target.value)}
                   className="h-8 text-xs"
@@ -276,11 +278,11 @@ export function AddToCollectionDialog({
 
               <div className="space-y-1">
                 <Label htmlFor="inline-col-desc" className="text-[11px] font-semibold">
-                  Description (optional)
+                  {t("collections.descOptional")}
                 </Label>
                 <Input
                   id="inline-col-desc"
-                  placeholder="e.g. PhD thesis primary literature"
+                  placeholder={t("collections.descPlaceholder")}
                   value={newColDesc}
                   onChange={(e) => setNewColDesc(e.target.value)}
                   className="h-8 text-xs"
@@ -289,7 +291,7 @@ export function AddToCollectionDialog({
 
               {/* Color Selection */}
               <div className="space-y-1.5">
-                <Label className="text-[11px] font-semibold">Color Tag</Label>
+                <Label className="text-[11px] font-semibold">{t("collections.colorTag")}</Label>
                 <div className="flex items-center gap-2">
                   {(Object.keys(COLLECTION_COLORS) as CollectionColor[]).map((colorKey) => {
                     const c = COLLECTION_COLORS[colorKey];
@@ -318,7 +320,7 @@ export function AddToCollectionDialog({
                 className="w-full text-xs font-semibold bg-primary text-primary-foreground gap-1.5"
               >
                 {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                Create &amp; Add Monograph
+                {t("collections.createAndAdd")}
               </Button>
             </form>
           )}
@@ -332,7 +334,7 @@ export function AddToCollectionDialog({
             onClick={() => setIsOpen(false)}
             className="text-xs"
           >
-            Done
+            {t("filter.apply")}
           </Button>
         </DialogFooter>
       </DialogContent>

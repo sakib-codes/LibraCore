@@ -349,15 +349,15 @@ export function ChatWidget() {
                   <Sparkles className="h-5 w-5 text-primary" />
                 </div>
                 <h4 className="text-sm font-semibold text-foreground tracking-tight">
-                  Scholarly Research Assistant
+                  {t("chat.welcomeTitle")}
                 </h4>
                 <p className="text-xs text-muted-foreground mt-1 max-w-[280px] leading-relaxed">
-                  Ask grounded questions about monographs, algorithms, authors, and cross-disciplinary citations.
+                  {t("chat.welcomeDesc")}
                 </p>
 
                 <div className="w-full mt-6 space-y-2 text-left">
                   <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block px-1">
-                    Suggested Inquiries
+                    {t("chat.suggestedInquiries")}
                   </span>
                   {RESEARCH_STARTERS.map((item) => (
                     <button
@@ -404,7 +404,7 @@ export function ChatWidget() {
                           {m.recommendedResource && !m.isTyping && (
                             <div className="mt-3 pt-2.5 border-t border-border/60">
                               <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase block mb-1.5">
-                                Referenced Monograph
+                                {t("chat.referencedMonograph")}
                               </span>
                               <Link
                                 href={m.recommendedResource.href}
@@ -469,11 +469,7 @@ export function ChatWidget() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 disabled={loading}
-                placeholder={
-                  loading
-                    ? "Synthesizing literature response..."
-                    : "Ask about literature, papers, authors..."
-                }
+                placeholder={t("chat.placeholder")}
                 className="w-full h-10 pl-3.5 pr-10 text-xs rounded-xl bg-muted/40 border border-border/80 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/60 transition-all"
               />
               <Button
@@ -491,8 +487,8 @@ export function ChatWidget() {
               </Button>
             </form>
             <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-2 px-1">
-              <span>Grounded in indexed library corpus</span>
-              <span className="hidden sm:inline font-mono">⌘L to toggle</span>
+              <span>{t("chat.groundedFooter")}</span>
+              <span className="hidden sm:inline font-mono">{t("chat.toggleHint")}</span>
             </div>
           </div>
         </div>

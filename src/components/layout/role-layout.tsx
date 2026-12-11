@@ -13,7 +13,6 @@ import {
   Settings,
   Compass,
   Download,
-  User,
   ArrowUpRight,
   FolderKanban,
   PenTool,
@@ -70,10 +69,10 @@ export function RoleLayout({
           <ShieldAlert className="h-8 w-8" />
         </div>
         <h2 className="text-2xl font-bold tracking-tight text-foreground">
-          Reader Account Suspended
+          {t("role.suspendedTitle")}
         </h2>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          Your LibraCore reader access has been suspended by an administrator. Please reach out to library administration to review your status.
+          {t("role.suspendedDesc")}
         </p>
       </div>
     );
@@ -89,7 +88,6 @@ export function RoleLayout({
     { id: "notebooks", label: t("sidebar.notebooks"), icon: PenTool },
     { id: "requests", label: t("sidebar.requests"), icon: Plus },
     { id: "history", label: t("sidebar.history"), icon: Download },
-    { id: "profile", label: t("sidebar.profile"), icon: User },
   ];
 
   return (
@@ -99,12 +97,9 @@ export function RoleLayout({
         <aside className="w-full lg:w-72 xl:w-80 2xl:w-[340px] flex flex-col rounded-2xl border border-border/70 bg-card p-4 shadow-2xs space-y-4 lg:sticky lg:top-20 z-20 max-h-[calc(100vh-6rem)] overflow-y-auto scrollbar-none">
           <div className="space-y-3.5">
           {/* Header Title */}
-          <div className="border-b border-border/60 pb-2.5">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {isUserDashboard ? t("sidebar.navHeader") : t("sidebar.adminHeader")}
-            </p>
-            <h2 className="text-sm font-semibold text-foreground/95 mt-0.5 tracking-tight">
-              {isUserDashboard ? t("sidebar.memberWorkspace") : t("sidebar.adminControlPanel")}
+          <div className="border-b border-border/60 pb-2.5 px-1">
+            <h2 className="text-sm font-semibold text-foreground/95 tracking-tight">
+              {isUserDashboard ? t("sidebar.memberWorkspace") : t("sidebar.adminHeader")}
             </h2>
           </div>
 
@@ -246,7 +241,7 @@ export function RoleLayout({
                 >
                   <span className="flex items-center gap-2">
                     <Compass className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
-                    <span>Browse Catalog</span>
+                    <span>{t("dashboard.browseCatalog")}</span>
                   </span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>
@@ -256,7 +251,7 @@ export function RoleLayout({
                 >
                   <span className="flex items-center gap-2">
                     <FolderTree className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
-                    <span>Categories</span>
+                    <span>{t("nav.categories")}</span>
                   </span>
                   <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Link>

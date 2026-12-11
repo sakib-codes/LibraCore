@@ -24,7 +24,7 @@ export function BookCard({
   onAddToCollection,
   variant = "grid",
 }: BookCardProps) {
-  const { t } = useLanguage();
+  const { t, n } = useLanguage();
   const categoryName = book.categories?.name || "General";
   const displayCover = getCoverUrl(book.cover_url);
   const hasCustomCover = Boolean(book.cover_url && book.cover_url.trim());
@@ -72,7 +72,7 @@ export function BookCard({
               <FileTypeBadge type={book.file_type} className="text-[10px] py-0 px-2" />
               {book.published_year && (
                 <span className="text-[10px] text-muted-foreground font-mono">
-                  {book.published_year} Edition
+                  {book.published_year} {t("catalog.edition")}
                 </span>
               )}
               {book.is_featured && (
@@ -92,7 +92,7 @@ export function BookCard({
 
             {book.ai_summary && (
               <p className="text-[11px] text-muted-foreground/80 line-clamp-1 hidden md:block">
-                <span className="font-semibold text-primary/90">AI Insight:</span> {book.ai_summary}
+                <span className="font-semibold text-primary/90">{t("catalog.aiInsight")}</span> {book.ai_summary}
               </p>
             )}
           </div>
@@ -109,8 +109,8 @@ export function BookCard({
             <span>•</span>
             <span>
               {book.download_count && book.download_count > 0
-                ? `${book.download_count.toLocaleString()} dl`
-                : "New Release"}
+                ? `${n(book.download_count)} dl`
+                : t("catalog.newRelease")}
             </span>
           </div>
 
@@ -134,7 +134,7 @@ export function BookCard({
               size="icon"
               className="h-10 w-10 sm:h-9 sm:w-9 rounded-xl text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
               onClick={() => onAddToCollection({ id: book.id, title: book.title })}
-              title="Add to Research Collection"
+              title={t("catalog.addToCollection")}
             >
               <FolderPlus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </Button>
@@ -220,7 +220,7 @@ export function BookCard({
           </span>
           {book.published_year && (
             <span className="text-[10px] text-muted-foreground/75 tabular-nums shrink-0">
-              {book.published_year}
+              {n(book.published_year)}
             </span>
           )}
         </div>
@@ -254,7 +254,7 @@ export function BookCard({
           {book.download_count > 0 && (
             <span className="hidden sm:flex items-center gap-0.5 shrink-0">
               <Download className="h-2.5 w-2.5 shrink-0" />
-              <span>{book.download_count.toLocaleString()}</span>
+              <span>{n(book.download_count)}</span>
             </span>
           )}
         </div>
@@ -280,8 +280,8 @@ export function BookCard({
               size="icon"
               className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors duration-150"
               onClick={() => onAddToCollection({ id: book.id, title: book.title })}
-              aria-label="Add to Collection"
-              title="Add to Collection"
+              aria-label={t("catalog.addToCollection")}
+              title={t("catalog.addToCollection")}
             >
               <FolderPlus className="h-3.5 w-3.5" />
             </Button>

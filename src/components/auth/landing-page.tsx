@@ -99,10 +99,9 @@ export function LandingPage() {
                 </Link>
                 <Link
                   href="/register"
-                  className="text-xs sm:text-[13px] font-semibold text-white bg-gradient-to-r from-[#6366F1] to-[#4F46E5] hover:from-[#7577f8] hover:to-[#5a52f2] px-3 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-[0_0_20px_rgba(99,102,241,0.35)] hover:shadow-[0_0_26px_rgba(99,102,241,0.55)] transition-all duration-200 active:scale-[0.98] flex items-center gap-1 sm:gap-1.5 whitespace-nowrap shrink-0"
+                  className="text-xs sm:text-[13px] font-semibold text-white bg-gradient-to-r from-[#6366F1] to-[#4F46E5] hover:from-[#7577f8] hover:to-[#5a52f2] px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-[0_0_20px_rgba(99,102,241,0.35)] hover:shadow-[0_0_26px_rgba(99,102,241,0.55)] transition-all duration-200 active:scale-[0.98] inline-flex items-center justify-center whitespace-nowrap shrink-0"
                 >
                   <span>{t("nav.getStarted")}</span>
-                  <ArrowRight className="hidden xs:inline-block sm:inline-block h-3.5 w-3.5 shrink-0" />
                 </Link>
               </>
             )}
