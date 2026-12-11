@@ -34,14 +34,14 @@ export function formatDuration(seconds?: number | null): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
- * Extract initials from a user's name
+ * Validate whether a string is a standard RFC 4122 UUID
  */
-export function initials(name?: string | null): string {
-  if (!name) return "LA";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+export function isUuid(id?: string | null): boolean {
+  return Boolean(id && UUID_REGEX.test(id));
 }
 
 export const DEFAULT_BOOK_COVER =

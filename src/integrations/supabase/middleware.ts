@@ -33,11 +33,13 @@ export async function updateSession(request: NextRequest) {
 
   // IMPORTANT: Do not run code between createServerClient and
   // supabase.auth.getUser().
+  let verifiedUser: any = null;
   let activeUser = null;
   let activeRole: string | null = null;
 
   try {
     const { data: { user } } = await supabase.auth.getUser();
+    verifiedUser = user;
     activeUser = user;
   } catch {}
 
@@ -73,31 +75,13 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  // Skip redirect logic during build-time static page generation or preview mode
+  // Skip redirect logic during build-time static page generation
   if (
     process.env.NEXT_PHASE === "phase-production-build" ||
     request.headers.has("x-prerender-revalidate") ||
-    pathname.startsWith("/_not-found") ||
-    request.nextUrl.searchParams.get("preview") === "true"
+    pathname.startsWith("/_not-found")
   ) {
     return supabaseResponse;
-  }
-
-  // Canonicalize mistaken or legacy auth URLs to their canonical App Router routes
-  if (pathname === "/auth/login" || pathname === "/auth/login/") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
-  }
-  if (pathname === "/auth/register" || pathname === "/auth/register/") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/register";
-    return NextResponse.redirect(url);
-  }
-  if (pathname === "/auth/reset-password" || pathname === "/auth/reset-password/") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/reset-password";
-    return NextResponse.redirect(url);
   }
 
   // Allow auth callbacks and API routes to pass through untouched
@@ -105,9 +89,10 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
-  // Redirect authenticated users away from /login and /register
+  // Redirect verified authenticated users away from /login and /register
+  // (Requires verifiedUser to prevent infinite /admin <-> /login loops with stale cookies)
   if (pathname === "/login" || pathname === "/register") {
-    if (activeUser) {
+    if (verifiedUser) {
       const url = request.nextUrl.clone();
       url.pathname = activeRole === "admin" ? "/admin" : "/";
       return NextResponse.redirect(url);
@@ -150,37 +135,37 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Protect /admin routes (requires 'admin' role)
+  // Protect /admin routes (strictly requires verified Supabase Auth session + DB 'admin' role)
   if (pathname.startsWith("/admin")) {
-    if (activeRole === "admin") {
-      return supabaseResponse;
+    if (!verifiedUser?.id) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.searchParams.set("redirectTo", pathname);
+      return NextResponse.redirect(url);
     }
 
-    // Check user_roles and profiles tables for 'admin' if role not determined from session
-    if (activeUser && activeUser.id) {
-      const { data: roleData } = await supabase
-        .from("user_roles")
+    const { data: roleData } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", verifiedUser.id)
+      .eq("role", "admin")
+      .maybeSingle();
+
+    let hasAdmin = !!roleData;
+    if (!hasAdmin) {
+      const { data: profData } = await supabase
+        .from("profiles")
         .select("role")
-        .eq("user_id", activeUser.id)
+        .eq("id", verifiedUser.id)
         .eq("role", "admin")
         .maybeSingle();
+      hasAdmin = !!profData;
+    }
 
-      let hasAdmin = !!roleData;
-      if (!hasAdmin) {
-        const { data: profData } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", activeUser.id)
-          .eq("role", "admin")
-          .maybeSingle();
-        hasAdmin = !!profData;
-      }
-
-      if (!hasAdmin) {
-        const url = request.nextUrl.clone();
-        url.pathname = "/dashboard";
-        return NextResponse.redirect(url);
-      }
+    if (!hasAdmin) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
     }
   }
 

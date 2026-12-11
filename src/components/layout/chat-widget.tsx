@@ -266,19 +266,22 @@ export function ChatWidget() {
       aria-label="LibraCore AI Assistant"
       className="fixed bottom-3 right-3 z-50 sm:bottom-6 sm:right-6 max-w-[calc(100vw-1.5rem)]"
     >
-      {/* Floating Trigger Button */}
+      {/* Floating Trigger Button — compact circular FAB on mobile, clean pill on desktop */}
       {!isOpen && (
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="group flex items-center gap-2.5 rounded-full bg-card/95 dark:bg-card/90 backdrop-blur-md border border-border/80 px-4 py-2.5 text-foreground shadow-lg hover:shadow-xl hover:border-primary/50 transition-all hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="group flex h-12 w-12 sm:h-11 sm:w-auto items-center justify-center sm:gap-2 rounded-full bg-card border border-border sm:px-4 text-foreground shadow-lg hover:shadow-xl hover:border-primary/50 transition-colors duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
           aria-label="Open LibraCore AI Librarian"
+          title="Ask AI Librarian (⌘L)"
           data-testid="ai-librarian-trigger"
         >
-          <div className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10 text-primary">
-            <Sparkles className="h-3.5 w-3.5" />
-          </div>
-          <span className="text-xs font-medium tracking-tight">Ask AI Librarian</span>
+          <span className="flex h-7 w-7 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-primary/15 text-primary">
+            <Sparkles className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+          </span>
+          <span className="hidden sm:inline text-xs font-semibold tracking-tight whitespace-nowrap">
+            Ask AI Librarian
+          </span>
         </button>
       )}
 

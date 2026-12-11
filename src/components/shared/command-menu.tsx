@@ -19,7 +19,6 @@ import {
   Sparkles,
   Command,
   SunMoon,
-  Network,
   FolderKanban,
   PenTool,
 } from "lucide-react";
@@ -90,14 +89,6 @@ export function CommandMenu() {
         return;
       }
 
-      // ⌘G / Ctrl+G navigates to the Citation Graph
-      if ((e.key === "g" || e.key === "G") && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setOpen(false);
-        router.push("/catalog/graph");
-        return;
-      }
-
       // ⌘D / Ctrl+D toggles theme
       if ((e.key === "d" || e.key === "D") && (e.metaKey || e.ctrlKey)) {
         e.preventDefault();
@@ -159,29 +150,12 @@ export function CommandMenu() {
   // 1. Navigation items
   const navs: CommandItem[] = [
     {
-      id: "nav-landing",
-      title: "LibraCore Platform Overview & Features",
-      subtitle: "Discover the neural knowledge synthesis engine & institutional architecture",
-      icon: Sparkles,
-      section: "Navigation",
-      onSelect: () => runCommand(() => router.push("/landing")),
-    },
-    {
       id: "nav-catalog",
       title: "Browse Complete Catalog",
-      subtitle: "Explore indexed research papers, monographs & audio lectures",
+      subtitle: "Explore indexed books, documents & audiobooks",
       icon: Compass,
       section: "Navigation",
       onSelect: () => runCommand(() => router.push("/")),
-    },
-    {
-      id: "nav-citation-graph",
-      title: "Interactive Citation Graph & Academic Network",
-      subtitle: "Visualize cross-monograph citations, precedents & discipline topology",
-      badge: "⌘G",
-      icon: Network,
-      section: "Navigation",
-      onSelect: () => runCommand(() => router.push("/catalog/graph")),
     },
     {
       id: "nav-dashboard",
@@ -516,10 +490,6 @@ export function CommandMenu() {
               <span className="hidden sm:inline-flex items-center gap-1">
                 <kbd className="rounded border border-border/80 bg-background px-1.5 py-0.5 text-[10px]">⌘L</kbd>
                 <span className="text-[10px] ml-1">Librarian</span>
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1">
-                <kbd className="rounded border border-border/80 bg-background px-1.5 py-0.5 text-[10px]">⌘G</kbd>
-                <span className="text-[10px] ml-1">Citation Graph</span>
               </span>
             </div>
             <div className="flex items-center gap-1 text-[10px] text-primary font-sans font-semibold">

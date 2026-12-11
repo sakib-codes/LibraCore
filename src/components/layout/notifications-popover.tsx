@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Bell,
   Sparkles,
-  MessageSquare,
+  BookOpen,
   HardDrive,
   CheckCheck,
   Trash2,
-  ExternalLink,
+  ChevronRight,
   X,
   Check,
 } from "lucide-react";
@@ -19,13 +19,18 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import {
+  fetchUserNotifications,
   getStoredNotifications,
-  saveStoredNotifications,
+  mapDbNotificationRow,
+  formatNotificationTime,
+  formatNotificationFullDate,
   markNotificationAsRead as markReadInStore,
   markAllNotificationsAsRead as markAllReadInStore,
+  deleteNotificationById,
   clearAllNotifications as clearInStore,
   NOTIFICATIONS_EVENT_NAME,
   type NotificationItem,
@@ -33,26 +38,103 @@ import {
 
 export { type NotificationItem };
 
+const FILTER_TABS = [
+  { id: "all", label: "All" },
+  { id: "academic", label: "Library" },
+  { id: "ai", label: "AI" },
+  { id: "system", label: "System" },
+] as const;
+
 export function NotificationsPopover() {
   const router = useRouter();
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<"all" | "academic" | "system" | "ai">("all");
   const [open, setOpen] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
-  // Load and reactively listen to dispatches
-  useEffect(() => {
-    const sync = () => {
+  const loadNotifications = useCallback(async () => {
+    if (user?.id) {
+      const items = await fetchUserNotifications(user.id);
+      setNotifications(items);
+    } else {
       setNotifications(getStoredNotifications());
-    };
-    sync();
+    }
+  }, [user?.id]);
 
-    window.addEventListener(NOTIFICATIONS_EVENT_NAME, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      window.removeEventListener(NOTIFICATIONS_EVENT_NAME, sync);
-      window.removeEventListener("storage", sync);
+  // Load notifications from Supabase + subscribe to Realtime inserts/updates
+  useEffect(() => {
+    loadNotifications();
+
+    const syncLocal = () => {
+      if (user?.id) {
+        loadNotifications();
+      } else {
+        setNotifications(getStoredNotifications());
+      }
     };
-  }, []);
+
+    window.addEventListener(NOTIFICATIONS_EVENT_NAME, syncLocal);
+    window.addEventListener("storage", syncLocal);
+
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    if (user?.id) {
+      channel = supabase
+        .channel(`notifications-${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "notifications",
+            filter: `user_id=eq.${user.id}`,
+          },
+          (payload) => {
+            const incoming = mapDbNotificationRow(payload.new);
+            setNotifications((prev) =>
+              [incoming, ...prev.filter((n) => n.id !== incoming.id)].slice(0, 50)
+            );
+          }
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "notifications",
+            filter: `user_id=eq.${user.id}`,
+          },
+          (payload) => {
+            const updated = mapDbNotificationRow(payload.new);
+            setNotifications((prev) =>
+              prev.map((n) => (n.id === updated.id ? updated : n))
+            );
+          }
+        )
+        .subscribe();
+    }
+
+    return () => {
+      window.removeEventListener(NOTIFICATIONS_EVENT_NAME, syncLocal);
+      window.removeEventListener("storage", syncLocal);
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
+    };
+  }, [user?.id, loadNotifications]);
+
+  // Reset inline clear confirmation when popover closes or after 3.5s
+  useEffect(() => {
+    if (!open) {
+      setConfirmClear(false);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!confirmClear) return;
+    const timer = window.setTimeout(() => setConfirmClear(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [confirmClear]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -62,25 +144,32 @@ export function NotificationsPopover() {
   });
 
   const markAllAsRead = () => {
-    markAllReadInStore();
-    setNotifications(getStoredNotifications());
+    setConfirmClear(false);
+    markAllReadInStore(user?.id);
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   };
 
   const markAsRead = (id: string) => {
     markReadInStore(id);
-    setNotifications(getStoredNotifications());
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
+    );
   };
 
   const dismissNotification = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    const updated = notifications.filter((n) => n.id !== id);
-    saveStoredNotifications(updated);
-    setNotifications(updated);
+    deleteNotificationById(id);
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
-  const clearAll = () => {
-    clearInStore();
+  const handleClearAllClick = () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      return;
+    }
+    clearInStore(user?.id);
     setNotifications([]);
+    setConfirmClear(false);
   };
 
   const handleNotificationClick = (item: NotificationItem) => {
@@ -92,11 +181,11 @@ export function NotificationsPopover() {
   const getTypeIcon = (type: NotificationItem["type"]) => {
     switch (type) {
       case "ai":
-        return <Sparkles className="h-3.5 w-3.5 text-primary" />;
+        return <Sparkles className="h-4 w-4 text-primary" />;
       case "academic":
-        return <MessageSquare className="h-3.5 w-3.5 text-indigo-400" />;
+        return <BookOpen className="h-4 w-4 text-primary" />;
       case "system":
-        return <HardDrive className="h-3.5 w-3.5 text-amber-400" />;
+        return <HardDrive className="h-4 w-4 text-amber-500 dark:text-amber-400" />;
     }
   };
 
@@ -105,14 +194,18 @@ export function NotificationsPopover() {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="relative flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer active:scale-95"
-          title="Institutional Notifications & Dispatches"
-          aria-label="Institutional Notifications"
+          className="relative flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer active:scale-95"
+          title="Notifications"
+          aria-label={
+            unreadCount > 0
+              ? `Notifications (${unreadCount} unread)`
+              : "Notifications"
+          }
         >
           <div className="relative flex items-center justify-center">
-            <Bell className="h-4 w-4" />
+            <Bell className="h-[18px] w-[18px]" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-1 text-[8.5px] font-bold text-primary-foreground ring-2 ring-background pointer-events-none select-none">
+              <span className="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground ring-2 ring-background pointer-events-none select-none tabular-nums">
                 {unreadCount > 99 ? "99+" : unreadCount}
               </span>
             )}
@@ -123,190 +216,202 @@ export function NotificationsPopover() {
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-[min(20rem,calc(100vw-1.5rem))] sm:w-96 rounded-2xl border border-border/80 bg-popover/95 backdrop-blur-xl shadow-2xl p-0 overflow-hidden text-popover-foreground z-50"
+        className="w-[min(22.5rem,calc(100vw-1.5rem))] sm:w-[400px] rounded-2xl border border-border bg-popover shadow-2xl ring-1 ring-black/5 dark:ring-white/10 p-0 overflow-hidden text-popover-foreground z-50"
       >
         {/* Header Bar */}
-        <div className="flex items-center justify-between border-b border-border/70 p-3.5 bg-secondary/40">
-          <div className="flex items-center gap-2">
-            <h3 className="text-xs font-semibold text-foreground tracking-tight">
-              Institutional Dispatches
+        <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <h3 className="text-sm font-semibold text-foreground tracking-tight">
+              Notifications
             </h3>
-            {unreadCount > 0 ? (
-              <Badge variant="secondary" className="text-[10px] font-semibold bg-primary/10 text-primary border-primary/20 px-1.5 py-0 h-4">
-                {unreadCount} new
-              </Badge>
-            ) : (
-              <span className="text-[10px] text-muted-foreground font-mono">
-                All caught up
+            {unreadCount > 0 && (
+              <span className="inline-flex h-5 items-center rounded-full bg-primary/12 px-2 text-[11px] font-medium text-primary tabular-nums">
+                {unreadCount} unread
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-1">
-            {unreadCount > 0 && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            {unreadCount > 0 && !confirmClear && (
               <button
                 type="button"
                 onClick={markAllAsRead}
-                className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground hover:text-primary transition-colors px-1.5 py-0.5 rounded hover:bg-muted"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
                 title="Mark all as read"
               >
-                <CheckCheck className="h-3 w-3" />
+                <CheckCheck className="h-3.5 w-3.5" />
                 <span>Mark read</span>
               </button>
             )}
+
+            {unreadCount > 0 && notifications.length > 0 && !confirmClear && (
+              <span className="h-4 w-px bg-border/70" aria-hidden="true" />
+            )}
+
             {notifications.length > 0 && (
               <button
                 type="button"
-                onClick={clearAll}
-                className="text-[10px] text-muted-foreground hover:text-destructive transition-colors p-1 rounded hover:bg-destructive/10"
-                title="Clear all dispatches"
+                onClick={handleClearAllClick}
+                className={cn(
+                  "inline-flex h-8 items-center justify-center rounded-lg text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer",
+                  confirmClear
+                    ? "bg-destructive/15 px-2.5 text-destructive hover:bg-destructive/20"
+                    : "w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                )}
+                title={confirmClear ? "Click again to clear all notifications" : "Clear all notifications"}
+                aria-label={confirmClear ? "Confirm clear all notifications" : "Clear all notifications"}
               >
-                <Trash2 className="h-3 w-3" />
+                {confirmClear ? (
+                  <span>Clear all?</span>
+                ) : (
+                  <Trash2 className="h-3.5 w-3.5" />
+                )}
               </button>
             )}
           </div>
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1 px-3 py-2 border-b border-border/50 bg-card/40">
-          <button
-            type="button"
-            onClick={() => setFilter("all")}
-            className={cn(
-              "px-2.5 py-0.5 rounded-full text-[10px] font-medium transition-colors",
-              filter === "all"
-                ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            )}
-          >
-            All ({notifications.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter("academic")}
-            className={cn(
-              "px-2.5 py-0.5 rounded-full text-[10px] font-medium transition-colors",
-              filter === "academic"
-                ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            )}
-          >
-            Academic
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter("ai")}
-            className={cn(
-              "px-2.5 py-0.5 rounded-full text-[10px] font-medium transition-colors",
-              filter === "ai"
-                ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            )}
-          >
-            AI Engine
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilter("system")}
-            className={cn(
-              "px-2.5 py-0.5 rounded-full text-[10px] font-medium transition-colors",
-              filter === "system"
-                ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            )}
-          >
-            System
-          </button>
+        {/* Scannable Filter Tabs */}
+        <div
+          role="tablist"
+          aria-label="Filter notifications"
+          className="flex items-center gap-1.5 border-b border-border/60 bg-muted/25 px-4 py-2"
+        >
+          {FILTER_TABS.map((tab) => {
+            const isActive = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setFilter(tab.id)}
+                className={cn(
+                  "inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer",
+                  isActive
+                    ? "bg-primary text-primary-foreground font-semibold"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Scrollable Notification Items List */}
-        <div className="max-h-[340px] overflow-y-auto divide-y divide-border/40 scrollbar-thin">
+        {/* Scrollable Notification List */}
+        <div className="max-h-[360px] overflow-y-auto divide-y divide-border/50 scrollbar-thin">
           {filteredNotifications.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center space-y-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground">
+            <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
                 <Check className="h-5 w-5 text-emerald-500" />
               </div>
-              <p className="text-xs font-medium text-foreground">
-                No notifications to display
+              <p className="text-sm font-medium text-foreground">
+                You&apos;re all caught up
               </p>
-              <p className="text-[11px] text-muted-foreground max-w-[200px]">
-                You have reviewed all active academic dispatches and system telemetry logs.
+              <p className="mt-1 max-w-[240px] text-xs leading-relaxed text-muted-foreground">
+                {filter === "all"
+                  ? "Loan updates, waitlist alerts, and library notices will appear here."
+                  : `No ${FILTER_TABS.find((t) => t.id === filter)?.label.toLowerCase()} notifications right now.`}
               </p>
             </div>
           ) : (
             filteredNotifications.map((item) => (
               <div
                 key={item.id}
+                role="button"
+                tabIndex={0}
                 onClick={() => handleNotificationClick(item)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleNotificationClick(item);
+                  }
+                }}
                 className={cn(
-                  "group relative flex items-start gap-3 p-3 transition-colors cursor-pointer select-none",
+                  "group relative flex items-start gap-3 px-4 py-3.5 transition-colors duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
                   item.read
-                    ? "hover:bg-muted/40"
+                    ? "hover:bg-muted/50"
                     : "bg-primary/[0.04] hover:bg-primary/[0.08]"
                 )}
               >
-                {/* Type Icon Badge */}
+                {/* Category Icon */}
                 <div
                   className={cn(
-                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors mt-0.5",
+                    "mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors duration-150",
                     item.read
-                      ? "bg-secondary text-muted-foreground border-border/70"
-                      : "bg-primary/10 text-primary border-primary/25 shadow-2xs"
+                      ? "bg-muted/60 border-border/70 text-muted-foreground"
+                      : "bg-primary/10 border-primary/20 text-primary"
                   )}
                 >
                   {getTypeIcon(item.type)}
                 </div>
 
-                {/* Content */}
-                <div className="flex-1 min-w-0 pr-6">
-                  <div className="flex items-center gap-1.5">
-                    <h4
-                      className={cn(
-                        "text-xs font-semibold truncate tracking-tight",
-                        item.read ? "text-foreground/90 font-medium" : "text-foreground font-semibold"
-                      )}
-                    >
-                      {item.title}
-                    </h4>
-                    {!item.read && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+                {/* Message Body */}
+                <div className="flex-1 min-w-0 pr-5">
+                  <h4
+                    className={cn(
+                      "text-[13px] leading-snug tracking-tight truncate",
+                      item.read
+                        ? "font-medium text-foreground/90"
+                        : "font-semibold text-foreground"
                     )}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground line-clamp-2 mt-0.5 leading-snug">
+                  >
+                    {item.title}
+                  </h4>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground line-clamp-3">
                     {item.description}
                   </p>
-                  <span className="inline-block text-[10px] text-muted-foreground/80 mt-1 font-mono">
-                    {item.timestamp}
-                  </span>
+                  <time
+                    dateTime={item.timestamp}
+                    title={formatNotificationFullDate(item.timestamp)}
+                    className="mt-1.5 inline-block text-[11px] text-muted-foreground/80 tabular-nums"
+                  >
+                    {formatNotificationTime(item.timestamp)}
+                  </time>
                 </div>
 
-                {/* Dismiss Button on Hover */}
+                {/* Right-Aligned Unread Indicator + Hover Dismiss */}
+                <div className="flex shrink-0 flex-col items-center justify-center self-stretch">
+                  {!item.read && (
+                    <span
+                      className="h-2 w-2 rounded-full bg-primary transition-opacity duration-150 group-hover:opacity-0 group-focus-within:opacity-0"
+                      aria-label="Unread"
+                    />
+                  )}
+                </div>
+
                 <button
                   type="button"
                   onClick={(e) => dismissNotification(item.id, e)}
-                  className="absolute right-2.5 top-3 p-1 rounded-md text-muted-foreground/50 opacity-0 group-hover:opacity-100 hover:text-foreground hover:bg-muted transition-all"
+                  className="absolute right-2.5 top-3 flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground/70 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:bg-muted hover:text-foreground transition-opacity duration-150 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
                   title="Dismiss notification"
+                  aria-label="Dismiss notification"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
             ))
           )}
         </div>
 
-        {/* Footer Quick Links */}
-        <div className="p-2.5 border-t border-border/70 bg-secondary/30 flex items-center justify-between text-[11px]">
+        {/* Clean Action Footer */}
+        <div className="flex items-center justify-between border-t border-border/70 bg-muted/20 px-3 py-2">
           <Link
-            href="/dashboard?tab=overview"
+            href="/dashboard?tab=loans"
             onClick={() => setOpen(false)}
-            className="text-xs text-primary hover:underline font-medium flex items-center gap-1"
+            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-primary hover:bg-primary/10 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            <span>Research Workspace</span>
-            <ExternalLink className="h-3 w-3" />
+            <span>My Borrowed Books</span>
+            <ChevronRight className="h-3.5 w-3.5" />
           </Link>
-          <span className="text-[10px] text-muted-foreground font-mono">
-            MIT / LibraCore Network
-          </span>
+          <Link
+            href="/dashboard"
+            onClick={() => setOpen(false)}
+            className="inline-flex h-8 items-center rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            Workspace
+          </Link>
         </div>
       </DropdownMenuContent>
     </DropdownMenu>

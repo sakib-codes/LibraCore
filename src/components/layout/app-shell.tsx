@@ -18,7 +18,7 @@ const CommandMenu = dynamic(
 );
 
 /** Routes that bypass the standard AppShell chrome (navbar, footer, chat widget) */
-const AUTH_ROUTES = ["/login", "/register", "/reset-password", "/landing"];
+const AUTH_ROUTES = ["/login", "/register", "/reset-password"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -56,17 +56,21 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
+  const hasInlineAiPanel = Boolean(
+    pathname?.startsWith("/books/") && pathname !== "/books"
+  );
+
   return (
     <div className="min-h-screen w-full max-w-full bg-background bg-atmospheric-glow flex flex-col justify-between overflow-x-clip text-foreground">
       <div className="w-full flex-1 flex flex-col min-h-0">
         <Navbar />
-        <main className="mx-auto w-full max-w-[1880px] 2xl:max-w-[2048px] min-w-0 px-4 py-4 sm:px-6 lg:px-8 xl:px-10 overflow-x-clip flex-1 flex flex-col">
+        <main className="mx-auto w-full max-w-[1880px] 2xl:max-w-[2048px] min-w-0 px-4 pt-4 pb-20 sm:px-6 sm:pb-24 lg:px-8 xl:px-10 overflow-x-clip flex-1 flex flex-col">
           {children}
         </main>
       </div>
 
       <InstitutionalFooter isContainer />
-      <ChatWidget />
+      {!hasInlineAiPanel && <ChatWidget />}
       <CommandMenu />
     </div>
   );

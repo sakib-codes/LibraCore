@@ -17,6 +17,7 @@ import {
   ArrowUpRight,
   FolderKanban,
   PenTool,
+  Plus,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import type { AppRole } from "@/integrations/supabase/types";
@@ -42,13 +43,8 @@ export function RoleLayout({
   const searchParams = useSearchParams();
   const currentTab = controlledActiveTab || searchParams.get("tab") || "overview";
 
-  // Allow preview inspection mode with ?preview=true query parameter
-  const isPreview =
-    typeof window !== "undefined" &&
-    new URLSearchParams(window.location.search).get("preview") === "true";
-
   useEffect(() => {
-    if (loading || isPreview) return;
+    if (loading) return;
 
     if (!user) {
       router.replace("/login");
@@ -58,9 +54,9 @@ export function RoleLayout({
     if (allow === "admin" && role !== "admin") {
       router.replace("/dashboard");
     }
-  }, [user, role, loading, allow, router, isPreview]);
+  }, [user, role, loading, allow, router]);
 
-  if (!isPreview && (loading || !user || (allow === "admin" && role !== "admin"))) {
+  if (loading || !user || (allow === "admin" && role !== "admin")) {
     return <PrecisionCenteredLoader label="Verifying scholar permissions..." />;
   }
 
@@ -88,7 +84,8 @@ export function RoleLayout({
     { id: "loans", label: "Borrowed Books", icon: BookOpen },
     { id: "saved", label: "Saved Books", icon: Bookmark },
     { id: "collections", label: "Collections", icon: FolderKanban },
-    { id: "requests", label: "Book Requests", icon: PenTool },
+    { id: "notebooks", label: "Notebooks", icon: PenTool },
+    { id: "requests", label: "Book Requests", icon: Plus },
     { id: "history", label: "Downloads", icon: Download },
     { id: "profile", label: "Profile", icon: User },
   ];

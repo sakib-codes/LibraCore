@@ -57,15 +57,11 @@ function CatalogHome() {
   const [filterCriteria, setFilterCriteria] = useState<FilterCriteria>(DEFAULT_FILTER_CRITERIA);
 
   useEffect(() => {
-    if (queryParam) {
-      setSearchQuery(queryParam);
-    }
+    setSearchQuery(queryParam);
   }, [queryParam]);
 
   useEffect(() => {
-    if (categoryParam) {
-      setSelectedCategory(categoryParam);
-    }
+    setSelectedCategory(categoryParam);
   }, [categoryParam]);
 
   useEffect(() => {
@@ -88,7 +84,12 @@ function CatalogHome() {
           .order("created_at", { ascending: false });
 
         if (dbBooks) {
-          setBooks(dbBooks);
+          setBooks(
+            dbBooks.map((b: any) => ({
+              ...b,
+              file_type: (b.file_type || "PDF").toUpperCase(),
+            }))
+          );
         }
 
         if (user) {
@@ -123,13 +124,29 @@ function CatalogHome() {
     if (isSaved) {
       nextSaved.delete(bookId);
       setSavedBookIds(nextSaved);
-      toast.info("Removed from saved reading queue.");
-      await (supabase.from("saved_books") as any).delete().eq("user_id", user.id).eq("book_id", bookId);
+      const { error } = await (supabase.from("saved_books") as any)
+        .delete()
+        .eq("user_id", user.id)
+        .eq("book_id", bookId);
+      if (error) {
+        setSavedBookIds(savedBookIds);
+        toast.error("Could not remove bookmark. Please try again.");
+      } else {
+        toast.info("Removed from saved reading queue.");
+      }
     } else {
       nextSaved.add(bookId);
       setSavedBookIds(nextSaved);
-      toast.success("Saved to reading queue!");
-      await (supabase.from("saved_books") as any).insert({ user_id: user.id, book_id: bookId });
+      const { error } = await (supabase.from("saved_books") as any).insert({
+        user_id: user.id,
+        book_id: bookId,
+      });
+      if (error) {
+        setSavedBookIds(savedBookIds);
+        toast.error("Could not save book. Please try again.");
+      } else {
+        toast.success("Saved to reading queue!");
+      }
     }
   };
 
@@ -155,22 +172,24 @@ function CatalogHome() {
         book.category_id === selectedCategory ||
         book.categories?.slug === selectedCategory;
 
-      const activeFmt = filterCriteria.format !== "ALL" ? filterCriteria.format : selectedFormat;
-      const matchesFormat = activeFmt === "ALL" || book.file_type === activeFmt;
+      const activeFmt = (filterCriteria.format !== "ALL" ? filterCriteria.format : selectedFormat).toUpperCase();
+      const bookFmt = (book.file_type || "PDF").toUpperCase();
+      const matchesFormat = activeFmt === "ALL" || bookFmt === activeFmt;
 
       const year = book.published_year || 2024;
-      const matchesYear = year >= filterCriteria.minYear && year <= filterCriteria.maxYear;
+      const isYearFiltered = filterCriteria.minYear > 2010 || filterCriteria.maxYear < 2026;
+      const matchesYear = !isYearFiltered || (year >= filterCriteria.minYear && year <= filterCriteria.maxYear);
 
       const matchesAccessTier =
         filterCriteria.accessTier === "all" ||
-        (filterCriteria.accessTier === "open-access" && (book.file_type === "PDF" || book.is_featured)) ||
+        (filterCriteria.accessTier === "open-access" && (bookFmt === "PDF" || book.is_featured)) ||
         (filterCriteria.accessTier === "peer-reviewed" && (book.publisher?.toLowerCase().includes("press") || book.download_count > 5000));
 
       return matchesSearch && matchesCategory && matchesFormat && matchesYear && matchesAccessTier;
     })
     .sort((a, b) => {
       if (filterCriteria.sortBy === "recent") {
-        return (b.published_year || 2024) - (a.published_year || 2024);
+        return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
       }
       if (filterCriteria.sortBy === "citations") {
         return (b.view_count || 0) - (a.view_count || 0);
@@ -213,8 +232,7 @@ function CatalogHome() {
               <button
                 type="button"
                 onClick={() => {
-                  setSelectedFormat("PDF");
-                  setFilterCriteria((prev) => ({ ...prev, format: "PDF" }));
+                  setFilterCriteria((prev) => ({ ...prev, accessTier: "open-access" }));
                 }}
                 className="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2.5 py-1 text-[11px] font-medium hover:bg-emerald-500/20 transition-colors"
               >
@@ -236,8 +254,8 @@ function CatalogHome() {
           {/* Active Disciplines Card */}
           <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-3.5">
             <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
-              <h3 className="font-bold text-sm text-foreground tracking-tight">Academic Disciplines</h3>
-              <span className="text-[10px] text-muted-foreground font-mono">Holdings Index</span>
+              <h3 className="font-semibold text-sm text-foreground tracking-tight">Academic Disciplines</h3>
+              <span className="text-[11px] text-muted-foreground">Holdings Index</span>
             </div>
 
             <div className="space-y-1.5 text-xs">
@@ -258,7 +276,7 @@ function CatalogHome() {
                   />
                   <span className="truncate">All Disciplines</span>
                 </div>
-                <span className="text-muted-foreground font-mono text-[11px] shrink-0 ml-2">{books.length}</span>
+                <span className="text-muted-foreground tabular-nums text-[11px] shrink-0 ml-2">{books.length}</span>
               </button>
 
               {categories.slice(0, 5).map((cat) => {
@@ -283,7 +301,7 @@ function CatalogHome() {
                       />
                       <span className="truncate">{cat.name}</span>
                     </div>
-                    <span className="text-muted-foreground font-mono text-[11px] shrink-0 ml-2">{count}</span>
+                    <span className="text-muted-foreground tabular-nums text-[11px] shrink-0 ml-2">{count}</span>
                   </button>
                 );
               })}
@@ -298,7 +316,7 @@ function CatalogHome() {
                   <Sparkles className="h-3 w-3 text-amber-500 fill-amber-500/20" />
                   Featured Works
                 </span>
-                <span className="text-[10px] font-mono text-muted-foreground">
+                <span className="text-[11px] text-muted-foreground">
                   Editor&apos;s Pick
                 </span>
               </div>
@@ -345,12 +363,12 @@ function CatalogHome() {
                           {feat.title}
                         </h3>
 
-                        <div className="flex items-center justify-between gap-1 pt-0.5">
-                          <p className="text-[11px] text-muted-foreground truncate font-normal">
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <p className="text-[11px] text-muted-foreground truncate font-normal min-w-0">
                             {feat.author || "Faculty Author"}
                           </p>
-                          <span className="text-[10px] text-primary/80 group-hover:text-primary font-medium shrink-0 flex items-center gap-0.5 ml-1">
-                            Read <ArrowRight className="h-2.5 w-2.5 transition-transform group-hover:translate-x-0.5" />
+                          <span className="text-[11px] text-primary/90 group-hover:text-primary font-medium shrink-0 flex items-center gap-0.5">
+                            Read <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                           </span>
                         </div>
                       </div>
@@ -399,7 +417,7 @@ function CatalogHome() {
                     type="button"
                     onClick={() => setViewMode("grid")}
                     className={cn(
-                      "p-1.5 rounded-md transition-colors",
+                      "flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 cursor-pointer",
                       viewMode === "grid"
                         ? "bg-card text-foreground shadow-2xs"
                         : "text-muted-foreground hover:text-foreground"
@@ -407,13 +425,13 @@ function CatalogHome() {
                     title="Compact Grid View"
                     aria-label="Compact Grid View"
                   >
-                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <LayoutGrid className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setViewMode("list")}
                     className={cn(
-                      "p-1.5 rounded-md transition-colors",
+                      "flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 cursor-pointer",
                       viewMode === "list"
                         ? "bg-card text-foreground shadow-2xs"
                         : "text-muted-foreground hover:text-foreground"
@@ -421,7 +439,7 @@ function CatalogHome() {
                     title="Dense Scholarly List View"
                     aria-label="Dense Scholarly List View"
                   >
-                    <List className="h-3.5 w-3.5" />
+                    <List className="h-4 w-4" />
                   </button>
                 </div>
               </div>
@@ -497,6 +515,8 @@ function CatalogHome() {
                   onClick={() => {
                     setFilterCriteria(DEFAULT_FILTER_CRITERIA);
                     setSelectedFormat("ALL");
+                    setSelectedCategory("all");
+                    setSearchQuery("");
                   }}
                   className="text-[11px] text-muted-foreground hover:text-primary underline ml-auto font-medium"
                 >
@@ -574,7 +594,15 @@ function CatalogHome() {
                 title="No matching scholarly texts found"
                 description="Try clearing your search filters or select All Disciplines."
                 action={
-                  <Button size="sm" onClick={() => { setSearchQuery(""); setSelectedCategory("all"); setSelectedFormat("ALL"); }}>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCategory("all");
+                      setSelectedFormat("ALL");
+                      setFilterCriteria(DEFAULT_FILTER_CRITERIA);
+                    }}
+                  >
                     Reset Filters
                   </Button>
                 }

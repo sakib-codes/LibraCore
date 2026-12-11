@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isUuid } from "@/lib/utils";
 import type { Collection, CollectionColor } from "@/integrations/supabase/types";
 
 export interface CollectionWithCount extends Collection {
@@ -51,8 +52,6 @@ export const COLLECTION_COLORS: Record<CollectionColor, { label: string; badgeCl
   },
 };
 
-export const SEED_COLLECTIONS: CollectionWithCount[] = [];
-
 const LOCAL_STORAGE_KEY_PREFIX = "librisai_collections_";
 
 function getLocalCollections(userId: string): CollectionWithCount[] {
@@ -81,6 +80,9 @@ function saveLocalCollections(userId: string, collections: CollectionWithCount[]
  * Fetch all research collections for a user, with book counts and IDs.
  */
 export async function fetchUserCollections(userId: string): Promise<CollectionWithCount[]> {
+  if (!isUuid(userId)) {
+    return getLocalCollections(userId);
+  }
   try {
     // Attempt Supabase fetch
     const { data: colData, error: colError } = await (supabase
@@ -89,7 +91,7 @@ export async function fetchUserCollections(userId: string): Promise<CollectionWi
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
 
-    if (!colError && colData && colData.length > 0) {
+    if (!colError && Array.isArray(colData)) {
       const mapped: CollectionWithCount[] = colData.map((c: any) => {
         const bookIds = Array.isArray(c.collection_books)
           ? c.collection_books.map((cb: any) => cb.book_id)
@@ -135,25 +137,27 @@ export async function createUserCollection(
     book_ids: [],
   };
 
-  try {
-    const { data, error } = await (supabase
-      .from("collections") as any)
-      .insert({
-        user_id: userId,
-        name: newCol.name,
-        description: newCol.description,
-        color: newCol.color,
-      })
-      .select()
-      .single();
+  if (isUuid(userId)) {
+    try {
+      const { data, error } = await (supabase
+        .from("collections") as any)
+        .insert({
+          user_id: userId,
+          name: newCol.name,
+          description: newCol.description,
+          color: newCol.color,
+        })
+        .select()
+        .single();
 
-    if (!error && data) {
-      newCol.id = data.id;
-      newCol.created_at = data.created_at;
-      newCol.updated_at = data.updated_at;
+      if (!error && data) {
+        newCol.id = data.id;
+        newCol.created_at = data.created_at;
+        newCol.updated_at = data.updated_at;
+      }
+    } catch (err) {
+      console.warn("Could not insert collection to Supabase, saving locally:", err);
     }
-  } catch (err) {
-    console.warn("Could not insert collection to Supabase, saving locally:", err);
   }
 
   const existing = getLocalCollections(userId);
@@ -166,10 +170,12 @@ export async function createUserCollection(
  * Delete a collection by ID.
  */
 export async function deleteUserCollection(userId: string, collectionId: string): Promise<boolean> {
-  try {
-    await (supabase.from("collections") as any).delete().eq("id", collectionId).eq("user_id", userId);
-  } catch (err) {
-    console.warn("Could not delete collection from Supabase, removing locally:", err);
+  if (isUuid(userId) && isUuid(collectionId)) {
+    try {
+      await (supabase.from("collections") as any).delete().eq("id", collectionId).eq("user_id", userId);
+    } catch (err) {
+      console.warn("Could not delete collection from Supabase, removing locally:", err);
+    }
   }
 
   const existing = getLocalCollections(userId);
@@ -186,8 +192,14 @@ export async function toggleBookInCollection(
   collectionId: string,
   bookId: string
 ): Promise<{ added: boolean; collection: CollectionWithCount }> {
-  const existing = getLocalCollections(userId);
-  const targetCol = existing.find((c) => c.id === collectionId);
+  let existing = getLocalCollections(userId);
+  let targetCol = existing.find((c) => c.id === collectionId);
+
+  // Hydrate from Supabase if local cache hasn't been populated yet (e.g. new device/tab)
+  if (!targetCol && isUuid(userId)) {
+    existing = await fetchUserCollections(userId);
+    targetCol = existing.find((c) => c.id === collectionId);
+  }
 
   if (!targetCol) {
     throw new Error("Collection not found");
@@ -197,39 +209,34 @@ export async function toggleBookInCollection(
   let added = false;
 
   if (isPresent) {
-    // Remove
-    targetCol.book_ids = targetCol.book_ids.filter((id) => id !== bookId);
-    targetCol.book_count = targetCol.book_ids.length;
-    added = false;
-
-    try {
-      await (supabase
-        .from("collection_books") as any)
+    if (isUuid(collectionId) && isUuid(bookId)) {
+      const { error } = await (supabase.from("collection_books") as any)
         .delete()
         .eq("collection_id", collectionId)
         .eq("book_id", bookId);
-    } catch (e) {
-      console.warn("Could not delete from collection_books in Supabase:", e);
+      if (error) {
+        throw new Error(error.message || "Could not remove book from collection.");
+      }
     }
+    targetCol.book_ids = targetCol.book_ids.filter((id) => id !== bookId);
+    targetCol.book_count = targetCol.book_ids.length;
+    added = false;
   } else {
-    // Add
+    if (isUuid(collectionId) && isUuid(bookId)) {
+      const { error } = await (supabase.from("collection_books") as any).insert({
+        collection_id: collectionId,
+        book_id: bookId,
+      });
+      if (error) {
+        throw new Error(error.message || "Could not add book to collection.");
+      }
+    }
     targetCol.book_ids.push(bookId);
     targetCol.book_count = targetCol.book_ids.length;
     added = true;
-
-    try {
-      await (supabase
-        .from("collection_books") as any)
-        .insert({
-          collection_id: collectionId,
-          book_id: bookId,
-        });
-    } catch (e) {
-      console.warn("Could not insert into collection_books in Supabase:", e);
-    }
   }
 
-  const updatedCollections = existing.map((c) => (c.id === collectionId ? targetCol : c));
+  const updatedCollections = existing.map((c) => (c.id === collectionId ? targetCol! : c));
   saveLocalCollections(userId, updatedCollections);
 
   return { added, collection: targetCol };

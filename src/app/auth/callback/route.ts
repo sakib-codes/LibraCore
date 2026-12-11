@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
 
   // Determine redirect target (default to scholar dashboard)
   let next = searchParams.get("next") ?? "/dashboard";
-  if (!next.startsWith("/") || next.startsWith("//")) {
+  if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\")) {
     next = "/dashboard";
   }
   if (next === "/" || next.startsWith("/login")) {
@@ -76,9 +76,18 @@ export async function GET(request: NextRequest) {
       try {
         const { data: existingProfile } = await supabase
           .from("profiles")
-          .select("id, role, full_name, avatar_url")
+          .select("id, role, full_name, avatar_url, is_suspended")
           .eq("id", user.id)
           .maybeSingle();
+
+        if ((existingProfile as any)?.is_suspended) {
+          await supabase.auth.signOut().catch(() => {});
+          return NextResponse.redirect(
+            `${targetOrigin}/login?error=${encodeURIComponent(
+              "Your account has been suspended. Please contact library administration."
+            )}`
+          );
+        }
 
         if (existingProfile) {
           userRole = (existingProfile as any).role || "user";
@@ -137,6 +146,14 @@ export async function GET(request: NextRequest) {
 
       const encodedSessionData = encodeURIComponent(JSON.stringify(sessionData));
 
+      const safeInlineJson = (value: unknown) =>
+        JSON.stringify(value)
+          .replace(/</g, "\\u003c")
+          .replace(/>/g, "\\u003e")
+          .replace(/&/g, "\\u0026")
+          .replace(/\u2028/g, "\\u2028")
+          .replace(/\u2029/g, "\\u2029");
+
       // Build HTML hydration bridge response with Set-Cookie headers
       const html = `<!DOCTYPE html>
 <html lang="en">
@@ -154,18 +171,18 @@ export async function GET(request: NextRequest) {
   <script>
     (function() {
       try {
-        var data = ${JSON.stringify(sessionData)};
+        var data = ${safeInlineJson(sessionData)};
         localStorage.setItem("libris_session", JSON.stringify(data));
         sessionStorage.setItem("libris_session", JSON.stringify(data));
-        var sbKey = "sb-${projectRef}-auth-token";
-        var rawSession = ${JSON.stringify(data.session)};
+        var sbKey = ${safeInlineJson(`sb-${projectRef}-auth-token`)};
+        var rawSession = ${safeInlineJson(data.session)};
         if (rawSession) {
           localStorage.setItem(sbKey, JSON.stringify(rawSession));
         }
       } catch (e) {
         console.warn("[OAuth Bridge] Storage write notice:", e);
       }
-      window.location.replace(${JSON.stringify(redirectUrl)});
+      window.location.replace(${safeInlineJson(redirectUrl)});
     })();
   </script>
 </body>

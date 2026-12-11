@@ -7,7 +7,7 @@ import {
   Sparkles,
   FileText,
   Search,
-  Network,
+  BookMarked,
   ShieldCheck,
   Mail,
 } from "lucide-react";
@@ -101,17 +101,17 @@ export function HelpDialog({
                 <span>LibraCore AI Intelligence</span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Powered by Gemini with MarkItDown section grounding, reducing prompt tokens by 70–96% for sub-3s scholarly Q&A.
+                Powered by Gemini with section-grounded prompts for fast book Q&amp;A, summaries, and catalog discovery.
               </p>
             </div>
 
             <div className="rounded-xl border border-border/70 bg-secondary/30 p-3 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-foreground">
-                <Network className="h-3.5 w-3.5 text-indigo-400" />
-                <span>Citation Network</span>
+                <BookMarked className="h-3.5 w-3.5 text-indigo-400" />
+                <span>Loans &amp; Waitlist</span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                Navigate force-directed citation graphs with real physics, clustering foundational papers and incoming citations.
+                Borrow available copies, track due dates and renewals, join waitlists for checked-out books, and request new titles.
               </p>
             </div>
 
@@ -151,9 +151,9 @@ export function HelpDialog({
                 </kbd>
               </div>
               <div className="flex items-center justify-between py-1">
-                <span className="text-muted-foreground">Citation Graph</span>
+                <span className="text-muted-foreground">Close Dialogs</span>
                 <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border/80 font-mono text-[10px]">
-                  ⌘G / Ctrl+G
+                  ESC
                 </kbd>
               </div>
             </div>

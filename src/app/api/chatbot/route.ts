@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/integrations/supabase/server";
 import { chatWithLibrarian, type ChatHistoryItem } from "@/lib/chatbot.server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+
     const body = await req.json();
     let rawMessages = body.messages;
     if (!rawMessages && body.message) {

@@ -48,6 +48,7 @@ export default function CategoriesPage() {
   }, [user, authLoading, router]);
 
   useEffect(() => {
+    if (!user) return;
     async function loadData() {
       try {
         const { data: catData, error: catError } = await supabase
@@ -84,7 +85,7 @@ export default function CategoriesPage() {
     }
 
     loadData();
-  }, []);
+  }, [user]);
 
   if (authLoading || !user) {
     return <PrecisionCenteredLoader label="Verifying institutional category access..." />;
@@ -139,19 +140,19 @@ export default function CategoriesPage() {
             return (
               <Card
                 key={cat.id}
-                className="group relative overflow-hidden transition-all duration-300 hover:shadow-md hover:border-primary/40 flex flex-col justify-between"
+                className="group relative h-full overflow-hidden transition-colors duration-150 hover:shadow-md hover:border-primary/40 flex flex-col"
               >
-                <CardHeader className="space-y-3 pb-4">
+                <CardHeader className="flex-1 space-y-3 pb-4">
                   <div className="flex items-center justify-between">
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-105 group-hover:bg-primary group-hover:text-primary-foreground shadow-xs">
                       <IconComp className="h-6 w-6" />
                     </div>
-                    <Badge variant="secondary" className="text-xs font-semibold">
+                    <Badge variant="secondary" className="text-xs font-semibold tabular-nums">
                       {cat.book_count ?? 0} {cat.book_count === 1 ? "Resource" : "Resources"}
                     </Badge>
                   </div>
                   <div>
-                    <CardTitle className="text-lg font-bold tracking-tight text-foreground group-hover:text-primary transition-colors">
+                    <CardTitle className="text-lg font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
                       {cat.name}
                     </CardTitle>
                     <CardDescription className="text-xs text-muted-foreground mt-1.5 leading-relaxed line-clamp-3">
@@ -160,7 +161,7 @@ export default function CategoriesPage() {
                   </div>
                 </CardHeader>
 
-                <CardContent className="pt-0 pb-5">
+                <CardContent className="mt-auto pt-0 pb-5">
                   <Button
                     asChild
                     variant="ghost"

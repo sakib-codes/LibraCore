@@ -1,30 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/integrations/supabase/server";
 import {
-  chatWithLibrarian,
   askBookContextualQuestion,
   generateBookDescription,
-  generateCatalogHealthAudit,
 } from "@/lib/chatbot.server";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+
     const body = await req.json();
     const { action } = body;
 
-    // 1. Global AI Librarian Chat
-    if (action === "chat") {
-      const { messages = [], userContext } = body;
-      const formatted = messages.map((m: any) => ({
-        role: m.role || "user",
-        text: m.text || m.content || "",
-      }));
-      const result = await chatWithLibrarian(formatted, userContext);
-      return NextResponse.json({ success: true, result: result.reply, suggestions: result.suggestions });
-    }
-
-    // 2. Contextual Book Q&A
+    // 1. Contextual Book Q&A
     if (action === "book-qa") {
       const { bookTitle, author, category, description, question, fileUrl, markdownContent } = body;
       if (!bookTitle || !question) {
@@ -49,8 +45,30 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 3. Admin One-Click Description Generator
+    // Helper to verify admin role for privileged catalog AI actions
+    const requireAdmin = async (): Promise<boolean> => {
+      const { data: roleRow } = await (supabase.from("user_roles") as any)
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (roleRow) return true;
+      const { data: profRow } = await (supabase.from("profiles") as any)
+        .select("role")
+        .eq("id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      return Boolean(profRow);
+    };
+
+    // 2. Admin One-Click Description Generator
     if (action === "generate-summary") {
+      if (!(await requireAdmin())) {
+        return NextResponse.json(
+          { error: "Admin privileges required for description generation." },
+          { status: 403 }
+        );
+      }
       const { title, author, category } = body;
       if (!title) {
         return NextResponse.json(
@@ -67,19 +85,11 @@ export async function POST(req: NextRequest) {
         success: true,
         result: {
           description: description || "",
-          aiSummary: typeof description === "string" && description.length > 0
-            ? description.slice(0, 140) + "..."
-            : "",
+          aiSummary:
+            typeof description === "string" && description.length > 0
+              ? description.slice(0, 140) + "..."
+              : "",
         },
-      });
-    }
-
-    // 4. Admin Gemini AI Catalog Intelligence & Health Report
-    if (action === "catalog-report" || action === "generate-catalog-report") {
-      const report = await generateCatalogHealthAudit();
-      return NextResponse.json({
-        success: true,
-        report,
       });
     }
 

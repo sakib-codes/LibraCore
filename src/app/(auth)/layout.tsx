@@ -22,15 +22,15 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <header className="relative z-10 w-full max-w-5xl mx-auto flex items-center justify-between py-1.5 px-1 shrink-0">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition-colors group px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-[#161b29]/80 hover:bg-slate-50 dark:hover:bg-[#1f2638] border border-slate-200 dark:border-slate-700/60 backdrop-blur-md shadow-sm"
+          className="inline-flex h-9 items-center gap-2 text-xs font-medium text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition-colors group px-3.5 rounded-full bg-white/80 dark:bg-[#161b29]/80 hover:bg-slate-50 dark:hover:bg-[#1f2638] border border-slate-200 dark:border-slate-700/60 backdrop-blur-md shadow-sm"
         >
           <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5 text-indigo-600 dark:text-indigo-400" />
           <span>Platform Overview</span>
         </Link>
 
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-          <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400">
-            <span className="flex h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
+          <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span className="flex h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" />
             <span>Institutional Access Portal</span>
           </div>
 
@@ -46,7 +46,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </main>
 
       {/* ── Institutional Security Footer ── */}
-      <footer className="relative z-10 w-full max-w-5xl mx-auto py-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-mono border-t border-slate-200 dark:border-slate-800/60 shrink-0">
+      <footer className="relative z-10 w-full max-w-5xl mx-auto py-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800/60 shrink-0">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>256-Bit SSL Institutional Security Protocol</span>

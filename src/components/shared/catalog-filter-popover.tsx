@@ -83,7 +83,7 @@ export function CatalogFilterPopover({
           variant={activeFiltersCount > 0 ? "default" : "outline"}
           size="sm"
           className={cn(
-            "h-8.5 px-3 text-xs font-semibold gap-1.5 shadow-2xs rounded-lg transition-all select-none group",
+            "h-9 px-3 text-xs font-semibold gap-1.5 shadow-2xs rounded-lg transition-colors duration-150 select-none group",
             activeFiltersCount > 0
               ? "bg-primary text-primary-foreground hover:bg-primary/90"
               : "border-border/80 bg-card hover:bg-secondary/60 text-foreground"

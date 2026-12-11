@@ -84,15 +84,14 @@ function StudentDashboardContent() {
 
   const router = useRouter();
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/login?redirectTo=/dashboard");
-    }
-  }, [user, authLoading, router]);
-
   const [activeTab, setActiveTab] = useState(tabParam);
   const [savedBooks, setSavedBooks] = useState<(Book & { categories?: Category | null })[]>([]);
+  const [collectionBooksById, setCollectionBooksById] = useState<
+    Record<string, Book & { categories?: Category | null }>
+  >({});
   const [downloads, setDownloads] = useState<DownloadRecord[]>([]);
+  const [downloadsPage, setDownloadsPage] = useState(1);
+  const DOWNLOADS_PER_PAGE = 10;
   const [sortBy, setSortBy] = useState("recent");
   const [collectionModalOpen, setCollectionModalOpen] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState("");
@@ -117,6 +116,29 @@ function StudentDashboardContent() {
   useEffect(() => {
     loadCollections();
   }, [loadCollections]);
+
+  // Hydrate metadata for any books inside collections that aren't already in savedBooks
+  useEffect(() => {
+    const allColBookIds = Array.from(new Set(collections.flatMap((c) => c.book_ids || [])));
+    const savedIdSet = new Set(savedBooks.map((b) => b.id));
+    const missingIds = allColBookIds.filter((id) => !savedIdSet.has(id) && !collectionBooksById[id]);
+    if (missingIds.length === 0) return;
+
+    (supabase.from("books") as any)
+      .select("*, categories(*)")
+      .in("id", missingIds)
+      .then(({ data }: { data: (Book & { categories?: Category | null })[] | null }) => {
+        if (!Array.isArray(data) || data.length === 0) return;
+        setCollectionBooksById((prev) => {
+          const next = { ...prev };
+          data.forEach((b) => {
+            next[b.id] = b;
+          });
+          return next;
+        });
+      })
+      .catch(() => {});
+  }, [collections, savedBooks, collectionBooksById]);
 
   useEffect(() => {
     if (tabParam) {
@@ -185,8 +207,8 @@ function StudentDashboardContent() {
                   id: n.id || String(Math.random()),
                   storageKey: key,
                   type: "note",
-                  bookTitle: matchedBook?.title || bookTitlePart,
-                  bookId: matchedBook?.id,
+                  bookTitle: n.bookTitle || matchedBook?.title || bookTitlePart,
+                  bookId: n.bookId || matchedBook?.id,
                   page: n.page || 1,
                   text: n.text || "",
                   timestamp: n.timestamp || new Date().toISOString(),
@@ -208,8 +230,8 @@ function StudentDashboardContent() {
                   id: b.id || String(Math.random()),
                   storageKey: key,
                   type: "bookmark",
-                  bookTitle: matchedBook?.title || bookTitlePart,
-                  bookId: matchedBook?.id,
+                  bookTitle: b.bookTitle || matchedBook?.title || bookTitlePart,
+                  bookId: b.bookId || matchedBook?.id,
                   page: b.page || 1,
                   text: b.label || `Page ${b.page} Bookmark`,
                   timestamp: b.timestamp || new Date().toISOString(),
@@ -224,7 +246,11 @@ function StudentDashboardContent() {
     }
 
     setAnnotations(
-      items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      items.sort((a, b) => {
+        const ta = Date.parse(a.timestamp);
+        const tb = Date.parse(b.timestamp);
+        return (Number.isNaN(tb) ? 0 : tb) - (Number.isNaN(ta) ? 0 : ta);
+      })
     );
   }, [savedBooks]);
 
@@ -322,17 +348,28 @@ function StudentDashboardContent() {
   }, [user]);
 
   const handleRemoveBookmark = async (bookId: string) => {
+    const previous = savedBooks;
     setSavedBooks((prev) => prev.filter((b) => b.id !== bookId));
-    toast.success("Bookmark removed from saved research resources.");
-    if (!user) return;
+    if (!user) {
+      toast.success("Bookmark removed from saved research resources.");
+      return;
+    }
     try {
-      await (supabase
+      const { error } = await (supabase
         .from("saved_books") as any)
         .delete()
         .eq("user_id", user.id)
         .eq("book_id", bookId);
+      if (error) {
+        setSavedBooks(previous);
+        toast.error("Could not remove bookmark. Please try again.");
+        return;
+      }
+      toast.success("Bookmark removed from saved research resources.");
     } catch (e) {
       console.warn("Could not remove bookmark on server:", e);
+      setSavedBooks(previous);
+      toast.error("Could not remove bookmark. Please try again.");
     }
   };
 
@@ -399,8 +436,8 @@ function StudentDashboardContent() {
 
   const categoriesExploredCount = new Set(
     [
-      ...savedBooks.map((b) => b.category_id || b.categories?.name),
-      ...downloads.map((d) => d.category_name),
+      ...savedBooks.map((b) => (b.categories?.name || "").trim().toLowerCase()),
+      ...downloads.map((d) => (d.category_name || "").trim().toLowerCase()),
     ].filter(Boolean)
   ).size;
 
@@ -409,7 +446,10 @@ function StudentDashboardContent() {
     if (selectedCollectionId !== "all") {
       const selectedCol = collections.find((c) => c.id === selectedCollectionId);
       if (selectedCol) {
-        list = list.filter((b) => selectedCol.book_ids.includes(b.id));
+        const savedMap = new Map(savedBooks.map((b) => [b.id, b]));
+        list = selectedCol.book_ids
+          .map((id) => savedMap.get(id) || collectionBooksById[id])
+          .filter(Boolean) as (Book & { categories?: Category | null })[];
       }
     }
 
@@ -422,22 +462,20 @@ function StudentDashboardContent() {
     return sorted;
   })();
 
-  // Safety timeout guard: Never show the verifying spinner for more than 1 second
-  const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSessionCheckTimedOut(true);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
+  const totalDownloadPages = Math.max(1, Math.ceil(downloads.length / DOWNLOADS_PER_PAGE));
+  const safeDownloadsPage = Math.min(downloadsPage, totalDownloadPages);
+  const paginatedDownloads = downloads.slice(
+    (safeDownloadsPage - 1) * DOWNLOADS_PER_PAGE,
+    safeDownloadsPage * DOWNLOADS_PER_PAGE
+  );
 
   useEffect(() => {
-    if ((!authLoading || sessionCheckTimedOut) && !user) {
+    if (!authLoading && !user) {
       router.replace("/login?redirectTo=/dashboard");
     }
-  }, [authLoading, sessionCheckTimedOut, user, router]);
+  }, [authLoading, user, router]);
 
-  if (authLoading && !sessionCheckTimedOut && !user) {
+  if (authLoading && !user) {
     return <PrecisionCenteredLoader label="Verifying scholar session..." />;
   }
 
@@ -453,7 +491,7 @@ function StudentDashboardContent() {
         setActiveTab(tab);
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
         const newUrl = tab === "overview" ? "/dashboard" : `/dashboard?tab=${tab}`;
-        window.history.replaceState(null, "", newUrl);
+        router.replace(newUrl, { scroll: false });
       }}
     >
       <div className="space-y-6 min-h-[calc(100vh-14rem)]">
@@ -584,13 +622,13 @@ function StudentDashboardContent() {
 
             {/* Recent Saved Monographs Preview */}
             <div className="rounded-xl border border-border/70 bg-card p-3.5 sm:p-4 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Bookmark className="h-4 w-4 text-primary" />
-                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <Bookmark className="h-4 w-4 text-primary shrink-0" />
+                  <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
                     Recent Saved Monographs
                   </h2>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
+                  <span className="text-[11px] tabular-nums whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
                     {savedBooks.length} queued
                   </span>
                 </div>
@@ -600,10 +638,10 @@ function StudentDashboardContent() {
                     setActiveTab("saved");
                     router.replace("/dashboard?tab=saved", { scroll: false });
                   }}
-                  className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>View all saved monographs</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </div>
 
@@ -731,14 +769,14 @@ function StudentDashboardContent() {
 
             {/* Recent Download Activity Preview */}
             <div className="rounded-xl border border-border/70 bg-card p-3.5 sm:p-4 shadow-2xs space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <History className="h-4 w-4 text-primary" />
-                  <h2 className="text-sm sm:text-base font-bold tracking-tight text-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <History className="h-4 w-4 text-primary shrink-0" />
+                  <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
                     Recent Download Activity
                   </h2>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
-                    {downloads.length} items logged
+                  <span className="text-[11px] tabular-nums whitespace-nowrap shrink-0 px-2 py-0.5 rounded-full bg-muted/70 text-muted-foreground">
+                    {downloads.length} {downloads.length === 1 ? "item" : "items"} logged
                   </span>
                 </div>
                 <button
@@ -747,13 +785,20 @@ function StudentDashboardContent() {
                     setActiveTab("history");
                     router.replace("/dashboard?tab=history", { scroll: false });
                   }}
-                  className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span>Full download audit</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </button>
               </div>
 
+              {downloads.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border/70 bg-muted/15 px-4 py-8 text-center">
+                  <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+                    No download activity recorded yet. Publications you stream or export will appear here.
+                  </p>
+                </div>
+              ) : (
               <div className="overflow-x-auto rounded-xl border border-border/70">
                 <Table className="min-w-[680px]">
                   <TableHeader>
@@ -776,14 +821,7 @@ function StudentDashboardContent() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {downloads.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={5} className="py-8 text-center text-xs text-muted-foreground">
-                          No download activity recorded yet. Publications you stream or export will appear here.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      downloads.slice(0, 4).map((item) => (
+                    {downloads.slice(0, 4).map((item) => (
                         <TableRow key={item.id} className="hover:bg-muted/30">
                           <TableCell className="py-2.5">
                             <div className="flex items-center gap-2.5">
@@ -811,21 +849,19 @@ function StudentDashboardContent() {
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                              title="Re-open / Download"
-                              onClick={() => {
-                                if (item.file_url) window.open(item.file_url, "_blank");
-                                toast.success(`Re-downloading ${item.book_title}`);
-                              }}
+                              title="Open Book Page"
+                              aria-label={`Open ${item.book_title}`}
+                              onClick={() => router.push(`/books/${item.book_id}`)}
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
                             </Button>
                           </TableCell>
                         </TableRow>
-                      ))
-                    )}
+                      ))}
                   </TableBody>
                 </Table>
               </div>
+              )}
             </div>
           </motion.div>
         )}
@@ -1213,7 +1249,7 @@ function StudentDashboardContent() {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      downloads.map((item) => (
+                      paginatedDownloads.map((item) => (
                         <TableRow key={item.id} className="hover:bg-muted/30">
                           <TableCell className="py-3">
                             <div className="flex items-center gap-3">
@@ -1246,11 +1282,9 @@ function StudentDashboardContent() {
                               variant="ghost"
                               size="icon"
                               className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted"
-                              title="Re-open / Download"
-                              onClick={() => {
-                                if (item.file_url) window.open(item.file_url, "_blank");
-                                toast.success(`Re-downloading ${item.book_title}`);
-                              }}
+                              title="Open Book Page"
+                              aria-label={`Open ${item.book_title}`}
+                              onClick={() => router.push(`/books/${item.book_id}`)}
                             >
                               <RotateCcw className="h-3.5 w-3.5" />
                             </Button>
@@ -1263,12 +1297,28 @@ function StudentDashboardContent() {
               </div>
 
               <div className="flex items-center justify-between text-xs text-muted-foreground pt-2">
-                <span>Showing {downloads.length} {downloads.length === 1 ? 'download' : 'downloads'} logged</span>
+                <span>
+                  Showing {paginatedDownloads.length} of {downloads.length}{" "}
+                  {downloads.length === 1 ? "download" : "downloads"} (Page {safeDownloadsPage} of{" "}
+                  {totalDownloadPages})
+                </span>
                 <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" className="h-8 px-3 text-xs" disabled>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-3 text-xs"
+                    disabled={safeDownloadsPage <= 1}
+                    onClick={() => setDownloadsPage((p) => Math.max(1, p - 1))}
+                  >
                     Previous
                   </Button>
-                  <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-3 text-xs"
+                    disabled={safeDownloadsPage >= totalDownloadPages}
+                    onClick={() => setDownloadsPage((p) => Math.min(totalDownloadPages, p + 1))}
+                  >
                     Next
                   </Button>
                 </div>
@@ -1510,7 +1560,14 @@ function StudentDashboardContent() {
                         </blockquote>
 
                         <p className="text-[10px] font-mono text-muted-foreground">
-                          Recorded: {new Date(item.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          Recorded:{" "}
+                          {!Number.isNaN(Date.parse(item.timestamp))
+                            ? new Date(item.timestamp).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              })
+                            : item.timestamp}
                         </p>
                       </div>
 

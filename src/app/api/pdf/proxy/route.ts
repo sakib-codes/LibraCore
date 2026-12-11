@@ -1,10 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/integrations/supabase/server";
 import { isRestrictedHost } from "@/lib/ssrf";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    }
+
     const { searchParams } = new URL(req.url);
     const targetUrl = searchParams.get("url");
 
@@ -29,8 +38,7 @@ export async function GET(req: NextRequest) {
       return new NextResponse(buffer, {
         headers: {
           "Content-Type": "application/pdf",
-          "Cache-Control": "public, max-age=3600",
-          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "private, max-age=3600",
         },
       });
     }
@@ -125,8 +133,7 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Disposition": 'inline; filename="monograph.pdf"',
-        "Access-Control-Allow-Origin": "*",
-        "Cache-Control": "public, max-age=86400, s-maxage=86400",
+        "Cache-Control": "private, max-age=3600",
       },
     });
   } catch (err: unknown) {

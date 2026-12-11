@@ -49,10 +49,10 @@ const PRESET_PROMPTS = [
 ];
 
 function getBookAnalysisStage(seconds: number): string {
-  if (seconds < 2) return "Loading monograph sections & MarkItDown ast...";
-  if (seconds < 5) return "Extracting relevant chapters & citations...";
+  if (seconds < 2) return "Loading book metadata & indexed sections...";
+  if (seconds < 5) return "Extracting relevant chapters & key points...";
   if (seconds < 9) return "Synthesizing answer with LibraCore AI...";
-  return "Formatting scholarly citations & response...";
+  return "Formatting response...";
 }
 
 export function BookAiPanel({
@@ -297,8 +297,8 @@ export function BookAiPanel({
                 </div>
               )}
 
-              {/* LibraCore AI Token Savings Badge - revealed when typing finishes */}
-              {m.markitdownMetrics && !m.isTyping && (m.markitdownMetrics.tokensUsed != null || m.markitdownMetrics.percentSaved != null) && (
+              {/* LibraCore AI Token Savings Badge - shown only when real token savings exist */}
+              {m.markitdownMetrics && !m.isTyping && (m.markitdownMetrics.percentSaved ?? 0) > 0 && (
                 <div className="flex items-center flex-wrap gap-1.5 text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 rounded-md px-2 py-0.5 mt-0.5 animate-in fade-in duration-300">
                   <span className="font-semibold">⚡ LibraCore AI:</span>
                   <span>
@@ -379,6 +379,8 @@ export function BookAiPanel({
             type="submit"
             size="icon"
             disabled={!input.trim() || loading}
+            aria-label="Send question"
+            title="Send question"
             className="h-10 w-10 shrink-0 rounded-xl bg-primary text-primary-foreground shadow-2xs"
           >
             {loading ? (
@@ -389,12 +391,12 @@ export function BookAiPanel({
           </Button>
         </form>
 
-        <div className="flex items-center justify-between text-[10px] text-muted-foreground px-1 font-mono">
-          <span className="flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            LibraCore AI Token Optimizer
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground px-1">
+          <span className="flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Grounded in this monograph
           </span>
-          <span>Zero Token Waste Grounding</span>
+          <span>Contextual AI</span>
         </div>
       </div>
     </div>

@@ -32,7 +32,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { PasswordInput } from "@/components/ui/password-input";
-import { CurrencySelector } from "@/components/shared/currency-selector";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import {
   DropdownMenu,
@@ -97,6 +96,9 @@ export function ProfileSettings() {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isViewPhotoOpen, setIsViewPhotoOpen] = useState(false);
 
+  const normalizeAvatarUrl = (url?: string | null) =>
+    url && !url.includes("images.unsplash.com") ? url : "";
+
   // Initialize from active profile
   useEffect(() => {
     if (profile) {
@@ -106,11 +108,7 @@ export function ProfileSettings() {
       setDepartment(profile.department || "");
       setPhone(profile.phone || "");
       setBio(profile.bio || "");
-      const cleanAvatar =
-        profile.avatar_url && !profile.avatar_url.includes("images.unsplash.com")
-          ? profile.avatar_url
-          : "";
-      setAvatarUrl(cleanAvatar);
+      setAvatarUrl(normalizeAvatarUrl(profile.avatar_url));
       setResearchInterests(profile.research_interests || []);
     }
   }, [profile]);
@@ -125,7 +123,7 @@ export function ProfileSettings() {
       department !== (profile.department || "") ||
       phone !== (profile.phone || "") ||
       bio !== (profile.bio || "") ||
-      avatarUrl !== (profile.avatar_url || "") ||
+      avatarUrl !== normalizeAvatarUrl(profile.avatar_url) ||
       JSON.stringify(researchInterests) !==
         JSON.stringify(profile.research_interests || [])
     );
@@ -135,6 +133,12 @@ export function ProfileSettings() {
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
+
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+    if (!allowedTypes.includes(file.type)) {
+      toast.error("Please upload a valid PNG, JPEG, WebP, or GIF image.");
+      return;
+    }
 
     // Check file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
@@ -267,7 +271,7 @@ export function ProfileSettings() {
     setDepartment(profile.department || "");
     setPhone(profile.phone || "");
     setBio(profile.bio || "");
-    setAvatarUrl(profile.avatar_url || "");
+    setAvatarUrl(normalizeAvatarUrl(profile.avatar_url));
     setResearchInterests(profile.research_interests || []);
     toast.info("Changes reverted to saved profile state.");
   };
@@ -743,10 +747,17 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> Account Status:
+                  <ShieldCheck className={cn("h-3.5 w-3.5 shrink-0", profile?.is_suspended ? "text-destructive" : "text-emerald-500")} /> Account Status:
                 </span>
-                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                  Verified Active
+                <span
+                  className={cn(
+                    "font-semibold",
+                    profile?.is_suspended
+                      ? "text-destructive"
+                      : "text-emerald-600 dark:text-emerald-400"
+                  )}
+                >
+                  {profile?.is_suspended ? "Suspended" : "Verified Active"}
                 </span>
               </div>
             </div>
@@ -796,9 +807,6 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
           </div>
         </div>
       </form>
-
-      {/* Currency & Display Preferences */}
-      <CurrencySelector />
 
       {/* 3. Account Security & Data Export Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 pt-2">

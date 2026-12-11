@@ -272,33 +272,53 @@ export function BookPreviewReader({
   // Add / remove bookmarks
   const isCurrentPageBookmarked = bookmarks.some((b) => b.page === currentPage);
 
+  const savePageBookmark = () => {
+    const effectiveBookId = bookId || id;
+    const label = newBookmarkLabel.trim() || `Bookmark at Page ${currentPage}`;
+    const existing = bookmarks.find((b) => b.page === currentPage);
+
+    if (existing) {
+      const updated = bookmarks.map((b) =>
+        b.page === currentPage
+          ? { ...b, label, timestamp: new Date().toISOString(), bookId: effectiveBookId, bookTitle: title }
+          : b
+      );
+      saveBookmarksToStorage(updated);
+      setNewBookmarkLabel("");
+      setShowAddBookmarkInput(false);
+      toast.success(`Updated bookmark for Page ${currentPage}!`);
+      return;
+    }
+
+    const newBm: PageBookmark = {
+      id: `bm-${Date.now()}`,
+      page: currentPage,
+      label,
+      timestamp: new Date().toISOString(),
+      bookId: effectiveBookId,
+      bookTitle: title,
+    };
+    const updated = [...bookmarks, newBm].sort((a, b) => a.page - b.page);
+    saveBookmarksToStorage(updated);
+    setNewBookmarkLabel("");
+    setShowAddBookmarkInput(false);
+    toast.success(`Bookmarked Page ${currentPage}!`);
+
+    addNotification({
+      title: "Manuscript Page Bookmarked",
+      description: `Bookmarked Page ${currentPage} of "${title}".`,
+      type: "academic",
+      href: effectiveBookId ? `/books/${effectiveBookId}?page=${currentPage}` : "/dashboard?tab=notebooks",
+    });
+  };
+
   const togglePageBookmark = () => {
     if (isCurrentPageBookmarked) {
       const updated = bookmarks.filter((b) => b.page !== currentPage);
       saveBookmarksToStorage(updated);
       toast.info(`Removed bookmark for Page ${currentPage}`);
     } else {
-      const effectiveBookId = bookId || id;
-      const newBm: PageBookmark = {
-        id: `bm-${Date.now()}`,
-        page: currentPage,
-        label: newBookmarkLabel.trim() || `Bookmark at Page ${currentPage}`,
-        timestamp: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-        bookId: effectiveBookId,
-        bookTitle: title,
-      };
-      const updated = [...bookmarks, newBm].sort((a, b) => a.page - b.page);
-      saveBookmarksToStorage(updated);
-      setNewBookmarkLabel("");
-      setShowAddBookmarkInput(false);
-      toast.success(`Bookmarked Page ${currentPage}!`);
-
-      addNotification({
-        title: "Manuscript Page Bookmarked",
-        description: `Bookmarked Page ${currentPage} of "${title}".`,
-        type: "academic",
-        href: effectiveBookId ? `/books/${effectiveBookId}?page=${currentPage}` : "/dashboard?tab=notebooks",
-      });
+      savePageBookmark();
     }
   };
 
@@ -319,12 +339,7 @@ export function BookPreviewReader({
       id: `note-${Date.now()}`,
       page: currentPage,
       text: newNoteText.trim(),
-      timestamp: new Date().toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      timestamp: new Date().toISOString(),
       tag: "Marginalia",
       bookId: effectiveBookId,
       bookTitle: title,
@@ -367,7 +382,7 @@ export function BookPreviewReader({
     ];
 
     notes.forEach((n, idx) => {
-      mdLines.push(`### Note ${idx + 1} — Page ${n.page}`);
+      mdLines.push(`### Note ${idx + 1} (Page ${n.page})`);
       mdLines.push(`*Recorded on ${n.timestamp}*`);
       mdLines.push("");
       mdLines.push(`> ${n.text}`);
@@ -568,6 +583,7 @@ export function BookPreviewReader({
     };
 
     utterance.onend = () => {
+      if (utteranceRef.current !== utterance) return;
       setSpeechPlaying(false);
       setSpeechPaused(false);
       setSpeechProgress(100);
@@ -576,6 +592,7 @@ export function BookPreviewReader({
     };
 
     utterance.onerror = (e) => {
+      if (utteranceRef.current !== utterance) return;
       if (e.error !== "interrupted" && e.error !== "canceled") {
         console.warn("Speech synthesis notice:", e);
       }
@@ -662,15 +679,18 @@ export function BookPreviewReader({
       utterance.pitch = 1.0;
       utterance.lang = "en-US";
       utterance.onstart = () => {
+        if (utteranceRef.current !== utterance) return;
         setSpeechPlaying(true);
         setSpeechPaused(false);
       };
       utterance.onend = () => {
+        if (utteranceRef.current !== utterance) return;
         setSpeechPlaying(false);
         setSpeechPaused(false);
         setSpeechProgress(100);
       };
       utterance.onerror = () => {
+        if (utteranceRef.current !== utterance) return;
         setSpeechPlaying(false);
         setSpeechPaused(false);
       };
@@ -713,15 +733,18 @@ export function BookPreviewReader({
       utterance.pitch = 1.0;
       utterance.lang = "en-US";
       utterance.onstart = () => {
+        if (utteranceRef.current !== utterance) return;
         setSpeechPlaying(true);
         setSpeechPaused(false);
       };
       utterance.onend = () => {
+        if (utteranceRef.current !== utterance) return;
         setSpeechPlaying(false);
         setSpeechPaused(false);
         setSpeechProgress(100);
       };
       utterance.onerror = () => {
+        if (utteranceRef.current !== utterance) return;
         setSpeechPlaying(false);
         setSpeechPaused(false);
       };
@@ -1585,7 +1608,7 @@ ${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
                         </Button>
                         <Button
                           size="sm"
-                          onClick={togglePageBookmark}
+                          onClick={savePageBookmark}
                           className="h-6 px-2.5 text-[11px] bg-primary text-primary-foreground font-semibold"
                         >
                           Save Anchor

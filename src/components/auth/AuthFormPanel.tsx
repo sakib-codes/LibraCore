@@ -223,7 +223,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
         toast.error(error.message);
         return;
       }
-      toast.success("Account created successfully! Welcome to LibrisAI.");
+      toast.success("Account created successfully! Welcome to LibraCore.");
       router.push("/dashboard");
     } catch {
       toast.error("Failed to complete registration. Please try again.");
@@ -356,7 +356,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
           {/* ── Zone 1: Pinned Fixed Top Area (Tabs, Heading & Subtitle) ── */}
           <div className="shrink-0">
             {/* Segmented Sign In / Register Toggle with fluid spring pill */}
-            <div className="relative grid grid-cols-2 h-10 rounded-xl bg-slate-100 dark:bg-[#090d18] p-1 border border-slate-200 dark:border-slate-800/80 items-center">
+            <div className="relative grid grid-cols-2 h-11 rounded-xl bg-slate-100 dark:bg-[#090d18] p-1 border border-slate-200 dark:border-slate-800/80 items-center">
               <button
                 type="button"
                 onClick={() => switchTab("signin")}
@@ -490,7 +490,8 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                         <button
                           type="button"
                           onClick={() => setShowSignInPassword(!showSignInPassword)}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+                          aria-label={showSignInPassword ? "Hide password" : "Show password"}
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
                         >
                           {showSignInPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
@@ -590,7 +591,7 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                             name="libris_reg_pwd"
                             type={showRegisterPassword ? "text" : "password"}
                             autoComplete="new-password"
-                            placeholder="Min 6 chars"
+                            placeholder="At least 6 characters"
                             value={registerPassword}
                             onChange={(e) => setRegisterPassword(e.target.value)}
                             className="h-11 rounded-xl text-sm bg-slate-50 dark:bg-[#090d18] border-slate-300 dark:border-slate-700/80 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 pr-10 px-3.5 transition-colors"
@@ -599,7 +600,8 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                           <button
                             type="button"
                             onClick={() => setShowRegisterPassword(!showRegisterPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+                            aria-label={showRegisterPassword ? "Hide password" : "Show password"}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
                           >
                             {showRegisterPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>
@@ -625,7 +627,8 @@ function AuthFormPanelInner({ defaultTab = "signin" }: AuthFormPanelProps) {
                           <button
                             type="button"
                             onClick={() => setShowRegisterConfirmPassword(!showRegisterConfirmPassword)}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
+                            aria-label={showRegisterConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                            className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors cursor-pointer"
                           >
                             {showRegisterConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                           </button>

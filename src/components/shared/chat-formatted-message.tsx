@@ -20,12 +20,13 @@ export function parseInlineMarkdown(text: string): React.ReactNode[] {
   const parts = text.split(tokenRegex);
 
   return parts.filter(Boolean).map((part, i) => {
-    // 1. Link: [text](href)
+    // 1. Link: [text](href) — strictly validate protocol to prevent javascript:/data: XSS
     const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (linkMatch) {
       const linkText = linkMatch[1];
-      const linkHref = linkMatch[2];
-      const isInternal = linkHref.startsWith("/");
+      const linkHref = linkMatch[2].trim();
+      const isInternal = linkHref.startsWith("/") && !linkHref.startsWith("//");
+      const isSafeExternal = /^https?:\/\//i.test(linkHref);
       if (isInternal) {
         return (
           <Link
@@ -38,18 +39,21 @@ export function parseInlineMarkdown(text: string): React.ReactNode[] {
           </Link>
         );
       }
-      return (
-        <a
-          key={i}
-          href={linkHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary font-semibold underline decoration-primary/40 underline-offset-2 hover:decoration-primary transition-colors inline-flex items-center gap-0.5"
-        >
-          {linkText}
-          <ArrowUpRight className="h-3 w-3 inline shrink-0" />
-        </a>
-      );
+      if (isSafeExternal) {
+        return (
+          <a
+            key={i}
+            href={linkHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary font-semibold underline decoration-primary/40 underline-offset-2 hover:decoration-primary transition-colors inline-flex items-center gap-0.5"
+          >
+            {linkText}
+            <ArrowUpRight className="h-3 w-3 inline shrink-0" />
+          </a>
+        );
+      }
+      return <span key={i}>{linkText}</span>;
     }
 
     // 2. Complete Bold: **bold**

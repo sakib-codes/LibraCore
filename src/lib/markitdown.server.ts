@@ -7,6 +7,8 @@
  * seamless Edge-compatible fallbacks.
  */
 
+import { isRestrictedHost } from "@/lib/ssrf";
+
 export interface MarkItDownSection {
   level: number;
   title: string;
@@ -149,80 +151,44 @@ export function extractRelevantSections(
 }
 
 /**
- * Intelligent Edge / Universal Markdown Fallback
- * Generates structured Markdown representation when Python is not accessible.
+ * Honest Metadata Fallback (Edge Runtime)
+ * When local Python document extraction is unavailable (e.g. Cloudflare Workers),
+ * returns only the book's verified catalog metadata without inventing chapters or DOIs.
  */
 export function generateUniversalMarkdownFallback(
   title: string,
   author: string,
-  category: string = "Computer Science",
+  category: string = "General",
   description: string = ""
 ): MarkItDownResult {
-  const safeId = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  const cleanDesc =
+    description.trim() ||
+    "No full-text summary is available yet. Open the PDF reader to view the original document.";
+
   const markdown = `# ${title}
 **Author:** ${author}  
-**Classification:** ${category} • Institutional Repository  
-**Standard Identifier:** DOI: 10.1016/libracore.${safeId || "monograph"}
+**Category:** ${category}
 
 ---
 
-## Abstract
-${description || `A rigorous scholarly investigation into ${title}, examining critical theoretical frameworks, analytical methodologies, and empirical evaluations within the domain of ${category}.`}
-
----
-
-## 1. Theoretical Foundations & Scope
-Contemporary research in ${category} requires verifiable and deterministic models. This treatise systematically evaluates the operational bounds and foundational principles governing ${title}.
-
-### Key Research Questions
-1. What are the governing mathematical or systemic parameters underlying this framework?
-2. How do empirical observations align with theoretical asymptotic expectations?
-3. What reproducible methodologies ensure high-fidelity verification across diverse environments?
-
----
-
-## 2. Methodology & Formal Analysis
-Through structured deductive modeling and reproducible experimentation, the author formulates analytical bounds and validates conceptual hypotheses proposed for ${title}.
-
-| Dimension | Analytical Parameter | Evaluation Protocol | Empirical Status |
-| :--- | :--- | :--- | :--- |
-| **Systemic Scope** | Domain: ${category} | Formal Verification | Validated |
-| **Reproducibility** | Full Source Code / Open Data | Peer Review Standard | Compliant |
-| **Algorithmic Efficiency** | Asymptotic Optimization | Benchmark Latency | Optimal |
-
----
-
-## 3. Practical Implications & Discussion
-The experimental findings confirm that the principles established in ${title} provide robust guarantees and practical utility for advanced scholars and practitioners operating in ${category}.
-
----
-
-## References & Citations
-1. ${author} (2025). *Foundational Principles of ${title}*. LibraCore Academic Press.
-2. Institutional Archival Protocol (2025). *Standardized Open-Access Metadata for ${category}*.
+## Overview
+${cleanDesc}
 `;
 
   const sections: MarkItDownSection[] = [
-    { level: 1, title: title, line: 1 },
-    { level: 2, title: "Abstract", line: 8 },
-    { level: 2, title: "1. Theoretical Foundations & Scope", line: 13 },
-    { level: 3, title: "Key Research Questions", line: 17 },
-    { level: 2, title: "2. Methodology & Formal Analysis", line: 24 },
-    { level: 2, title: "3. Practical Implications & Discussion", line: 33 },
-    { level: 2, title: "References & Citations", line: 38 },
+    { level: 1, title, line: 1 },
+    { level: 2, title: "Overview", line: 7 },
   ];
 
   const tokenCount = estimateTokens(markdown);
-  const estimatedRawTokens = tokenCount * 3.8;
-  const tokensSavedPercent = Math.round((1.0 - tokenCount / estimatedRawTokens) * 100);
 
   return {
     success: true,
     title,
     markdown,
     tokenCount,
-    estimatedRawTokens: Math.round(estimatedRawTokens),
-    tokensSavedPercent,
+    estimatedRawTokens: tokenCount,
+    tokensSavedPercent: 0,
     charCount: markdown.length,
     sections,
     sectionCount: sections.length,
@@ -237,23 +203,44 @@ export async function convertDocumentWithMarkItDown(
   filePathOrUrl: string,
   fallbackMetadata?: { title?: string; author?: string; category?: string; description?: string }
 ): Promise<MarkItDownResult> {
+  // Validate target URL strictly: allow only public HTTP(S) URLs (blocks local file read & SSRF)
+  let validatedUrl: string | null = null;
+  if (filePathOrUrl && typeof filePathOrUrl === "string") {
+    try {
+      const parsed = new URL(filePathOrUrl.trim());
+      if (
+        (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+        !isRestrictedHost(parsed.hostname)
+      ) {
+        validatedUrl = parsed.toString();
+      }
+    } catch {
+      validatedUrl = null;
+    }
+  }
+
   // If running in an environment with Node.js child_process (Local dev / Node server)
   try {
-    if (process.env.NEXT_RUNTIME !== "edge" && typeof process !== "undefined" && process.versions?.node) {
+    if (
+      validatedUrl &&
+      process.env.NEXT_RUNTIME !== "edge" &&
+      typeof process !== "undefined" &&
+      process.versions?.node
+    ) {
       const dynamicImport = new Function("mod", "return import(mod)");
-      const { exec } = await dynamicImport("child_process");
+      const { execFile } = await dynamicImport("child_process");
       const { promisify } = await dynamicImport("util");
-      const execAsync = promisify(exec);
+      const execFileAsync = promisify(execFile);
 
-      // Cross-platform Python detection (Linux/macOS default to python3; Windows default to py -3.13)
+      // Cross-platform Python detection without spawning a shell (prevents command injection)
       const isWindows = typeof process !== "undefined" && process.platform === "win32";
-      const pythonCmd = isWindows ? "py -3.13" : "python3";
+      const pythonBin = isWindows ? "py" : "python3";
       const scriptPath = "scripts/markitdown_service.py";
-      // Sanitize input to eliminate any shell command injection metacharacters
-      const sanitizedTarget = filePathOrUrl.replace(/["$`\\;!|&<>]/g, "");
-      const command = `${pythonCmd} "${scriptPath}" "${sanitizedTarget}"`;
+      const args = isWindows
+        ? ["-3.13", scriptPath, validatedUrl]
+        : [scriptPath, validatedUrl];
 
-      const { stdout } = await execAsync(command, { timeout: 30000 });
+      const { stdout } = await execFileAsync(pythonBin, args, { timeout: 30000 });
       const parsed = JSON.parse(stdout);
 
       // Return real markdown if it has rich content (>100 chars); otherwise use rich structured fallback

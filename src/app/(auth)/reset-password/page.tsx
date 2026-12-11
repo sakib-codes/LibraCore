@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -38,6 +38,7 @@ function ResetPasswordContent() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const exchangedCodeRef = useRef<string | null>(null);
 
   // Detect recovery mode from URL hash, searchParams, or Supabase Auth event
   useEffect(() => {
@@ -47,11 +48,26 @@ function ResetPasswordContent() {
       const typeParam = searchParams.get("type");
       const codeParam = searchParams.get("code");
 
-      if (
+      if (codeParam && exchangedCodeRef.current !== codeParam) {
+        exchangedCodeRef.current = codeParam;
+        supabase.auth
+          .exchangeCodeForSession(codeParam)
+          .then(({ error }) => {
+            if (error) {
+              toast.error(error.message || "Recovery link is invalid or has expired.");
+              setMode("request");
+            } else {
+              setMode("update");
+            }
+          })
+          .catch(() => {
+            toast.error("Could not verify recovery link. Please request a new one.");
+            setMode("request");
+          });
+      } else if (
         hash.includes("type=recovery") ||
         hash.includes("access_token=") ||
-        typeParam === "recovery" ||
-        Boolean(codeParam)
+        typeParam === "recovery"
       ) {
         setMode("update");
       }

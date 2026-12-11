@@ -27,14 +27,22 @@ import {
   renewBookLoan,
   fetchBookRequests,
   createBookRequest,
+  getUnpaidFineAmount,
+  MAX_ACTIVE_LOANS_PER_USER,
   type BookLoan,
   type BookRequest,
 } from "@/lib/lms";
 import { useCurrency } from "@/lib/currency";
+import { useLibrarySettings } from "@/lib/library-settings";
 
 export function MemberLoansView() {
   const { user } = useAuth();
-  const { format, dailyFineLabel } = useCurrency();
+  const { format } = useCurrency();
+  const { settings } = useLibrarySettings();
+  const maxActiveLoans = settings.maxActiveLoans || MAX_ACTIVE_LOANS_PER_USER;
+  const maxRenewals = settings.maxRenewals ?? 3;
+  const defaultLoanDays = settings.defaultLoanDays || 14;
+  const dailyFineLabel = format(settings.dailyFineUsd);
   const [loans, setLoans] = useState<BookLoan[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -56,11 +64,11 @@ export function MemberLoansView() {
 
   const activeLoans = loans.filter((l) => l.status !== "returned");
   const returnedLoans = loans.filter((l) => l.status === "returned");
-  const totalFines = activeLoans.reduce((sum, l) => sum + (l.fine_amount || 0), 0);
+  const totalFines = loans.reduce((sum, l) => sum + getUnpaidFineAmount(l), 0);
 
   const handleRenew = async (loan: BookLoan) => {
-    if (loan.renew_count >= 3) {
-      toast.info("Maximum of 3 renewals reached for this loan.");
+    if (loan.renew_count >= maxRenewals) {
+      toast.info(`Maximum of ${maxRenewals} renewals reached for this loan.`);
       return;
     }
     setBusyId(loan.id);
@@ -68,8 +76,8 @@ export function MemberLoansView() {
       const updated = await renewBookLoan(loan);
       setLoans((prev) => prev.map((l) => (l.id === loan.id ? updated : l)));
       toast.success(`Renewed "${loan.book_title}" for 7 more days.`);
-    } catch {
-      toast.error("Could not renew loan.");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not renew loan.");
     } finally {
       setBusyId(null);
     }
@@ -81,8 +89,8 @@ export function MemberLoansView() {
       await returnBookLoan(loan);
       await loadLoans();
       toast.success(`Returned "${loan.book_title}".`);
-    } catch {
-      toast.error("Could not mark book as returned.");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not mark book as returned.");
     } finally {
       setBusyId(null);
     }
@@ -96,7 +104,7 @@ export function MemberLoansView() {
             Borrowed Books
           </h1>
           <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
-            Free 14-day digital loans · Late return fee: <strong className="text-foreground">{dailyFineLabel}/day</strong> after due date (change currency in Profile).
+            Free {defaultLoanDays}-day digital loans · Late return fee: <strong className="text-foreground">{dailyFineLabel}/day</strong> after due date.
           </p>
         </div>
         <Button asChild size="sm" className="rounded-xl">
@@ -112,7 +120,12 @@ export function MemberLoansView() {
           <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
             Active Loans
           </p>
-          <p className="text-2xl font-semibold tabular-nums mt-1">{activeLoans.length}</p>
+          <p className="text-2xl font-semibold tabular-nums mt-1">
+            {activeLoans.length}
+            <span className="text-xs font-medium text-muted-foreground ml-1">
+              / {maxActiveLoans}
+            </span>
+          </p>
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
@@ -124,7 +137,7 @@ export function MemberLoansView() {
         </div>
         <div className="rounded-xl border border-border/70 bg-card p-3.5">
           <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
-            Accrued Fines
+            Unpaid Fines
           </p>
           <p className="text-2xl font-semibold tabular-nums mt-1">
             {format(totalFines)}
@@ -140,7 +153,7 @@ export function MemberLoansView() {
         <EmptyState
           icon={BookOpen}
           title="No active borrowed books"
-          description="Borrow any available book from the catalog to read and track its 14-day due date here."
+          description={`Borrow any available book from the catalog to read and track its ${defaultLoanDays}-day due date here.`}
           action={
             <Button asChild size="sm">
               <Link href="/">Explore Library Catalog</Link>
@@ -171,7 +184,8 @@ export function MemberLoansView() {
                     >
                       {isOverdue ? (
                         <span className="inline-flex items-center gap-1">
-                          <AlertTriangle className="h-2.5 w-2.5" /> Overdue · {format(loan.fine_amount)}
+                          <AlertTriangle className="h-2.5 w-2.5" /> Overdue
+                          {getUnpaidFineAmount(loan) > 0 ? ` · ${format(getUnpaidFineAmount(loan))}` : ""}
                         </span>
                       ) : (
                         "Active Loan"
@@ -190,7 +204,7 @@ export function MemberLoansView() {
                       <Clock className="h-3 w-3 text-primary" />
                       Due {new Date(loan.due_date).toLocaleDateString()}
                     </span>
-                    <span>Renewals: {loan.renew_count}/3</span>
+                    <span>Renewals: {loan.renew_count}/{maxRenewals}</span>
                   </div>
                 </div>
 
@@ -199,8 +213,9 @@ export function MemberLoansView() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    disabled={busy || loan.renew_count >= 3}
+                    disabled={busy || isOverdue || loan.renew_count >= maxRenewals}
                     onClick={() => handleRenew(loan)}
+                    title={isOverdue ? "Overdue loans cannot be renewed" : undefined}
                     className="gap-1.5 text-xs"
                   >
                     {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}
@@ -239,12 +254,29 @@ export function MemberLoansView() {
                     {loan.book_title}
                   </Link>
                   <span className="text-muted-foreground ml-2 tabular-nums">
-                    Returned {loan.returned_at ? new Date(loan.returned_at).toLocaleDateString() : "—"}
+                    Returned {loan.returned_at ? new Date(loan.returned_at).toLocaleDateString() : "-"}
                   </span>
                 </div>
-                <Badge variant="outline" className="text-[10px]">
-                  Returned
-                </Badge>
+                <div className="flex items-center gap-1.5">
+                  {loan.fine_status === "unpaid" && loan.fine_amount > 0 && (
+                    <Badge variant="destructive" className="text-[10px] tabular-nums">
+                      Unpaid Fine · {format(loan.fine_amount)}
+                    </Badge>
+                  )}
+                  {loan.fine_status === "paid" && (
+                    <Badge variant="outline" className="text-[10px] text-emerald-600 dark:text-emerald-400">
+                      Fine Paid
+                    </Badge>
+                  )}
+                  {loan.fine_status === "waived" && (
+                    <Badge variant="secondary" className="text-[10px]">
+                      Fine Waived
+                    </Badge>
+                  )}
+                  <Badge variant="outline" className="text-[10px]">
+                    Returned
+                  </Badge>
+                </div>
               </div>
             ))}
           </div>
@@ -301,8 +333,8 @@ export function MemberRequestsView() {
       setIsbn("");
       setNotes("");
       toast.success("Book request submitted to library administrators.");
-    } catch {
-      toast.error("Could not submit book request.");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not submit book request.");
     } finally {
       setSubmitting(false);
     }

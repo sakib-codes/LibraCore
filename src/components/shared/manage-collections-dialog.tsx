@@ -64,10 +64,10 @@ export function ManageCollectionsDialog({
     e.preventDefault();
     if (!newColName.trim()) return;
 
-    const userId = user?.id || "demo";
+    const activeUserId = userId || user?.id || "demo";
     try {
       setCreating(true);
-      await createUserCollection(userId, {
+      await createUserCollection(activeUserId, {
         name: newColName,
         description: newColDesc,
         color: newColColor,

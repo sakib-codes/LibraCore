@@ -16,12 +16,12 @@ export default function NotFound() {
         <span>Catalog Item Not Located</span>
       </div>
 
-      <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-foreground max-w-lg mb-4">
+      <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-foreground max-w-lg mb-4">
         Page or Manuscript Not Found
       </h1>
 
       <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto mb-8 leading-relaxed">
-        The digital resource, shelf section, or page you requested could not be located in the LibrisAI library archives. It may have been archived or re-indexed.
+        The digital resource, shelf section, or page you requested could not be located in the LibraCore library archives. It may have been archived or re-indexed.
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-3">

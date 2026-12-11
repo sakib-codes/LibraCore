@@ -209,21 +209,21 @@ export function BookCard({
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-200 pointer-events-none z-10" />
       </div>
 
-      {/* Content details — no min-height, no justify-between, natural height */}
-      <div className="px-2.5 pt-2 pb-0 flex flex-col gap-0.5">
+      {/* Content details — flex-1 so footer pins cleanly to card bottom */}
+      <div className="flex-1 px-2.5 pt-2 pb-0 flex flex-col gap-1">
         {/* Category + Year row */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="inline-flex items-center rounded-full bg-secondary/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border/50 leading-none">
+        <div className="flex items-center justify-between gap-1.5 min-w-0">
+          <span className="inline-flex items-center rounded-full bg-secondary/80 px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border/50 leading-none truncate max-w-[75%]">
             {categoryName}
           </span>
           {book.published_year && (
-            <span className="text-[10px] text-muted-foreground/70 font-mono">
-              · {book.published_year}
+            <span className="text-[10px] text-muted-foreground/75 tabular-nums shrink-0">
+              {book.published_year}
             </span>
           )}
         </div>
 
-        {/* Title — 2-line clamp, no forced min-height */}
+        {/* Title — 2-line clamp */}
         <h3 className="w-full text-[12px] sm:text-[12.5px] font-semibold text-foreground/95 tracking-tight leading-snug group-hover:text-primary transition-colors duration-150 mt-0.5">
           <Link href={`/books/${book.id}`} className="line-clamp-2 block w-full break-words [overflow-wrap:anywhere]">
             {book.title}
@@ -234,29 +234,27 @@ export function BookCard({
         <p className="text-[11px] text-muted-foreground/80 line-clamp-1 font-medium leading-tight">{book.author}</p>
       </div>
 
-      {/* Footer Stats & Actions — always flush to the bottom of content, no gap */}
-      <div className="px-2 sm:px-2.5 pt-2 pb-2 mt-2 border-t border-border/50 flex items-center justify-between gap-1">
-        <div className="flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground/70 min-w-0">
+      {/* Footer Stats & Actions — pinned flush to bottom of card */}
+      <div className="px-2 sm:px-2.5 pt-2 pb-2 mt-auto border-t border-border/50 flex items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground/80 min-w-0 overflow-hidden tabular-nums">
           {book.page_count ? (
-            <span className="hidden sm:flex items-center gap-0.5 shrink-0">
-              <BookOpen className="h-2.5 w-2.5" />
-              {book.page_count}p
+            <span className="flex items-center gap-0.5 truncate">
+              <BookOpen className="h-2.5 w-2.5 shrink-0" />
+              <span className="truncate">{book.page_count}p</span>
             </span>
           ) : book.duration_seconds ? (
-            <span className="hidden sm:flex items-center gap-0.5 shrink-0">
-              <Clock className="h-2.5 w-2.5" />
-              {formatDuration(book.duration_seconds)}
+            <span className="flex items-center gap-0.5 truncate">
+              <Clock className="h-2.5 w-2.5 shrink-0" />
+              <span className="truncate">{formatDuration(book.duration_seconds)}</span>
             </span>
           ) : null}
 
-          <span className="flex items-center gap-0.5 shrink-0">
-            <Download className="h-2.5 w-2.5" />
-            {book.download_count && book.download_count > 0 ? (
+          {book.download_count > 0 && (
+            <span className="hidden sm:flex items-center gap-0.5 shrink-0">
+              <Download className="h-2.5 w-2.5 shrink-0" />
               <span>{book.download_count.toLocaleString()}</span>
-            ) : (
-              <span className="text-primary/80 font-semibold text-[9.5px]">New</span>
-            )}
-          </span>
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
@@ -265,7 +263,7 @@ export function BookCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
+              className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors duration-150"
               onClick={() => onToggleSave(book.id)}
               aria-label={isSaved ? "Remove bookmark" : "Bookmark this book"}
             >
@@ -278,7 +276,7 @@ export function BookCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-8 w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors"
+              className="h-9 w-9 sm:h-8 sm:w-8 rounded-lg text-muted-foreground hover:text-primary hover:bg-secondary/60 transition-colors duration-150"
               onClick={() => onAddToCollection({ id: book.id, title: book.title })}
               aria-label="Add to Collection"
               title="Add to Collection"
@@ -287,7 +285,7 @@ export function BookCard({
             </Button>
           )}
 
-          <Button asChild className="h-8 px-2.5 sm:px-3 text-[11px] font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-all active:scale-[0.97]">
+          <Button asChild className="h-9 sm:h-8 px-3 text-[11px] font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors duration-150 active:scale-[0.97]">
             <Link href={`/books/${book.id}`}>Read</Link>
           </Button>
         </div>

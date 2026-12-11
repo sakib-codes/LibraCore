@@ -19,6 +19,7 @@ import {
   Clock,
   CheckCircle2,
   Star,
+  Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ import {
   type BookReview,
 } from "@/lib/lms";
 import { useCurrency } from "@/lib/currency";
+import { useLibrarySettings } from "@/lib/library-settings";
 import type { Book, Category, FileType } from "@/integrations/supabase/types";
 
 // Book with strongly typed FileType and joined Category
@@ -70,9 +72,13 @@ function BookDetailContent() {
   const searchParams = useSearchParams();
   const bookId = typeof params?.id === "string" ? params.id : "";
   const pageParam = searchParams.get("page");
-  const initialPage = pageParam ? parseInt(pageParam, 10) : undefined;
+  const parsedPage = pageParam ? parseInt(pageParam, 10) : NaN;
+  const initialPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : undefined;
   const { user, profile, loading: authLoading } = useAuth();
-  const { dailyFineLabel } = useCurrency();
+  const { format } = useCurrency();
+  const { settings } = useLibrarySettings();
+  const defaultLoanDays = settings.defaultLoanDays || 14;
+  const dailyFineLabel = format(settings.dailyFineUsd);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -116,13 +122,25 @@ function BookDetailContent() {
 
   const handleBorrowOrReturn = async () => {
     if (!user || !book) return;
+    if (!activeLoan && profile?.is_suspended) {
+      toast.error("Your account is suspended and cannot borrow or reserve books. Please contact a librarian.");
+      return;
+    }
     setLoanBusy(true);
     try {
       if (activeLoan) {
-        await returnBookLoan(activeLoan, availableCopies);
+        const res = await returnBookLoan(activeLoan, availableCopies);
         setActiveLoan(null);
         setBook((prev) =>
-          prev ? { ...prev, available_copies: Math.min(totalCopies, availableCopies + 1) } : prev
+          prev
+            ? {
+                ...prev,
+                available_copies:
+                  typeof res.newAvailableCopies === "number"
+                    ? res.newAvailableCopies
+                    : Math.min(totalCopies, availableCopies + 1),
+              }
+            : prev
         );
         toast.success(`Returned "${book.title}".`);
       } else if (availableCopies > 0) {
@@ -140,7 +158,7 @@ function BookDetailContent() {
         setBook((prev) =>
           prev ? { ...prev, available_copies: Math.max(0, availableCopies - 1) } : prev
         );
-        toast.success(`Borrowed "${book.title}" — due in 14 days.`);
+        toast.success(`Borrowed "${book.title}". Due in ${defaultLoanDays} days.`);
         addNotification({
           title: "Book Borrowed",
           description: `"${book.title}" checked out. Due ${new Date(loan.due_date).toLocaleDateString()}.`,
@@ -154,10 +172,10 @@ function BookDetailContent() {
       } else {
         const res = await reserveBook(user.id, book.id);
         setReservation(res);
-        toast.success("Added to waitlist — we will notify you when a copy is available.");
+        toast.success("Added to waitlist. We will notify you when a copy is available.");
       }
-    } catch {
-      toast.error("Could not update circulation status.");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not update circulation status.");
     } finally {
       setLoanBusy(false);
     }
@@ -254,25 +272,37 @@ function BookDetailContent() {
   }, [user, book?.id]);
 
   const handleToggleSave = async () => {
+    const prevSaved = isSaved;
     const nextSaved = !isSaved;
     setIsSaved(nextSaved);
 
     if (user && book?.id) {
       try {
         if (nextSaved) {
-          await (supabase
+          const { error } = await (supabase
             .from("saved_books") as any)
             .insert({ user_id: user.id, book_id: book.id });
+          if (error) {
+            setIsSaved(prevSaved);
+            toast.error("Could not sync bookmark with database.");
+            return;
+          }
           toast.success("Added to your saved reading list!");
         } else {
-          await (supabase
+          const { error } = await (supabase
             .from("saved_books") as any)
             .delete()
             .eq("user_id", user.id)
             .eq("book_id", book.id);
+          if (error) {
+            setIsSaved(prevSaved);
+            toast.error("Could not remove bookmark from database.");
+            return;
+          }
           toast.info("Removed from your reading list");
         }
       } catch {
+        setIsSaved(prevSaved);
         toast.error("Could not sync bookmark with database.");
       }
     } else {
@@ -282,6 +312,10 @@ function BookDetailContent() {
 
   const handleDownload = async () => {
     if (!book) return;
+    if (!activeLoan) {
+      toast.info("Borrow this book first to unlock offline downloads.");
+      return;
+    }
     setDownloading(true);
     setBook((prev) => prev ? { ...prev, download_count: (prev.download_count || 0) + 1 } : null);
 
@@ -309,7 +343,7 @@ function BookDetailContent() {
     // Initiate file open or download
     if (book.file_url) {
       if (typeof window !== "undefined") {
-        window.open(book.file_url, "_blank");
+        window.open(book.file_url, "_blank", "noopener,noreferrer");
       }
     }
     setTimeout(() => setDownloading(false), 800);
@@ -377,7 +411,7 @@ function BookDetailContent() {
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbLink href={`/#${book.categories?.slug || "general"}`} className="hover:text-foreground">
+            <BreadcrumbLink href={`/?category=${book.categories?.slug || "all"}`} className="hover:text-foreground">
               {book.categories?.name || "Academic"}
             </BreadcrumbLink>
           </BreadcrumbItem>
@@ -540,7 +574,7 @@ function BookDetailContent() {
 
                 {/* Real Rating, Copies, Downloads, Year */}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground pt-0.5 tabular-nums">
-                  <a href="#reviews" className="flex items-center gap-1 font-semibold text-amber-500 hover:underline">
+                  <a href="#reviews" className="flex items-center gap-1 font-semibold text-amber-500 hover:underline whitespace-nowrap">
                     <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
                     {reviews.length > 0
                       ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1)
@@ -549,29 +583,28 @@ function BookDetailContent() {
                       ({reviews.length} {reviews.length === 1 ? "review" : "reviews"})
                     </span>
                   </a>
-                  <span>•</span>
                   <span
-                    className={`inline-flex items-center gap-1 font-medium ${
+                    className={`inline-flex items-center gap-1 font-medium whitespace-nowrap ${
                       availableCopies > 0
                         ? "text-emerald-600 dark:text-emerald-400"
                         : "text-amber-600 dark:text-amber-400"
                     }`}
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     {availableCopies > 0
                       ? `${availableCopies} of ${totalCopies} copies available`
                       : "All copies checked out"}
                   </span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">
-                    <Download className="h-3.5 w-3.5 text-muted-foreground" />
-                    {(book.download_count ?? 0) <= 0
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <Download className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    {(book.download_count ?? 0) > 0
+                      ? `${(book.download_count ?? 0).toLocaleString()} downloads`
+                      : (book.published_year ?? 0) >= new Date().getFullYear() - 1
                       ? "New Release"
-                      : `${(book.download_count ?? 0).toLocaleString()} downloads`}
+                      : "0 downloads"}
                   </span>
-                  <span>•</span>
-                  <span className="flex items-center gap-1">
-                    <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                    <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     Published {book.published_year || "Archival"}
                   </span>
                 </div>
@@ -602,7 +635,7 @@ function BookDetailContent() {
                     {activeLoan
                       ? "Return Book"
                       : availableCopies > 0
-                      ? "Borrow Book (14d)"
+                      ? `Borrow Book (${defaultLoanDays}d)`
                       : reservation
                       ? "Cancel Waitlist"
                       : "Join Waitlist"}
@@ -613,10 +646,19 @@ function BookDetailContent() {
                     disabled={downloading}
                     variant="outline"
                     size="sm"
-                    className="gap-2 font-semibold px-4 text-xs shadow-2xs"
+                    title={
+                      activeLoan
+                        ? "Download offline copy"
+                        : "Borrow this book first to unlock downloads"
+                    }
+                    className={`gap-2 font-semibold px-4 text-xs shadow-2xs ${
+                      !activeLoan ? "opacity-75 text-muted-foreground" : ""
+                    }`}
                   >
                     {downloading ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : !activeLoan ? (
+                      <Lock className="h-3.5 w-3.5" />
                     ) : (
                       <Download className="h-3.5 w-3.5" />
                     )}
@@ -667,8 +709,8 @@ function BookDetailContent() {
                 </div>
 
                 {/* Clear Digital Borrowing & Overdue Fine Policy Notice */}
-                <p className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-1.5 pt-1 tabular-nums">
-                  <Clock className="h-3 w-3 text-primary shrink-0" />
+                <p className="text-[11px] text-muted-foreground flex items-start gap-1.5 pt-1 tabular-nums leading-relaxed">
+                  <Clock className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                   {activeLoan ? (
                     <span>
                       Digital loan active · Due{" "}
@@ -680,7 +722,7 @@ function BookDetailContent() {
                     </span>
                   ) : (
                     <span>
-                      Free digital borrowing for <strong className="text-foreground">14 days</strong>{" "}
+                      Free digital borrowing for <strong className="text-foreground">{defaultLoanDays} days</strong>{" "}
                       (instant in-browser soft copy) · Late return fee:{" "}
                       <strong className="text-foreground">{dailyFineLabel}/day</strong> if overdue.
                     </span>
@@ -690,24 +732,63 @@ function BookDetailContent() {
             </div>
           </div>
 
-          {/* In-Browser Document & Media Viewer */}
+          {/* In-Browser Document & Media Viewer (Borrow-Gated Circulation) */}
           <section className="space-y-3">
-            <BookPreviewReader
-              id={book.id}
-              bookId={book.id}
-              title={book.title}
-              author={book.author}
-              fileUrl={book.file_url}
-              fileType={book.file_type}
-              durationSeconds={book.duration_seconds}
-              pageCount={book.page_count}
-              onDownload={handleDownload}
-              description={book.description || undefined}
-              publisher={book.publisher}
-              publishedYear={book.published_year}
-              isbn={book.isbn}
-              initialPage={initialPage ?? savedProgressPage}
-            />
+            {activeLoan ? (
+              <BookPreviewReader
+                id={book.id}
+                bookId={book.id}
+                title={book.title}
+                author={book.author}
+                fileUrl={book.file_url}
+                fileType={book.file_type}
+                durationSeconds={book.duration_seconds}
+                pageCount={book.page_count}
+                onDownload={handleDownload}
+                description={book.description || undefined}
+                publisher={book.publisher}
+                publishedYear={book.published_year}
+                isbn={book.isbn}
+                initialPage={initialPage ?? savedProgressPage}
+              />
+            ) : (
+              <div className="rounded-2xl border border-border/80 bg-card px-6 py-12 text-center shadow-2xs">
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary border border-primary/20">
+                  <Lock className="h-5 w-5" />
+                </div>
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
+                  Borrow to Unlock Full Reader &amp; Download
+                </h2>
+                <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm leading-relaxed text-muted-foreground">
+                  {availableCopies > 0
+                    ? `Check out a free ${defaultLoanDays}-day digital copy (${availableCopies} of ${totalCopies} available) to read the full ${book.file_type} in-browser and download an offline copy.`
+                    : "All digital copies are currently checked out. Join the waitlist to be notified the moment a copy is returned."}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  <Button
+                    onClick={handleBorrowOrReturn}
+                    disabled={loanBusy}
+                    className="h-10 gap-2 rounded-xl px-5 text-xs font-semibold shadow-2xs"
+                  >
+                    {loanBusy ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : availableCopies > 0 ? (
+                      <BookMarked className="h-4 w-4" />
+                    ) : (
+                      <Clock className="h-4 w-4" />
+                    )}
+                    {availableCopies > 0
+                      ? `Borrow Book (Free · ${defaultLoanDays} Days)`
+                      : reservation
+                      ? "Cancel Waitlist"
+                      : "Join Waitlist"}
+                  </Button>
+                </div>
+                <p className="mt-3 text-[11px] text-muted-foreground/80 tabular-nums">
+                  Return anytime from My Borrowed Books · Late fee {dailyFineLabel}/day only if overdue
+                </p>
+              </div>
+            )}
           </section>
 
           {/* Real Reader Ratings & Reviews */}

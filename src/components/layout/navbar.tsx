@@ -439,7 +439,9 @@ export function Navbar() {
                             <span className="text-xs font-semibold truncate text-foreground">
                               {displayName}
                             </span>
-                            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                            {isAdmin && (
+                              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                            )}
                             <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 capitalize shrink-0">
                               {role}
                             </span>

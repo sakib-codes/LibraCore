@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Star, Loader2, MessageSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,17 @@ export function BookReviewsSection({
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [comment, setComment] = useState<string>(existingUserReview?.comment || "");
   const [submitting, setSubmitting] = useState(false);
+
+  // Sync form state once async reviews finish loading or when switching books
+  useEffect(() => {
+    if (existingUserReview) {
+      setRating(existingUserReview.rating || 5);
+      setComment(existingUserReview.comment || "");
+    } else {
+      setRating(5);
+      setComment("");
+    }
+  }, [existingUserReview, bookId]);
 
   const avgRating =
     reviews.length > 0
@@ -110,7 +121,7 @@ export function BookReviewsSection({
                     onClick={() => setRating(star)}
                     onMouseEnter={() => setHoverRating(star)}
                     onMouseLeave={() => setHoverRating(0)}
-                    className="p-1 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                    className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
                     aria-label={`${star} star${star > 1 ? "s" : ""}`}
                   >
                     <Star

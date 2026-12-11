@@ -429,7 +429,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .maybeSingle();
 
           const prof: any = profData;
-          const resolvedRole: AppRole = (roleData as any)?.role || prof?.role || (cleanEmail.includes("admin") ? "admin" : "user");
+
+          if (prof?.is_suspended) {
+            await supabase.auth.signOut().catch(() => {});
+            setSession(null);
+            setUser(null);
+            setProfile(null);
+            setRole(null);
+            setSessionCookie(null);
+            setLoading(false);
+            return {
+              error: new Error("Your account has been suspended. Please contact library administration."),
+              role: "user",
+            };
+          }
+
+          const resolvedRole: AppRole = (roleData as any)?.role || prof?.role || "user";
           setRole(resolvedRole);
           if (prof) setProfile(prof as Profile);
 
@@ -693,6 +708,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .maybeSingle();
 
         let prof: any = profData;
+
+        if (prof?.is_suspended) {
+          await supabase.auth.signOut().catch(() => {});
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+          setRole(null);
+          setSessionCookie(null);
+          return;
+        }
+
         const meta = currentUser.user_metadata || {};
         const metaFullName =
           meta.full_name ||
@@ -704,7 +730,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const resolvedRole: AppRole =
           (roleData as any)?.role ||
           prof?.role ||
-          (currentUser.email?.includes("admin") ? "admin" : "user");
+          "user";
 
         // If no profile found in database, synthesize & upsert
         if (!prof) {
@@ -881,10 +907,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { error: new Error("No authenticated user found") };
       }
 
+      // Strip privileged/immutable fields so updateProfile can never escalate role or suspension
+      const {
+        role: _ignoredRole,
+        is_suspended: _ignoredSuspended,
+        id: _ignoredId,
+        email: _ignoredEmail,
+        created_at: _ignoredCreatedAt,
+        ...safeUpdates
+      } = updates as Partial<Profile>;
+      void _ignoredRole;
+      void _ignoredSuspended;
+      void _ignoredId;
+      void _ignoredEmail;
+      void _ignoredCreatedAt;
+
       try {
         const { data, error } = await (supabase
           .from("profiles") as any)
-          .update(updates)
+          .update(safeUpdates)
           .eq("id", user.id)
           .select("*")
           .maybeSingle();
@@ -893,7 +934,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Fallback local update (e.g. for demo sessions or offline mode)
           const merged: Profile = {
             ...(profile || ({} as Profile)),
-            ...updates,
+            ...safeUpdates,
             id: user.id,
             updated_at: new Date().toISOString(),
           } as Profile;
@@ -921,11 +962,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
 
         return { error: null, profile: updated };
-      } catch (err: any) {
-        // Fallback local update
+      } catch {
+        // Fallback local update (using sanitized safeUpdates only)
         const merged: Profile = {
           ...(profile || ({} as Profile)),
-          ...updates,
+          ...safeUpdates,
           id: user.id,
           updated_at: new Date().toISOString(),
         } as Profile;

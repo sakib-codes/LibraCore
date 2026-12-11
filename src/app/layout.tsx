@@ -7,7 +7,7 @@ import { APP_CONFIG } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: {
-    default: `${APP_CONFIG.name} — ${APP_CONFIG.tagline}`,
+    default: `${APP_CONFIG.name} | Digital Library`,
     template: `%s | ${APP_CONFIG.name}`,
   },
   description: APP_CONFIG.description,

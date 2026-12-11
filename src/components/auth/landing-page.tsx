@@ -448,7 +448,7 @@ export function LandingPage() {
               <div className="flex flex-col text-center md:text-left">
                 <Quote className="h-8 w-8 text-indigo-600/70 dark:text-indigo-400/60 mb-3 mx-auto md:mx-0" />
                 <p className="text-lg text-slate-800 dark:text-[#f8fafc] font-normal italic leading-relaxed mb-6">
-                  &ldquo;LibraCore transformed how our doctoral lab discovers cross-disciplinary connections. Synthesizing six decades of genomics and computational linguistics in seconds is no longer speculative—it is our daily standard.&rdquo;
+                  &ldquo;LibraCore transformed how our doctoral lab discovers cross-disciplinary connections. Synthesizing six decades of genomics and computational linguistics in seconds is no longer speculative; it is our daily standard.&rdquo;
                 </p>
                 <div>
                   <div className="text-base font-bold text-slate-900 dark:text-[#f8fafc]">Dr. Alistair Vance, Ph.D.</div>

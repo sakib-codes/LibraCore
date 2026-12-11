@@ -108,9 +108,9 @@ export function AdminOverviewView({
           </div>
 
           <div className="space-y-3 pt-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Active Primary Model:</span>
-              <span className="font-mono font-semibold text-primary">gemini-3.5-flash</span>
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="text-muted-foreground shrink-0">Active Primary Model:</span>
+              <span className="font-mono font-semibold text-primary whitespace-nowrap">gemini-3.5-flash</span>
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Average Latency:</span>
@@ -118,7 +118,7 @@ export function AdminOverviewView({
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Document Grounding:</span>
-              <span className="text-foreground font-medium">MarkItDown (94.2% Saved)</span>
+              <span className="text-foreground font-medium">Section Context Indexing</span>
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Model Fallback Chain:</span>
@@ -141,7 +141,7 @@ export function AdminOverviewView({
               <HardDrive className="h-4 w-4 text-sky-500" />
               <span>Storage & Buckets</span>
             </div>
-            <span className="text-[10px] text-muted-foreground font-mono">
+            <span className="text-[11px] text-muted-foreground tabular-nums whitespace-nowrap shrink-0">
               {books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) > 1024 * 1024 * 1024
                 ? `${(books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (1024 * 1024 * 1024)).toFixed(2)} GB / 10.0 GB`
                 : `${(books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (1024 * 1024)).toFixed(1)} MB / 10.0 GB`}
@@ -196,12 +196,12 @@ export function AdminOverviewView({
 
         {/* Card 3: Cloudflare Edge & Database */}
         <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-              <Database className="h-4 w-4 text-emerald-500" />
-              <span>Edge & PostgreSQL</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-foreground min-w-0">
+              <Database className="h-4 w-4 text-emerald-500 shrink-0" />
+              <span className="truncate">Edge &amp; PostgreSQL</span>
             </div>
-            <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-mono">
+            <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 tabular-nums whitespace-nowrap shrink-0">
               99.98% Uptime
             </Badge>
           </div>
@@ -285,8 +285,8 @@ export function AdminOverviewView({
 
         {/* Administrative Audit & Activity Trail */}
         <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-2xs space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
               <h3 className="text-sm font-semibold text-foreground tracking-tight">
                 Administrative Audit Trail
               </h3>
@@ -294,7 +294,7 @@ export function AdminOverviewView({
                 Real-time security logs, AI pipeline events, and asset transactions.
               </p>
             </div>
-            <Badge variant="outline" className="text-[10px] text-muted-foreground font-mono">
+            <Badge variant="outline" className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0">
               Live Feed
             </Badge>
           </div>
@@ -345,7 +345,7 @@ export function AdminOverviewView({
               Manage Books
             </h4>
             <p className="text-[11px] text-muted-foreground leading-snug">
-              Catalog inventory, multi-image assets, and MarkItDown processing.
+              Catalog inventory, copy counts, multi-image covers, and file uploads.
             </p>
           </div>
           <span className="text-[10px] text-primary font-medium mt-3 flex items-center gap-1">
