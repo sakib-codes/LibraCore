@@ -18,9 +18,9 @@ export async function POST(req: NextRequest) {
     const { fileUrl, title, author, category, description } = body;
 
     const result = await convertDocumentWithMarkItDown(fileUrl || "", {
-      title: title || "Academic Monograph Document",
-      author: author || "Scholarly Researcher",
-      category: category || "Computer Science",
+      title: title || "Untitled Document",
+      author: author || "Unknown Author",
+      category: category || "General",
       description: description || "",
     });
 

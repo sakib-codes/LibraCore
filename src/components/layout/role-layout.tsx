@@ -20,6 +20,7 @@ import {
   Plus,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import type { AppRole } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
 import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
@@ -38,6 +39,7 @@ export function RoleLayout({
   onTabChange,
 }: RoleLayoutProps) {
   const { user, role, loading, isSuspended } = useAuth();
+  const { t } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -80,14 +82,14 @@ export function RoleLayout({
   const isUserDashboard = allow === "user";
 
   const userWorkspaceTabs = [
-    { id: "overview", label: "Dashboard", icon: LayoutDashboard },
-    { id: "loans", label: "Borrowed Books", icon: BookOpen },
-    { id: "saved", label: "Saved Books", icon: Bookmark },
-    { id: "collections", label: "Collections", icon: FolderKanban },
-    { id: "notebooks", label: "Notebooks", icon: PenTool },
-    { id: "requests", label: "Book Requests", icon: Plus },
-    { id: "history", label: "Downloads", icon: Download },
-    { id: "profile", label: "Profile", icon: User },
+    { id: "overview", label: t("sidebar.overview"), icon: LayoutDashboard },
+    { id: "loans", label: t("sidebar.loans"), icon: BookOpen },
+    { id: "saved", label: t("sidebar.saved"), icon: Bookmark },
+    { id: "collections", label: t("sidebar.collections"), icon: FolderKanban },
+    { id: "notebooks", label: t("sidebar.notebooks"), icon: PenTool },
+    { id: "requests", label: t("sidebar.requests"), icon: Plus },
+    { id: "history", label: t("sidebar.history"), icon: Download },
+    { id: "profile", label: t("sidebar.profile"), icon: User },
   ];
 
   return (
@@ -99,10 +101,10 @@ export function RoleLayout({
           {/* Header Title */}
           <div className="border-b border-border/60 pb-2.5">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {isUserDashboard ? "Navigation" : "Library Hub"}
+              {isUserDashboard ? t("sidebar.navHeader") : t("sidebar.adminHeader")}
             </p>
             <h2 className="text-sm font-semibold text-foreground/95 mt-0.5 tracking-tight">
-              {isUserDashboard ? "Research Workspace" : "Admin Control Panel"}
+              {isUserDashboard ? t("sidebar.memberWorkspace") : t("sidebar.adminControlPanel")}
             </h2>
           </div>
 
@@ -160,7 +162,7 @@ export function RoleLayout({
                   )}
                 >
                   <LayoutDashboard className="h-4 w-4 shrink-0" />
-                  <span>Dashboard</span>
+                  <span>{t("sidebar.adminDashboard")}</span>
                 </Link>
 
                 <Link
@@ -173,7 +175,7 @@ export function RoleLayout({
                   )}
                 >
                   <BookOpen className="h-4 w-4 shrink-0" />
-                  <span>Books</span>
+                  <span>{t("sidebar.adminBooks")}</span>
                 </Link>
 
                 <Link
@@ -186,7 +188,7 @@ export function RoleLayout({
                   )}
                 >
                   <FolderKanban className="h-4 w-4 shrink-0" />
-                  <span>Circulation &amp; Requests</span>
+                  <span>{t("sidebar.adminCirculation")}</span>
                 </Link>
 
                 <Link
@@ -199,7 +201,7 @@ export function RoleLayout({
                   )}
                 >
                   <FolderTree className="h-4 w-4 shrink-0" />
-                  <span>Categories</span>
+                  <span>{t("sidebar.adminCategories")}</span>
                 </Link>
 
                 <Link
@@ -212,7 +214,7 @@ export function RoleLayout({
                   )}
                 >
                   <Users className="h-4 w-4 shrink-0" />
-                  <span>Users</span>
+                  <span>{t("sidebar.adminUsers")}</span>
                 </Link>
 
                 <Link
@@ -225,7 +227,7 @@ export function RoleLayout({
                   )}
                 >
                   <Settings className="h-4 w-4 shrink-0" />
-                  <span>Settings</span>
+                  <span>{t("sidebar.adminSettings")}</span>
                 </Link>
               </>
             )}
@@ -235,7 +237,7 @@ export function RoleLayout({
           {isUserDashboard && (
             <div className="hidden lg:block space-y-1.5 pt-2.5 border-t border-border/70">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground px-1">
-                Explore Library
+                {t("sidebar.exploreLibrary")}
               </p>
               <div className="space-y-0.5 text-xs">
                 <Link

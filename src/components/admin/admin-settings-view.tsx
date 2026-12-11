@@ -312,7 +312,7 @@ export function AdminSettingsView() {
                   value={config.archivistEmail}
                   onChange={(e) => setConfig({ ...config, archivistEmail: e.target.value })}
                   className="h-11 rounded-xl text-xs"
-                  placeholder="admin@libris.ai"
+                  placeholder="librarian@yourdomain.org"
                 />
               </div>
             </div>

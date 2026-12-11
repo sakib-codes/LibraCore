@@ -33,6 +33,7 @@ import {
 } from "@/components/shared/catalog-filter-popover";
 import { InstitutionalFooter } from "@/components/layout/institutional-footer";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import { LandingPage } from "@/components/auth/landing-page";
 import { supabase } from "@/integrations/supabase/client";
 import type { Book, Category } from "@/integrations/supabase/types";
@@ -42,6 +43,7 @@ function CatalogHome() {
   const queryParam = searchParams.get("q") || "";
   const categoryParam = searchParams.get("category") || "all";
   const { user, profile } = useAuth();
+  const { t } = useLanguage();
 
   const [books, setBooks] = useState<(Book & { categories?: Category | null })[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -176,9 +178,12 @@ function CatalogHome() {
       const bookFmt = (book.file_type || "PDF").toUpperCase();
       const matchesFormat = activeFmt === "ALL" || bookFmt === activeFmt;
 
-      const year = book.published_year || 2024;
       const isYearFiltered = filterCriteria.minYear > 2010 || filterCriteria.maxYear < 2026;
-      const matchesYear = !isYearFiltered || (year >= filterCriteria.minYear && year <= filterCriteria.maxYear);
+      const matchesYear =
+        !isYearFiltered ||
+        (typeof book.published_year === "number" &&
+          book.published_year >= filterCriteria.minYear &&
+          book.published_year <= filterCriteria.maxYear);
 
       const matchesAccessTier =
         filterCriteria.accessTier === "all" ||
@@ -314,10 +319,10 @@ function CatalogHome() {
               <div className="flex items-center justify-between px-1">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                   <Sparkles className="h-3 w-3 text-amber-500 fill-amber-500/20" />
-                  Featured Works
+                  {t("catalog.featuredWorks")}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  Editor&apos;s Pick
+                  {t("catalog.editorsPick")}
                 </span>
               </div>
 
@@ -368,7 +373,7 @@ function CatalogHome() {
                             {feat.author || "Faculty Author"}
                           </p>
                           <span className="text-[11px] text-primary/90 group-hover:text-primary font-medium shrink-0 flex items-center gap-0.5">
-                            Read <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
+                            {t("catalog.read")} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
                           </span>
                         </div>
                       </div>
@@ -388,10 +393,10 @@ function CatalogHome() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <div>
                 <h2 className="text-lg font-bold tracking-tight text-foreground leading-tight">
-                  Scholarly Monograph Index
+                  {t("catalog.title")}
                 </h2>
                 <p className="text-xs text-muted-foreground pt-0.5">
-                  Showing {filteredBooks.length} indexed publications and media items
+                  {t("catalog.showingPrefix")} {filteredBooks.length} {t("catalog.showingSuffix")}
                 </p>
               </div>
 
@@ -449,7 +454,7 @@ function CatalogHome() {
             {(selectedCategory !== "all" || activeFiltersCount > 0) && (
               <div className="flex flex-wrap items-center gap-1.5 p-2 rounded-xl border border-primary/20 bg-primary/5 text-xs">
                 <span className="text-[11px] font-bold text-primary flex items-center gap-1 mr-1">
-                  <Filter className="h-3 w-3" /> Active Filters:
+                  <Filter className="h-3 w-3" /> {t("catalog.activeFilters")}
                 </span>
                 {selectedCategory !== "all" && (
                   <Badge variant="outline" className="text-[11px] bg-card gap-1.5 py-0.5 border-border shadow-2xs">
@@ -626,7 +631,7 @@ function CatalogHome() {
           }}
           bookId={targetBookForCollection.id}
           bookTitle={targetBookForCollection.title}
-          userId={user?.id || "demo"}
+          userId={user?.id}
         />
       )}
     </>

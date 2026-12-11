@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 import { ChatFormattedMessage } from "@/components/shared/chat-formatted-message";
 
 interface ChatMessage {
@@ -31,19 +32,19 @@ interface ChatMessage {
 
 const RESEARCH_STARTERS = [
   {
-    title: "Transformer Attention",
-    subtitle: "Core literature on self-attention & scalability",
-    prompt: "What are the primary papers on attention mechanisms in transformers?",
+    title: "Explore the Catalog",
+    subtitle: "See what titles and formats are available",
+    prompt: "What books and resources are currently available in the library catalog?",
   },
   {
-    title: "Post-Quantum Cryptography",
-    subtitle: "Lattice-based security & transitions",
-    prompt: "Which monographs cover post-quantum cryptographic transitions?",
+    title: "Find a Recommendation",
+    subtitle: "Get suggestions based on your topic",
+    prompt: "Can you recommend a book from the catalog to start reading?",
   },
   {
-    title: "Generative Deep Learning",
-    subtitle: "Foundations of diffusion & neural synthesis",
-    prompt: "Can you recommend introductory texts on deep generative models?",
+    title: "Library Help & Borrowing",
+    subtitle: "Loans, bookmarks, collections & downloads",
+    prompt: "How do I borrow books, create reading collections, or save bookmarks?",
   },
 ];
 
@@ -55,6 +56,7 @@ function getThinkingStage(seconds: number): string {
 }
 
 export function ChatWidget() {
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -166,8 +168,6 @@ export function ChatWidget() {
         recommendedResource = {
           title: match[1],
           href: match[2],
-          coverUrl:
-            "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&auto=format&fit=crop&q=80",
         };
       }
 
@@ -212,7 +212,7 @@ export function ChatWidget() {
     } catch {
       setLoading(false);
       const fallbackReply =
-        "I am currently synthesizing the requested literature. Please browse our catalog disciplines for immediate monograph downloads.";
+        "Unable to reach LibraCore AI right now. Please try again in a moment.";
       const assistantId = String(Date.now() + 1);
       setMessages((prev) => [
         ...prev,
@@ -280,7 +280,7 @@ export function ChatWidget() {
             <Sparkles className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </span>
           <span className="hidden sm:inline text-xs font-semibold tracking-tight whitespace-nowrap">
-            Ask AI Librarian
+            {t("chat.askAi")}
           </span>
         </button>
       )}
@@ -305,10 +305,10 @@ export function ChatWidget() {
               </div>
               <div>
                 <h3 className="text-xs font-semibold leading-tight text-foreground">
-                  LibraCore AI Librarian
+                  {t("chat.title")}
                 </h3>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {loading ? "Synthesizing literature..." : "Repository catalog indexed"}
+                  {loading ? "Synthesizing..." : t("chat.subtitle")}
                 </p>
               </div>
             </div>

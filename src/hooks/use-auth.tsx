@@ -33,60 +33,10 @@ export interface AuthContextValue {
   signInWithGoogle: (redirectTo?: string) => Promise<{ error: Error | null; isUnconfigured?: boolean }>;
   signOut: () => Promise<void>;
   refresh: () => Promise<void>;
-  loginDemo: (role: "user" | "admin") => Promise<AppRole>;
-  loginWithGoogleDemo: () => Promise<AppRole>;
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null; profile?: Profile }>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-const GOOGLE_DEMO_ACCOUNT = {
-  userId: "00000000-0000-0000-0000-000000000003",
-  email: "scholar.google@libris.ai",
-  fullName: "Dr. Evelyn Reed",
-  name: "Dr. Evelyn Reed",
-  role: "user" as AppRole,
-  avatarUrl: undefined,
-  bio: "Senior Research Fellow in Neural Information Retrieval & Distributed Knowledge Systems. Verified Google Scholar ID: GS-88492-X.",
-  academicTitle: "Senior Research Fellow & Google Scholar",
-  institution: "Institute of Advanced Scientific Research",
-  department: "Department of Computer Science & Mathematics",
-  researchInterests: [
-    "Machine Learning",
-    "Digital Libraries",
-    "Information Retrieval",
-    "Neural Graph Architectures",
-  ],
-};
-
-const DEMO_ACCOUNTS = {
-  admin: {
-    userId: "a0000000-0000-0000-0000-000000000001",
-    email: "admin@libris.ai",
-    fullName: "Dr. Victoria Vance",
-    name: "Victoria Vance",
-    role: "admin" as AppRole,
-    avatarUrl: undefined,
-    bio: "Chief Librarian & Digital Archives Administrator specializing in classical literature preservation and scholarly provenance.",
-    academicTitle: "Chief Librarian & Archival Director",
-    institution: "LibraCore Institute of Advanced Studies",
-    department: "Special Collections & Digital Archives",
-    researchInterests: ["Digital Provenance", "Archival Systems", "Classical Manuscripts"],
-  },
-  user: {
-    userId: "a0000000-0000-0000-0000-000000000002",
-    email: "student@libris.ai",
-    fullName: "Alex Mercer",
-    name: "Alex Mercer",
-    role: "user" as AppRole,
-    avatarUrl: undefined,
-    bio: "Doctoral candidate focusing on post-quantum lattice cryptography, computational complexity, and secure multi-party communication.",
-    academicTitle: "Doctoral Research Fellow",
-    institution: "Oxford-Stanford Joint AI Research Center",
-    department: "Department of Computer Science & Cryptography",
-    researchInterests: ["Lattice Cryptography", "Quantum Algorithms", "Information Security"],
-  },
-};
 
 function setSessionCookie(data: StoredSessionData | null) {
   if (typeof document === "undefined") return;
@@ -280,7 +230,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Apply stored session data to state
   const applySessionData = useCallback((data: StoredSessionData) => {
-    const mockUser: User = {
+    const hydratedUser: User = {
       id: data.userId,
       email: data.email,
       aud: "authenticated",
@@ -290,110 +240,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       created_at: new Date().toISOString(),
     } as any;
 
-    const demoMatch =
-      data.userId === DEMO_ACCOUNTS.admin.userId
-        ? DEMO_ACCOUNTS.admin
-        : data.userId === DEMO_ACCOUNTS.user.userId
-        ? DEMO_ACCOUNTS.user
-        : data.userId === GOOGLE_DEMO_ACCOUNT.userId
-        ? GOOGLE_DEMO_ACCOUNT
-        : null;
-
-    // Sanitize any legacy dummy unsplash avatar
-    const rawAvatar = data.avatarUrl || demoMatch?.avatarUrl;
     const cleanAvatar =
-      rawAvatar && !rawAvatar.includes("images.unsplash.com") ? rawAvatar : null;
+      data.avatarUrl && !data.avatarUrl.includes("images.unsplash.com")
+        ? data.avatarUrl
+        : null;
 
     if (data.avatarUrl && data.avatarUrl.includes("images.unsplash.com")) {
       data.avatarUrl = undefined;
       setSessionCookie(data);
     }
 
-    const mockProfile: Profile = {
+    const hydratedProfile: Profile = {
       id: data.userId,
       name: data.fullName,
       full_name: data.fullName,
       email: data.email,
       avatar_url: cleanAvatar,
       phone: null,
-      bio: demoMatch?.bio || "Scholar & Research Fellow at LibraCore Digital Knowledge Repository.",
-      academic_title: demoMatch?.academicTitle || "Scholar / Researcher",
-      institution: demoMatch?.institution || "Institute of Advanced Scientific Research",
-      department: demoMatch?.department || "Department of Computer Science & Mathematics",
-      research_interests: demoMatch?.researchInterests || [
-        "Digital Libraries",
-        "Information Retrieval",
-        "Machine Learning",
-      ],
+      bio: null,
+      academic_title: null,
+      institution: null,
+      department: null,
+      research_interests: [],
       role: data.role,
       is_suspended: false,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
 
-    setUser(mockUser);
-    setProfile(mockProfile);
+    setUser(hydratedUser);
+    setProfile(hydratedProfile);
     setRole(data.role);
     setLoading(false);
     setSessionCookie({ ...data, avatarUrl: cleanAvatar || undefined });
   }, []);
-
-  const loginDemo = useCallback(async (selectedRole: "user" | "admin"): Promise<AppRole> => {
-    const account = DEMO_ACCOUNTS[selectedRole];
-    const password = selectedRole === "admin" ? "Admin@123456" : "Student@123456";
-
-    try {
-      const { data } = await supabase.auth.signInWithPassword({
-        email: account.email,
-        password,
-      });
-
-      if (data?.session && data?.user) {
-        setSession(data.session);
-        setUser(data.user);
-        setRole(account.role);
-
-        // Fetch live profile
-        const { data: profData } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", data.user.id)
-          .maybeSingle();
-
-        const prof: any = profData;
-        const liveAvatar =
-          prof?.avatar_url && !prof.avatar_url.includes("images.unsplash.com")
-            ? prof.avatar_url
-            : undefined;
-
-        if (prof) {
-          setProfile({ ...prof, avatar_url: liveAvatar || null } as Profile);
-        }
-
-        setSessionCookie({
-          userId: data.user.id,
-          email: data.user.email || account.email,
-          fullName: prof?.full_name || account.fullName,
-          role: account.role,
-          avatarUrl: liveAvatar,
-        });
-
-        setLoading(false);
-        return account.role;
-      }
-    } catch {}
-
-    // Fallback if offline
-    applySessionData({
-      userId: account.userId,
-      email: account.email,
-      fullName: account.fullName,
-      role: account.role,
-      avatarUrl: undefined,
-    });
-    setLoading(false);
-    return account.role;
-  }, [applySessionData]);
 
   const signIn = useCallback(
     async (email: string, password?: string): Promise<{ error: Error | null; role: AppRole }> => {
@@ -624,58 +504,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     []
   );
 
-  const loginWithGoogleDemo = useCallback(async (): Promise<AppRole> => {
-    setLoading(true);
-    const account = GOOGLE_DEMO_ACCOUNT;
-
-    try {
-      // Upsert profile in Supabase if database connection is available
-      try {
-        await (supabase.from("profiles") as any).upsert({
-          id: account.userId,
-          name: account.fullName,
-          full_name: account.fullName,
-          email: account.email,
-          avatar_url: account.avatarUrl,
-          role: account.role,
-          is_suspended: false,
-          academic_title: account.academicTitle,
-          institution: account.institution,
-          department: account.department,
-          research_interests: account.researchInterests,
-          bio: account.bio,
-          updated_at: new Date().toISOString(),
-        });
-
-        await (supabase.from("user_roles") as any).upsert({
-          user_id: account.userId,
-          role: account.role,
-        });
-      } catch {}
-
-      applySessionData({
-        userId: account.userId,
-        email: account.email,
-        fullName: account.fullName,
-        role: account.role,
-        avatarUrl: account.avatarUrl,
-      });
-
-      setLoading(false);
-      return account.role;
-    } catch {
-      applySessionData({
-        userId: account.userId,
-        email: account.email,
-        fullName: account.fullName,
-        role: account.role,
-        avatarUrl: account.avatarUrl,
-      });
-      setLoading(false);
-      return account.role;
-    }
-  }, [applySessionData]);
-
   const signOut = useCallback(async () => {
     try {
       // Race timeout guard (1500ms) so network stalls or browser lock issues never stall logout
@@ -744,14 +572,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 avatar_url: metaAvatar,
                 role: resolvedRole,
                 is_suspended: false,
-                academic_title: "Scholar / Researcher",
-                institution: "Institute of Advanced Scientific Research",
-                department: "Department of Computer Science & Mathematics",
-                research_interests: [
-                  "Digital Libraries",
-                  "Information Retrieval",
-                  "Machine Learning",
-                ],
+                academic_title: null,
+                institution: null,
+                department: null,
+                research_interests: [],
               })
               .select("*")
               .maybeSingle();
@@ -782,15 +606,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             email: currentUser.email || "",
             avatar_url: liveAvatar || null,
             phone: null,
-            bio: "Scholar & Research Fellow at LibraCore Digital Knowledge Repository.",
-            academic_title: "Scholar / Researcher",
-            institution: "Institute of Advanced Scientific Research",
-            department: "Department of Computer Science & Mathematics",
-            research_interests: [
-              "Digital Libraries",
-              "Information Retrieval",
-              "Machine Learning",
-            ],
+            bio: null,
+            academic_title: null,
+            institution: null,
+            department: null,
+            research_interests: [],
             role: resolvedRole,
             is_suspended: false,
             created_at: new Date().toISOString(),
@@ -999,8 +819,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signInWithGoogle,
     signOut,
     refresh,
-    loginDemo,
-    loginWithGoogleDemo,
     updateProfile,
   };
 

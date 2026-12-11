@@ -45,7 +45,7 @@ export function isUuid(id?: string | null): boolean {
 }
 
 export const DEFAULT_BOOK_COVER =
-  "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=600&auto=format&fit=crop&q=80";
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600' viewBox='0 0 400 600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e293b'/%3E%3Cstop offset='100%25' stop-color='%230f172a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23g)'/%3E%3Crect x='24' y='24' width='352' height='552' rx='10' fill='none' stroke='%23475569' stroke-width='2' stroke-opacity='0.5'/%3E%3Cpath d='M160 250h80v100h-80z' fill='none' stroke='%2394a3b8' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M200 250v100' stroke='%2394a3b8' stroke-width='3'/%3E%3C/svg%3E";
 
 /**
  * Safely extract primary book cover URL, whether stored as single URL or JSON array of images

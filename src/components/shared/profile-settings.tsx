@@ -50,15 +50,15 @@ import { cn } from "@/lib/utils";
 import type { Profile } from "@/integrations/supabase/types";
 
 const SUGGESTED_RESEARCH_TAGS = [
-  "Lattice Cryptography",
-  "Post-Quantum Protocols",
-  "Neural Information Retrieval",
-  "Knowledge Graphs",
-  "Digital Provenance",
-  "Topological Quantum Memory",
-  "Distributed Consensus",
-  "Classical Manuscript Archiving",
-  "Ethics in AI Systems",
+  "Computer Science",
+  "Literature",
+  "History",
+  "Mathematics",
+  "Science",
+  "Engineering",
+  "Philosophy",
+  "Economics",
+  "Medicine",
 ];
 
 const ACADEMIC_TITLE_SUGGESTIONS = [
@@ -331,9 +331,7 @@ export function ProfileSettings() {
         exportedAt: new Date().toISOString(),
       },
       repositoryMetrics: {
-        accessTier: `${role === "admin" ? "Institutional Administrator" : "Academic Scholar / Researcher"}`,
-        quotaStatus: "Unlimited Academic Monograph Retrieval",
-        doiAccess: "Verified DOI Standard",
+        accessTier: `${role === "admin" ? "Administrator" : "Library Member"}`,
       },
     };
 
@@ -531,7 +529,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                   id="prof-name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Alex Mercer"
+                  placeholder="Your full name"
                   className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                   required
                 />
@@ -574,7 +572,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                   id="prof-institution"
                   value={institution}
                   onChange={(e) => setInstitution(e.target.value)}
-                  placeholder="e.g. University of Dhaka"
+                  placeholder="Your institution or organization"
                   className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                 />
               </div>
@@ -613,7 +611,7 @@ ${dossierData.scholar.researchInterests.map((t) => `- **${t}**`).join("\n")}
                     id="prof-phone"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+880 1700-000000"
+                    placeholder="Phone number"
                     className="h-11 sm:h-10 rounded-xl text-sm sm:text-xs"
                   />
                 </div>

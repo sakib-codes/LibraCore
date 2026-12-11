@@ -64,7 +64,11 @@ export function ManageCollectionsDialog({
     e.preventDefault();
     if (!newColName.trim()) return;
 
-    const activeUserId = userId || user?.id || "demo";
+    const activeUserId = userId || user?.id || "";
+    if (!activeUserId) {
+      toast.error("Please sign in to manage collections.");
+      return;
+    }
     try {
       setCreating(true);
       await createUserCollection(activeUserId, {
@@ -87,7 +91,11 @@ export function ManageCollectionsDialog({
   };
 
   const handleDelete = async (collectionId: string, collectionName: string) => {
-    const activeUserId = userId || user?.id || "demo";
+    const activeUserId = userId || user?.id || "";
+    if (!activeUserId) {
+      toast.error("Please sign in to manage collections.");
+      return;
+    }
     try {
       setDeletingId(collectionId);
       await deleteUserCollection(activeUserId, collectionId);

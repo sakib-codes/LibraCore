@@ -1,9 +1,24 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, Hind_Siliguri } from "next/font/google";
 import "@/styles/globals.css";
 import { AuthProvider } from "@/hooks/use-auth";
+import { LanguageProvider } from "@/lib/i18n";
 import { AppShell } from "@/components/layout/app-shell";
 import { Toaster } from "@/components/ui/sonner";
 import { APP_CONFIG } from "@/lib/constants";
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-hind-siliguri",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -29,7 +44,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${hindSiliguri.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -42,6 +61,14 @@ export default function RootLayout({
                     document.documentElement.classList.add('dark');
                   } else {
                     document.documentElement.classList.remove('dark');
+                  }
+                } catch (e) {}
+
+                try {
+                  var storedLocale = localStorage.getItem('libracore-locale');
+                  if (storedLocale === 'bn' || storedLocale === 'en') {
+                    document.documentElement.lang = storedLocale;
+                    document.documentElement.setAttribute('data-locale', storedLocale);
                   }
                 } catch (e) {}
 
@@ -61,10 +88,12 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-background font-sans antialiased text-foreground">
-        <AuthProvider>
-          <AppShell>{children}</AppShell>
-          <Toaster position="bottom-left" richColors closeButton />
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <AppShell>{children}</AppShell>
+            <Toaster position="bottom-left" richColors closeButton />
+          </AuthProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

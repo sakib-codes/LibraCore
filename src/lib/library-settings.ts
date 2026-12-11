@@ -31,8 +31,8 @@ export interface LibrarySettings {
 
 export const DEFAULT_LIBRARY_SETTINGS: LibrarySettings = {
   repoName: "LibraCore Digital Library & Repository",
-  institution: "Central Academic Archives",
-  archivistEmail: "admin@libris.ai",
+  institution: "",
+  archivistEmail: "",
   classificationStandard: "Dewey Decimal & Library of Congress",
   accessPolicy: "hybrid",
   defaultCurrency: "USD",

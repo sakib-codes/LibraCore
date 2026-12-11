@@ -105,14 +105,10 @@ export async function GET(request: NextRequest) {
             avatar_url: avatarUrl,
             role: "user",
             is_suspended: false,
-            academic_title: "Scholar / Researcher",
-            institution: "Institute of Advanced Scientific Research",
-            department: "Department of Computer Science & Mathematics",
-            research_interests: [
-              "Digital Libraries",
-              "Information Retrieval",
-              "Machine Learning",
-            ],
+            academic_title: null,
+            institution: null,
+            department: null,
+            research_interests: [],
           });
 
           await (supabase.from("user_roles") as any)

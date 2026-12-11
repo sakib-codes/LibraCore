@@ -27,15 +27,25 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { LanguageToggle } from "@/components/layout/language-toggle";
 import { NotificationsPopover } from "@/components/layout/notifications-popover";
 import { HelpDialog } from "@/components/layout/help-dialog";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage, type TranslationKey } from "@/lib/i18n";
 import { PUBLIC_NAV_LINKS, USER_NAV_LINKS, ADMIN_NAV_LINKS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
+const NAV_LABEL_KEYS: Record<string, TranslationKey> = {
+  "/": "nav.catalog",
+  "/categories": "nav.categories",
+  "/dashboard": "nav.myLibrary",
+  "/admin": "nav.adminConsole",
+};
+
 export function Navbar() {
   const { user, profile, role, isAdmin, signOut } = useAuth();
+  const { t } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -105,9 +115,12 @@ export function Navbar() {
           <nav className="hidden lg:flex items-center gap-1">
             {navLinks.map((item) => {
               const active = pathname === item.href;
+              const translatedLabel = NAV_LABEL_KEYS[item.href]
+                ? t(NAV_LABEL_KEYS[item.href])
+                : item.label;
               return (
                 <Link
-                  key={item.label}
+                  key={item.href}
                   href={item.href}
                   className={cn(
                     "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
@@ -116,7 +129,7 @@ export function Navbar() {
                       : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                   )}
                 >
-                  {item.label}
+                  {translatedLabel}
                 </Link>
               );
             })}
@@ -130,16 +143,19 @@ export function Navbar() {
             window.dispatchEvent(new CustomEvent("open-libris-command-palette"));
           }}
           className="hidden md:flex items-center relative flex-1 min-w-0 max-w-md xl:max-w-lg mx-2 text-left cursor-pointer group"
-          title="Open Spotlight Search"
+          title={t("nav.searchPlaceholder")}
         >
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
           <div className="h-9 w-full rounded-full bg-secondary/60 border border-border/70 pl-9 pr-4 text-xs text-muted-foreground flex items-center shadow-2xs group-hover:bg-secondary group-hover:border-border transition-all select-none overflow-hidden">
-            <span className="truncate">Search academic catalog, ISBN, DOI, or author...</span>
+            <span className="truncate">{t("catalog.searchPlaceholder")}</span>
           </div>
         </button>
 
         {/* Right Action Icons & Profile */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Language Switcher (English / Bangla) */}
+          <LanguageToggle compact />
+
           {/* Theme Toggle (Light / Dark) */}
           <ThemeToggle />
 
@@ -228,7 +244,7 @@ export function Navbar() {
                 {/* Academic Workspace Section */}
                 <div className="space-y-0.5 px-0.5">
                   <p className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                    Academic Workspace
+                    {t("menu.workspaceSection")}
                   </p>
 
                   <DropdownMenuItem asChild>
@@ -242,9 +258,9 @@ export function Navbar() {
                         </div>
                         <div className="flex flex-col text-left min-w-0">
                           <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
-                            Research Workspace
+                            {t("menu.myWorkspace")}
                           </span>
-                          <span className="text-[10px] text-muted-foreground">Active projects & metrics</span>
+                          <span className="text-[10px] text-muted-foreground">{t("menu.myWorkspaceSub")}</span>
                         </div>
                       </div>
                       <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
@@ -262,9 +278,9 @@ export function Navbar() {
                         </div>
                         <div className="flex flex-col text-left min-w-0">
                           <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
-                            Saved Monographs
+                            {t("menu.savedBooks")}
                           </span>
-                          <span className="text-[10px] text-muted-foreground">Reading queue & bookmarks</span>
+                          <span className="text-[10px] text-muted-foreground">{t("menu.savedBooksSub")}</span>
                         </div>
                       </div>
                       <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
@@ -282,9 +298,9 @@ export function Navbar() {
                         </div>
                         <div className="flex flex-col text-left min-w-0">
                           <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
-                            Profile
+                            {t("nav.profile")}
                           </span>
-                          <span className="text-[10px] text-muted-foreground">Bio, credentials & security</span>
+                          <span className="text-[10px] text-muted-foreground">{t("menu.profileSub")}</span>
                         </div>
                       </div>
                       <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
@@ -303,20 +319,20 @@ export function Navbar() {
                       </div>
                       <div className="flex flex-col text-left min-w-0">
                         <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
-                          Help &amp; Guide
+                          {t("nav.helpGuide")}
                         </span>
-                        <span className="text-[10px] text-muted-foreground">Protocols, shortcuts &amp; support</span>
+                        <span className="text-[10px] text-muted-foreground">{t("menu.helpSub")}</span>
                       </div>
                     </div>
                     <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
                   </DropdownMenuItem>
                 </div>
 
-                {/* System & Tools Section (Only for Admin Console, View Switchers Removed) */}
+                {/* System & Tools Section */}
                 {isAdmin && (
                   <div className="pt-1.5 border-t border-border/60 space-y-0.5 px-0.5">
                     <p className="px-2 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                      System & Tools
+                      {t("menu.systemSection")}
                     </p>
                     <DropdownMenuItem asChild>
                       <Link
@@ -329,9 +345,9 @@ export function Navbar() {
                           </div>
                           <div className="flex flex-col text-left min-w-0">
                             <span className="text-xs font-medium text-foreground group-hover:text-primary transition-colors">
-                              Admin Console
+                              {t("nav.adminConsole")}
                             </span>
-                            <span className="text-[10px] text-muted-foreground">Catalog audit, users & uploads</span>
+                            <span className="text-[10px] text-muted-foreground">{t("menu.adminSub")}</span>
                           </div>
                         </div>
                         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
@@ -351,7 +367,7 @@ export function Navbar() {
                         <LogOut className="h-3.5 w-3.5" />
                       </div>
                       <span className="text-xs font-semibold text-destructive">
-                        Sign Out
+                        {t("nav.signOut")}
                       </span>
                     </div>
                     <ChevronRight className="h-3.5 w-3.5 text-destructive/40 group-hover:text-destructive group-hover:translate-x-0.5 transition-transform" />
@@ -362,10 +378,10 @@ export function Navbar() {
           ) : (
             <div className="hidden sm:flex items-center gap-2 shrink-0">
               <Button asChild variant="ghost" size="sm" className="text-xs px-3 font-semibold text-muted-foreground hover:text-foreground whitespace-nowrap">
-                <Link href="/login">Sign In</Link>
+                <Link href="/login">{t("nav.signIn")}</Link>
               </Button>
               <Button asChild size="sm" className="text-xs px-3.5 shadow-2xs bg-primary text-primary-foreground font-semibold hover:bg-primary/90 whitespace-nowrap">
-                <Link href="/register">Register</Link>
+                <Link href="/register">{t("landing.register")}</Link>
               </Button>
             </div>
           )}
@@ -400,7 +416,7 @@ export function Navbar() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                     <Input
                       type="search"
-                      placeholder="Search repository..."
+                      placeholder={t("nav.searchPlaceholder")}
                       value={navSearch}
                       onChange={(e) => setNavSearch(e.target.value)}
                       className="h-9 pl-9 text-xs"
@@ -409,7 +425,7 @@ export function Navbar() {
 
                   {navLinks.map((item) => (
                     <Link
-                      key={item.label}
+                      key={item.href}
                       href={item.href}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
@@ -419,7 +435,7 @@ export function Navbar() {
                           : "text-muted-foreground hover:bg-muted"
                       )}
                     >
-                      {item.label}
+                      {NAV_LABEL_KEYS[item.href] ? t(NAV_LABEL_KEYS[item.href]) : item.label}
                     </Link>
                   ))}
                   {mounted && user ? (

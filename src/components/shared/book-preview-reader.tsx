@@ -426,50 +426,29 @@ export function BookPreviewReader({
   const [copiedTranscript, setCopiedTranscript] = useState(false);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
-  // Compute available audio sections
-  const audioSections: AudioSection[] = [
-    {
-      id: "briefing",
-      title: "Abstract & Scholarly Briefing",
-      subtitle: "Executive overview & core research methodology",
-      text: cleanTextForSpeech(
-        description ||
-          `Welcome to the LibraCore scholarly audio briefing for ${title}, authored by ${author}. This monograph provides an in-depth examination of foundational principles, empirical analysis, and theoretical frameworks. The work addresses critical paradigms, evaluating state-of-the-art methodologies and presenting structured research findings for academic advancement.`
-      ),
-    },
-    {
-      id: "executive",
-      title: "Executive Summary & Methodological Bounds",
-      subtitle: "Formalisms, theoretical guarantees & research bounds",
-      text: cleanTextForSpeech(
-        `Executive Summary of ${title}. The methodology employed in this monograph combines rigorous theoretical formalization with empirical benchmark evaluation. The author, ${author}, establishes clear frameworks, analyzes foundational complexities, and delineates operational parameters. Cross-disciplinary implications are synthesized to provide researchers with verifiable, reproducible insights.`
-      ),
-    },
-    {
-      id: "ch1",
-      title: "Chapter 1: Foundational Framework",
-      subtitle: "System model, primary assumptions, and definitions",
-      text: cleanTextForSpeech(
-        `Chapter 1: Foundational Framework and Methodological Grounding for ${title}. We formalize the primary assumptions under which this research operates. The author, ${author}, establishes baseline models, identifying core challenges in conventional approaches and developing structured theoretical foundations.`
-      ),
-    },
-    {
-      id: "ch2",
-      title: "Chapter 2: Core Analytical Protocols",
-      subtitle: "Methodological design, proof mechanisms, and models",
-      text: cleanTextForSpeech(
-        `Chapter 2: Core Analytical Design and Formulation in ${title}. We examine the primary mechanics and protocols proposed by ${author}. The work demonstrates structural correctness, analytical rigor, and stability under variable research conditions.`
-      ),
-    },
-    {
-      id: "ch3",
-      title: "Chapter 3: Empirical Validation & Findings",
-      subtitle: "Evaluation metrics and concluding synthesis",
-      text: cleanTextForSpeech(
-        `Chapter 3: Empirical Validation and Performance Analysis for ${title}. To substantiate theoretical guarantees, comprehensive evaluations and comparative analyses are detailed. The monograph confirms reproducibility and outlines prospective research horizons.`
-      ),
-    },
-  ];
+  // Compute available audio sections strictly from real book metadata
+  const audioSections: AudioSection[] = (() => {
+    if (description && description.trim().length > 0) {
+      return [
+        {
+          id: "briefing",
+          title: "Book Synopsis",
+          subtitle: `Overview of ${title}`,
+          text: cleanTextForSpeech(description),
+        },
+      ];
+    }
+    return [
+      {
+        id: "briefing",
+        title: title,
+        subtitle: author,
+        text: cleanTextForSpeech(
+          `${title}, by ${author}. No additional description or transcript is available yet.`
+        ),
+      },
+    ];
+  })();
 
   const currentSection =
     audioSections.find((s) => s.id === currentSectionId) || audioSections[0];
@@ -760,21 +739,21 @@ export function BookPreviewReader({
     setTimeout(() => setCopiedTranscript(false), 2000);
   };
 
-  const citeYear = publishedYear || new Date().getFullYear();
+  const citeYear = publishedYear || "";
   const authorClean = (author.split(",")[0] || author).trim();
-  const authorLastName = (authorClean.split(" ").pop() || "monograph").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const titleSlug = (title.split(" ")[0] || "study").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const authorLastName = (authorClean.split(" ").pop() || "book").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const titleSlug = (title.split(" ")[0] || "work").toLowerCase().replace(/[^a-z0-9]/g, "");
   const citeKey = `${authorLastName}${citeYear}${titleSlug}`;
-  const pubName = publisher || "LibraCore Digital Academic Repository";
 
-  const bibtexContent = `@misc{${citeKey},
-  title={${title}},
-  author={${author}},
-  year={${citeYear}},
-  publisher={${pubName}},
-${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
-  note={Archived in LibraCore Digital Library}
-}`;
+  const bibtexFields = [
+    `  title={${title}}`,
+    `  author={${author}}`,
+    ...(publishedYear ? [`  year={${publishedYear}}`] : []),
+    ...(publisher ? [`  publisher={${publisher}}`] : []),
+    ...(isbn ? [`  isbn={${isbn}}`] : []),
+    ...(pageCount && pageCount > 0 ? [`  pages={1--${pageCount}}`] : []),
+  ];
+  const bibtexContent = `@misc{${citeKey},\n${bibtexFields.join(",\n")}\n}`;
 
   const handleCopyBibtex = () => {
     navigator.clipboard.writeText(bibtexContent);
@@ -1109,47 +1088,33 @@ ${isbn ? `  isbn={${isbn}},\n` : ""}  pages={1--${totalPages}},
                 </p>
               </div>
 
-              {/* Dynamic Content based on current page */}
+              {/* Real catalog metadata & document preview (no synthetic text) */}
               {currentPage === 1 ? (
-                <>
-                  {/* Abstract */}
+                <div className="space-y-4">
                   <div className="space-y-2">
                     <h3 className="text-xs font-sans font-bold uppercase tracking-wider text-primary">
-                      Abstract & Executive Synopsis
+                      Synopsis &amp; Overview
                     </h3>
                     <p className="text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
-                      {description ||
-                        `This academic monograph provides a comprehensive and peer-reviewed exploration of ${title}. Authored by ${author}, the work develops core analytical frameworks, investigates critical theoretical questions, and establishes foundational models designed for scholarly advancement and empirical evaluation.`}
+                      {description && description.trim().length > 0
+                        ? description
+                        : "No synopsis has been provided for this book yet."}
                     </p>
                   </div>
-
-                  {/* Section 1 with Editorial Drop Cap */}
-                  <div className="space-y-2 pt-2">
-                    <h3 className="text-xs font-sans font-bold uppercase tracking-wider text-primary">
-                      1. Methodological Scope & Introduction
-                    </h3>
-                    <p className="dropcap text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
-                      {`In this research, ${author} addresses foundational challenges and theoretical paradigms governing ${title}. Conventional approaches in the literature have highlighted significant open questions regarding performance, scalability, and formal verification.`}
-                    </p>
-                    <p className="text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
-                      Through structured deductive reasoning and empirical investigation, this monograph formulates reproducible methodologies, delineating analytical bounds and validating conceptual models across diverse institutional research domains.
-                    </p>
-                  </div>
-                </>
+                  {fileUrl && (
+                    <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-xs font-sans text-muted-foreground">
+                      Switch to <strong className="text-foreground">Canvas Streamer</strong> or{" "}
+                      <strong className="text-foreground">MarkItDown Manuscript</strong> to read the full uploaded document.
+                    </div>
+                  )}
+                </div>
               ) : (
-                <div className="space-y-4 pt-2">
-                  <div className="flex items-center justify-between pb-2 border-b border-border/40 text-xs font-sans font-medium text-muted-foreground">
-                    <span>Chapter {(currentPage % 5) + 1}.{currentPage}: Theoretical Framework</span>
-                    <span>DOI: 10.1016/libracore.{(id || "monograph").replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)}.{currentPage}</span>
-                  </div>
-                  <h3 className="text-sm font-sans font-bold text-foreground">
-                    Section {currentPage}: Analytical Modeling & Methodological Formulation
-                  </h3>
-                  <p className="text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
-                    {`Continuing the investigation into ${title}, this section evaluates key architectural constraints, theorem proofs, and observational telemetry formalized by ${author}. The operational bounds established here ensure verifiable consistency across applied scenarios.`}
-                  </p>
-                  <p className="text-xs sm:text-sm text-justify opacity-90 leading-relaxed">
-                    Empirical data collected across experimental iterations confirms adherence to formal asymptotic complexity bounds, confirming the theoretical resilience and reproducibility of the proposed framework.
+                <div className="space-y-3 pt-2">
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                    Page {currentPage} of {totalPages} is part of the full uploaded document.
+                    {fileUrl
+                      ? " Switch to Canvas Streamer or download the file to view this page."
+                      : " No digital manuscript file has been attached to this record yet."}
                   </p>
                 </div>
               )}

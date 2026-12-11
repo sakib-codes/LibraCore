@@ -6,6 +6,7 @@ import { BookOpen, Bookmark, Download, Clock, Sparkles, FolderPlus } from "lucid
 import { Button } from "@/components/ui/button";
 import { FileTypeBadge } from "@/components/shared/status-badge";
 import { formatDuration, getCoverUrl } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n";
 import type { Book, Category } from "@/integrations/supabase/types";
 
 export interface BookCardProps {
@@ -23,6 +24,7 @@ export function BookCard({
   onAddToCollection,
   variant = "grid",
 }: BookCardProps) {
+  const { t } = useLanguage();
   const categoryName = book.categories?.name || "General";
   const displayCover = getCoverUrl(book.cover_url);
   const hasCustomCover = Boolean(book.cover_url && book.cover_url.trim());
@@ -75,7 +77,7 @@ export function BookCard({
               )}
               {book.is_featured && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2 py-0.5 text-[10px] tracking-tight">
-                  <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
+                  <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> {t("catalog.featured")}
                 </span>
               )}
             </div>
@@ -85,7 +87,7 @@ export function BookCard({
             </h3>
 
             <p className="text-xs text-muted-foreground truncate font-medium">
-              {book.author} • {book.publisher || "Academic Press"}
+              {book.author}{book.publisher ? ` • ${book.publisher}` : ""}
             </p>
 
             {book.ai_summary && (
@@ -139,7 +141,7 @@ export function BookCard({
           )}
 
           <Button asChild className="h-10 sm:h-9 px-4 text-xs font-semibold rounded-xl bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 transition-all active:scale-[0.98]">
-            <Link href={`/books/${book.id}`}>Read</Link>
+            <Link href={`/books/${book.id}`}>{t("catalog.read")}</Link>
           </Button>
         </div>
       </article>
@@ -200,7 +202,7 @@ export function BookCard({
           <FileTypeBadge type={book.file_type} className="shadow-sm backdrop-blur-md bg-background/85 text-[10px] py-0 px-1.5" />
           {book.is_featured && (
             <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-amber-950 font-bold border border-amber-300/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_2px_4px_rgba(0,0,0,0.3)] px-2 py-0.5 text-[10px] tracking-tight">
-              <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> Featured
+              <Sparkles className="h-2.5 w-2.5 text-amber-950 fill-amber-950" /> {t("catalog.featured")}
             </span>
           )}
         </div>
@@ -286,7 +288,7 @@ export function BookCard({
           )}
 
           <Button asChild className="h-9 sm:h-8 px-3 text-[11px] font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors duration-150 active:scale-[0.97]">
-            <Link href={`/books/${book.id}`}>Read</Link>
+            <Link href={`/books/${book.id}`}>{t("catalog.read")}</Link>
           </Button>
         </div>
       </div>

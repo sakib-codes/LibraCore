@@ -43,7 +43,7 @@ export async function updateSession(request: NextRequest) {
     activeUser = user;
   } catch {}
 
-  // Fallback to libris_session cookie for instant demo and resilient auth
+  // Fallback to libris_session cookie for resilient client session hydration
   if (!activeUser) {
     const rawCookie = request.cookies.get("libris_session")?.value;
     if (rawCookie) {

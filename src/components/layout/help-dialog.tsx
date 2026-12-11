@@ -19,6 +19,7 @@ import {
   DialogDescription,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useLibrarySettings } from "@/lib/library-settings";
 
 interface HelpDialogProps {
   open?: boolean;
@@ -33,6 +34,7 @@ export function HelpDialog({
   hideTrigger = false,
   trigger,
 }: HelpDialogProps = {}) {
+  const { settings } = useLibrarySettings();
   const [internalOpen, setInternalOpen] = useState(false);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
@@ -163,15 +165,17 @@ export function HelpDialog({
           <div className="flex items-center justify-between pt-2 border-t border-border/60 text-[11px] text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-              <span>LibraCore Academic Architecture v3.5</span>
+              <span>{settings.repoName}</span>
             </div>
-            <a
-              href="mailto:admin@libris.ai"
-              className="text-primary hover:underline flex items-center gap-1 font-medium"
-            >
-              <Mail className="h-3 w-3" />
-              <span>Contact Chief Archivist</span>
-            </a>
+            {settings.archivistEmail && (
+              <a
+                href={`mailto:${settings.archivistEmail}`}
+                className="text-primary hover:underline flex items-center gap-1 font-medium"
+              >
+                <Mail className="h-3 w-3" />
+                <span>Contact Librarian</span>
+              </a>
+            )}
           </div>
         </div>
       </DialogContent>

@@ -51,7 +51,7 @@ export function AddToCollectionDialog({
   userId,
 }: AddToCollectionDialogProps) {
   const { user } = useAuth();
-  const effectiveUserId = userId || user?.id || "demo";
+  const effectiveUserId = userId || user?.id || "";
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = externalOpen !== undefined ? externalOpen : internalOpen;
   const setIsOpen = setExternalOpen || setInternalOpen;
@@ -65,6 +65,10 @@ export function AddToCollectionDialog({
   const [newColColor, setNewColColor] = useState<CollectionColor>("indigo");
 
   const loadCollections = useCallback(async () => {
+    if (!effectiveUserId) {
+      setCollections([]);
+      return;
+    }
     try {
       setLoading(true);
       const data = await fetchUserCollections(effectiveUserId);
@@ -261,7 +265,7 @@ export function AddToCollectionDialog({
                 </Label>
                 <Input
                   id="inline-col-name"
-                  placeholder="e.g. Post-Quantum Cryptography"
+                  placeholder="e.g. Reading List"
                   value={newColName}
                   onChange={(e) => setNewColName(e.target.value)}
                   className="h-8 text-xs"

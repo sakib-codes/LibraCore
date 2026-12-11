@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PrecisionCenteredLoader } from "@/components/shared/precision-loader";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import type { Category } from "@/integrations/supabase/types";
 
@@ -38,6 +39,7 @@ const CATEGORY_ICONS: Record<string, any> = {
 export default function CategoriesPage() {
   const router = useRouter();
   const { user, profile, loading: authLoading } = useAuth();
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<CategoryWithCounts[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -94,12 +96,12 @@ export default function CategoriesPage() {
   return (
     <div className="space-y-8 pb-12">
       <PageHeader
-        title="Knowledge Taxonomies & Disciplines"
-        subtitle="Browse digital holdings grouped by academic discipline, technical domain, and format."
+        title={t("categories.title")}
+        subtitle={t("categories.subtitle")}
         action={
           <Button asChild variant="outline" size="sm" className="gap-2">
             <Link href="/">
-              <Search className="h-4 w-4" /> Search All Books
+              <Search className="h-4 w-4" /> {t("categories.searchAll")}
             </Link>
           </Button>
         }
@@ -148,16 +150,18 @@ export default function CategoriesPage() {
                       <IconComp className="h-6 w-6" />
                     </div>
                     <Badge variant="secondary" className="text-xs font-semibold tabular-nums">
-                      {cat.book_count ?? 0} {cat.book_count === 1 ? "Resource" : "Resources"}
+                      {cat.book_count ?? 0} {cat.book_count === 1 ? t("categories.resource") : t("categories.resources")}
                     </Badge>
                   </div>
                   <div>
                     <CardTitle className="text-lg font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
                       {cat.name}
                     </CardTitle>
-                    <CardDescription className="text-xs text-muted-foreground mt-1.5 leading-relaxed line-clamp-3">
-                      {cat.description || "Curated academic resources, publications, and reference guides."}
-                    </CardDescription>
+                    {cat.description && (
+                      <CardDescription className="text-xs text-muted-foreground mt-1.5 leading-relaxed line-clamp-3">
+                        {cat.description}
+                      </CardDescription>
+                    )}
                   </div>
                 </CardHeader>
 

@@ -113,8 +113,8 @@ export function AdminOverviewView({
               <span className="font-mono font-semibold text-primary whitespace-nowrap">gemini-3.5-flash</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Average Latency:</span>
-              <span className="font-mono text-foreground font-medium">3.2s</span>
+              <span className="text-muted-foreground">Request Timeout:</span>
+              <span className="font-mono text-foreground font-medium">20s Guard</span>
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Document Grounding:</span>
@@ -152,11 +152,11 @@ export function AdminOverviewView({
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Institutional Allocation:</span>
               <span className="font-semibold text-foreground">
-                {Math.max(1, Math.min(100, Math.round((books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (10 * 1024 * 1024 * 1024)) * 100)))}% Allocated
+                {Math.min(100, Math.round((books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (10 * 1024 * 1024 * 1024)) * 100))}% Allocated
               </span>
             </div>
             <Progress
-              value={Math.max(1, Math.min(100, Math.round((books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (10 * 1024 * 1024 * 1024)) * 100)))}
+              value={Math.min(100, Math.round((books.reduce((acc, b) => acc + (b.file_size_bytes || 0), 0) / (10 * 1024 * 1024 * 1024)) * 100))}
               className="h-2 bg-secondary"
             />
           </div>
@@ -202,7 +202,7 @@ export function AdminOverviewView({
               <span className="truncate">Edge &amp; PostgreSQL</span>
             </div>
             <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 tabular-nums whitespace-nowrap shrink-0">
-              99.98% Uptime
+              Connected
             </Badge>
           </div>
 
@@ -212,12 +212,12 @@ export function AdminOverviewView({
               <span className="font-mono text-foreground font-medium">Cloudflare OpenNext</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">PostgreSQL Server:</span>
-              <span className="font-mono text-foreground font-medium">Supabase v15.8</span>
+              <span className="text-muted-foreground">Database Engine:</span>
+              <span className="font-mono text-foreground font-medium">Supabase PostgreSQL</span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">Edge CDN Cache Hit:</span>
-              <span className="font-mono text-emerald-500 font-semibold">94.8%</span>
+              <span className="text-muted-foreground">Catalog Categories:</span>
+              <span className="font-mono text-foreground font-semibold">{categories.length}</span>
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Security Policies:</span>
@@ -226,8 +226,8 @@ export function AdminOverviewView({
           </div>
 
           <div className="pt-2 border-t border-border/60 flex items-center justify-between text-[11px]">
-            <span className="text-muted-foreground">Realtime Engine:</span>
-            <span className="text-primary font-medium">Marginalia WebSockets Ready</span>
+            <span className="text-muted-foreground">Realtime Sync:</span>
+            <span className="text-primary font-medium">Supabase Realtime Active</span>
           </div>
         </div>
       </div>

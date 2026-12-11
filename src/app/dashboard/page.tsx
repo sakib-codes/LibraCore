@@ -104,7 +104,8 @@ function StudentDashboardContent() {
   const [targetBookForCollection, setTargetBookForCollection] = useState<{ id: string; title: string } | null>(null);
 
   const loadCollections = useCallback(async () => {
-    const userId = user?.id || "demo";
+    const userId = user?.id;
+    if (!userId) return;
     try {
       const data = await fetchUserCollections(userId);
       setCollections(data);
@@ -341,7 +342,7 @@ function StudentDashboardContent() {
           setDownloads(mappedHist);
         }
       } catch (err) {
-        console.warn("Using offline seed workspace data:", err);
+        console.warn("Could not load workspace data from Supabase:", err);
       }
     }
     loadUserData();
@@ -406,7 +407,8 @@ function StudentDashboardContent() {
     if (!newCollectionName.trim()) return;
     try {
       setCreatingCollection(true);
-      const userId = user?.id || "demo";
+      const userId = user?.id;
+    if (!userId) return;
       await createUserCollection(userId, {
         name: newCollectionName.trim(),
         description: newColDesc.trim(),
@@ -715,11 +717,13 @@ function StudentDashboardContent() {
                           <div className="mt-2.5 space-y-0.5">
                             <div className="flex items-center gap-1.5">
                               <Badge variant="outline" className="text-[10px] py-0 px-2 text-primary border-primary/30 font-medium bg-primary/5">
-                                {book.categories?.name || "Academic"}
+                                {book.categories?.name || "Uncategorized"}
                               </Badge>
-                              <span className="text-[10px] text-muted-foreground font-mono">
-                                • {book.published_year || "2024"}
-                              </span>
+                              {book.published_year && (
+                                <span className="text-[10px] text-muted-foreground font-mono">
+                                  • {book.published_year}
+                                </span>
+                              )}
                             </div>
 
                             <h3 className="min-h-[2.5rem] w-full flex items-center text-xs sm:text-[13px] font-semibold text-foreground tracking-tight group-hover:text-primary transition-colors">
@@ -1077,11 +1081,13 @@ function StudentDashboardContent() {
                         <div className="mt-2.5 space-y-0.5">
                           <div className="flex items-center gap-1.5">
                             <Badge variant="outline" className="text-[10px] py-0 px-2 text-primary border-primary/30 font-medium bg-primary/5">
-                              {book.categories?.name || "Cryptography"}
+                              {book.categories?.name || "Uncategorized"}
                             </Badge>
-                            <span className="text-[10px] text-muted-foreground font-mono">
-                              • {book.published_year || "2024"} Edition
-                            </span>
+                            {book.published_year && (
+                              <span className="text-[10px] text-muted-foreground font-mono">
+                                • {book.published_year} Edition
+                              </span>
+                            )}
                           </div>
 
                           <h3 className="min-h-[2.5rem] w-full flex items-center text-xs sm:text-[13px] font-semibold text-foreground tracking-tight group-hover:text-primary transition-colors">
@@ -1403,7 +1409,7 @@ function StudentDashboardContent() {
                         </h3>
 
                         <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                          {col.description || "Custom scholarly collection curated for focused academic research and bibliographic indexing."}
+                          {col.description || "No description"}
                         </p>
                       </div>
 
@@ -1682,7 +1688,7 @@ function StudentDashboardContent() {
                 </Label>
                 <Input
                   id="col-name"
-                  placeholder="e.g. Post-Quantum Lattice Cryptography"
+                  placeholder="e.g. Reading List"
                   value={newCollectionName}
                   onChange={(e) => setNewCollectionName(e.target.value)}
                   className="h-9 text-xs"
@@ -1751,7 +1757,7 @@ function StudentDashboardContent() {
           open={manageCollectionsOpen}
           onOpenChange={setManageCollectionsOpen}
           collections={collections}
-          userId={user?.id || "demo"}
+          userId={user?.id}
           onCollectionsChange={loadCollections}
           onCreateClick={() => {
             setManageCollectionsOpen(false);
@@ -1768,7 +1774,7 @@ function StudentDashboardContent() {
             }}
             bookId={targetBookForCollection.id}
             bookTitle={targetBookForCollection.title}
-            userId={user?.id || "demo"}
+            userId={user?.id}
             onCollectionsUpdated={loadCollections}
           />
         )}

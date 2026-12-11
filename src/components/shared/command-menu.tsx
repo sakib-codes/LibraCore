@@ -35,13 +35,10 @@ interface MonographItem {
   format: string;
 }
 
-const POPULAR_DISCIPLINES = [
-  { name: "Post-Quantum Cryptography", query: "cryptography", color: "bg-indigo-500" },
-  { name: "Neural & Cognitive Systems", query: "neural", color: "bg-emerald-500" },
-  { name: "Quantum Topological Computing", query: "quantum", color: "bg-amber-500" },
-  { name: "Deep Generative Networks", query: "generative", color: "bg-rose-500" },
-  { name: "Distributed Ledger Archives", query: "consensus", color: "bg-sky-500" },
-];
+interface CategoryItem {
+  id: string;
+  name: string;
+}
 
 interface CommandItem {
   id: string;
@@ -58,6 +55,7 @@ export function CommandMenu() {
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [books, setBooks] = useState<MonographItem[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
   const router = useRouter();
   const { profile } = useAuth();
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -125,13 +123,25 @@ export function CommandMenu() {
           const mapped = data.map((b: any) => ({
             id: b.id,
             title: b.title,
-            author: b.author || "Scholarly Contributor",
-            category: b.categories?.name || "Scholarly Monograph",
+            author: b.author || "Unknown Author",
+            category: b.categories?.name || "General",
             format: (b.file_type || "PDF").toUpperCase(),
           }));
           setBooks(mapped);
         } else {
           setBooks([]);
+        }
+
+        const { data: catData, error: catErr } = await supabase
+          .from("categories")
+          .select("id, name")
+          .order("display_order", { ascending: true })
+          .limit(12);
+
+        if (!catErr && catData) {
+          setCategories(catData as CategoryItem[]);
+        } else {
+          setCategories([]);
         }
       } catch (err) {
         console.warn("Could not query books for Command menu:", err);
@@ -237,15 +247,15 @@ export function CommandMenu() {
     onSelect: () => runCommand(() => router.push(`/books/${b.id}`)),
   }));
 
-  // 3. Disciplines
-  const disciplineItems: CommandItem[] = POPULAR_DISCIPLINES.map((d, i) => ({
-    id: `disc-${i}`,
-    title: d.name,
-    subtitle: "Filter research repository by this topic",
-    badge: "Discipline",
+  // 3. Categories (live from Supabase)
+  const disciplineItems: CommandItem[] = categories.map((c) => ({
+    id: `disc-${c.id}`,
+    title: c.name,
+    subtitle: "Filter library catalog by this category",
+    badge: "Category",
     icon: BookOpen,
     section: "Disciplines",
-    onSelect: () => runCommand(() => router.push(`/?q=${encodeURIComponent(d.query)}`)),
+    onSelect: () => runCommand(() => router.push(`/?category=${encodeURIComponent(c.id)}`)),
   }));
 
   // 4. Action tools
@@ -382,7 +392,7 @@ export function CommandMenu() {
             {filteredItems.length === 0 ? (
               <div className="py-12 text-center text-xs text-muted-foreground">
                 <p className="font-semibold text-foreground text-sm">No scholarly records found</p>
-                <p className="mt-1">Try querying an author name, ISBN, or academic keyword like &quot;Lattice&quot; or &quot;Neural&quot;.</p>
+                <p className="mt-1">Try searching by book title, author name, ISBN, or category.</p>
               </div>
             ) : (
               sections.map((section) => {

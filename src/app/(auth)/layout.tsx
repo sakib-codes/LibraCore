@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { LanguageToggle } from "@/components/layout/language-toggle";
 
 /**
  * Auth Layout — Clean, distraction-free shell for /login, /register, and /reset-password.
@@ -34,7 +35,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             <span>Institutional Access Portal</span>
           </div>
 
-          <div className="flex items-center rounded-full bg-white/80 dark:bg-[#161b29]/80 border border-slate-200 dark:border-slate-700/60 p-0.5 shadow-sm backdrop-blur-md">
+          <div className="flex items-center gap-0.5 rounded-full bg-white/80 dark:bg-[#161b29]/80 border border-slate-200 dark:border-slate-700/60 p-0.5 shadow-sm backdrop-blur-md">
+            <LanguageToggle compact className="h-7 rounded-full text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white" />
             <ThemeToggle className="h-7 w-7 rounded-full text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white" />
           </div>
         </div>

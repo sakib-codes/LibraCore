@@ -555,7 +555,7 @@ function BookDetailContent() {
                     {book.file_type}
                   </Badge>
                   <Badge variant="outline" className="text-[10px] font-medium text-muted-foreground">
-                    {book.categories?.name || "Cybersecurity"}
+                    {book.categories?.name || "Uncategorized"}
                   </Badge>
                   <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 border-0 text-[10px] font-bold">
                     Open Access
@@ -569,7 +569,8 @@ function BookDetailContent() {
 
                 {/* Author & Publisher */}
                 <p className="text-xs sm:text-sm text-muted-foreground font-medium">
-                  By <span className="font-semibold text-foreground">{book.author}</span> • {book.publisher || "Academic Press"}
+                  By <span className="font-semibold text-foreground">{book.author}</span>
+                  {book.publisher ? ` • ${book.publisher}` : ""}
                 </p>
 
                 {/* Real Rating, Copies, Downloads, Year */}
@@ -603,10 +604,12 @@ function BookDetailContent() {
                       ? "New Release"
                       : "0 downloads"}
                   </span>
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                    <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    Published {book.published_year || "Archival"}
-                  </span>
+                  {book.published_year && (
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                      <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                      Published {book.published_year}
+                    </span>
+                  )}
                 </div>
 
                 {/* Description */}
@@ -819,7 +822,7 @@ function BookDetailContent() {
           onOpenChange={setCollectionDialogOpen}
           bookId={book.id}
           bookTitle={book.title}
-          userId={user?.id || "demo"}
+          userId={user?.id}
         />
       )}
     </div>

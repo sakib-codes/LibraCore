@@ -26,10 +26,10 @@ type CatalogBookSummary = {
 };
 
 const DEFAULT_SUGGESTIONS = [
-  "📚 Recommend Computer Science books",
-  "🛡️ Find Network Security papers",
-  "🎧 What audiobooks are in the catalog?",
-  "💡 How do I download or bookmark resources?",
+  "📚 What books are in the catalog right now?",
+  "🔍 Help me find a book by topic or author",
+  "🎧 Are there any audiobooks available?",
+  "💡 How do I borrow, bookmark, or download books?",
 ];
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";

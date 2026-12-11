@@ -70,7 +70,7 @@ export function BookAiPanel({
     {
       id: "init-1",
       role: "assistant",
-      text: `Hello! I've indexed **${bookTitle}** by ${author} with LibraCore AI Document Intelligence. Ask me any question regarding the theoretical foundations, methodology, or core findings, and I will synthesize grounded answers with page citations!`,
+      text: `Hello! I'm ready to help you explore **${bookTitle}** by ${author}. Ask me any question about its topics, key takeaways, or synopsis.`,
     },
   ]);
   const [input, setInput] = useState("");
@@ -130,8 +130,20 @@ export function BookAiPanel({
       });
 
       const data = await res.json();
-      const replyText =
-        data?.result || "I've analyzed the monograph. Core findings indicate strong asymptotic bounds under standard lattice assumptions.";
+      if (!res.ok || !data?.result) {
+        setLoading(false);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: String(Date.now() + 1),
+            role: "assistant",
+            text: data?.error || "Unable to generate a response right now. Please try again.",
+          },
+        ]);
+        return;
+      }
+
+      const replyText = data.result;
 
       setLoading(false);
 
@@ -143,7 +155,6 @@ export function BookAiPanel({
           role: "assistant",
           text: "",
           isTyping: true,
-          citations: ["Chapter 2, p. 45", "Indexed Corpus Sec. 4.1"],
           markitdownMetrics: data?.markitdownMetrics,
         },
       ]);
@@ -174,7 +185,7 @@ export function BookAiPanel({
       }, 20);
     } catch {
       setLoading(false);
-      const fallback = "I encountered a network issue reaching LibraCore AI, but the indexed abstract indicates verified hardness reductions for post-quantum lattice architectures.";
+      const fallback = "Unable to reach LibraCore AI right now. Please check your connection and try again.";
       const assistantId = String(Date.now() + 1);
       setMessages((prev) => [
         ...prev,

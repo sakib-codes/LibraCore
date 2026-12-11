@@ -648,14 +648,11 @@ function AdminDashboardContent() {
         }
       }
 
-      let finalCoverUrl = DEFAULT_BOOK_COVER;
+      let finalCoverUrl: string | null = null;
       if (finalUrls.length === 1) {
         finalCoverUrl = finalUrls[0];
       } else if (finalUrls.length > 1) {
         finalCoverUrl = JSON.stringify(finalUrls);
-      } else {
-        // If finalUrls.length === 0 (admin removed all covers), reset cover_url to DEFAULT_BOOK_COVER
-        finalCoverUrl = DEFAULT_BOOK_COVER;
       }
 
       const selectedCategory = categories.find((c) => c.id === editCategoryId);
@@ -754,6 +751,18 @@ function AdminDashboardContent() {
     setUploadingFiles(true);
 
     try {
+      // Ensure the browser Supabase client has an active authenticated JWT before writing
+      let { data: { session: activeSession } } = await supabase.auth.getSession();
+      if (!activeSession) {
+        const { data: refreshed } = await supabase.auth.refreshSession();
+        activeSession = refreshed?.session ?? null;
+      }
+      if (!activeSession) {
+        toast.error("Your login session expired. Please sign out and sign in again to upload books.");
+        setUploadingFiles(false);
+        return;
+      }
+
       // Auto-commit any pending cover image URL before publishing
       let activeBookImages = [...bookImages];
       if (customCoverUrl.trim()) {
@@ -807,7 +816,7 @@ function AdminDashboardContent() {
         }
       }
 
-      let coverUrl = DEFAULT_BOOK_COVER;
+      let coverUrl: string | null = null;
       if (finalUrls.length === 1) {
         coverUrl = finalUrls[0];
       } else if (finalUrls.length > 1) {
@@ -826,16 +835,16 @@ function AdminDashboardContent() {
         }
 
         const fileUrl = customFileUrl.trim();
-        const calculatedFileSize = 12000000;
+        const calculatedFileSize = 0;
         const parsedNewYear = parseInt(newPublishedYear, 10) || new Date().getFullYear();
-        const parsedNewPages = newPageCount.trim() ? parseInt(newPageCount, 10) : 240;
+        const parsedNewPages = newPageCount.trim() ? parseInt(newPageCount, 10) : null;
         const parsedNewCopies = Math.max(1, parseInt(newTotalCopies, 10) || 3);
 
         const newBookRecord = {
           title: newTitle.trim(),
           author: newAuthor.trim(),
           isbn: newIsbn.trim() || null,
-          description: newDescription.trim() || `${newTitle} by ${newAuthor}.`,
+          description: newDescription.trim() || null,
           ai_summary: newDescription.trim().slice(0, 240) || null,
           category_id: categoryObj ? categoryObj.id : null,
           file_type: newFormat.toLowerCase(),
@@ -843,9 +852,9 @@ function AdminDashboardContent() {
           cover_url: coverUrl,
           file_size_bytes: calculatedFileSize,
           page_count: newFormat === "AUDIO" ? null : parsedNewPages,
-          duration_seconds: newFormat === "AUDIO" ? (detectedDuration ?? 3600) : null,
+          duration_seconds: newFormat === "AUDIO" ? (detectedDuration ?? null) : null,
           language: "English",
-          publisher: newPublisher.trim() || "LibraCore Repository",
+          publisher: newPublisher.trim() || null,
           total_copies: parsedNewCopies,
           available_copies: parsedNewCopies,
           is_featured: newIsFeatured,
@@ -959,7 +968,7 @@ function AdminDashboardContent() {
           });
 
           const parsedSingleYear = parseInt(newPublishedYear, 10) || new Date().getFullYear();
-          const parsedSinglePages = newPageCount.trim() ? parseInt(newPageCount, 10) : 240;
+          const parsedSinglePages = newPageCount.trim() ? parseInt(newPageCount, 10) : null;
           const parsedSingleCopies = Math.max(1, parseInt(newTotalCopies, 10) || 3);
 
           const newBookRecord = {
@@ -974,9 +983,9 @@ function AdminDashboardContent() {
             cover_url: coverUrl,
             file_size_bytes: currentFile.size,
             page_count: newFormat === "AUDIO" ? null : parsedSinglePages,
-            duration_seconds: newFormat === "AUDIO" ? (detectedDuration ?? 3600) : null,
+            duration_seconds: newFormat === "AUDIO" ? (detectedDuration ?? null) : null,
             language: "English",
-            publisher: newPublisher.trim() || "LibraCore Repository",
+            publisher: newPublisher.trim() || null,
             total_copies: parsedSingleCopies,
             available_copies: parsedSingleCopies,
             is_featured: newIsFeatured,
@@ -1081,7 +1090,7 @@ function AdminDashboardContent() {
             const bookTitle = `${newTitle.trim()} (Vol. ${i + 1}: ${currentFile.name.replace(/\.[^/.]+$/, "")})`;
 
             const parsedBatchYear = parseInt(newPublishedYear, 10) || new Date().getFullYear();
-            const parsedBatchPages = newPageCount.trim() ? parseInt(newPageCount, 10) : 240;
+            const parsedBatchPages = newPageCount.trim() ? parseInt(newPageCount, 10) : null;
             const parsedBatchCopies = Math.max(1, parseInt(newTotalCopies, 10) || 3);
 
             const newBookRecord = {
@@ -1096,9 +1105,9 @@ function AdminDashboardContent() {
               cover_url: coverUrl,
               file_size_bytes: currentFile.size,
               page_count: fileFormat === "AUDIO" ? null : parsedBatchPages,
-              duration_seconds: fileFormat === "AUDIO" ? (detectedDuration ?? 3600) : null,
+              duration_seconds: fileFormat === "AUDIO" ? (detectedDuration ?? null) : null,
               language: "English",
-              publisher: newPublisher.trim() || "LibraCore Repository",
+              publisher: newPublisher.trim() || null,
               total_copies: parsedBatchCopies,
               available_copies: parsedBatchCopies,
               is_featured: newIsFeatured,
@@ -2343,7 +2352,7 @@ function AdminDashboardContent() {
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
                       <Input
-                        placeholder="https://images.unsplash.com/... or public image link"
+                        placeholder="https://... (direct cover image link)"
                         value={customCoverUrl}
                         onChange={(e) => setCustomCoverUrl(e.target.value)}
                         onKeyDown={(e) => {
@@ -2364,7 +2373,7 @@ function AdminDashboardContent() {
                       </Button>
                     </div>
                     <p className="text-[10px] text-muted-foreground">
-                      Paste any public image link (Unsplash, DOI repository, or publisher CDN).
+                      Paste any public image link (publisher CDN or hosted cover URL).
                     </p>
                   </div>
                 )}
@@ -2774,7 +2783,7 @@ function AdminDashboardContent() {
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
                       <Input
-                        placeholder="https://images.unsplash.com/... or public image link"
+                        placeholder="https://... (direct cover image link)"
                         value={editCoverUrl}
                         onChange={(e) => setEditCoverUrl(e.target.value)}
                         onKeyDown={(e) => {
@@ -2795,7 +2804,7 @@ function AdminDashboardContent() {
                       </Button>
                     </div>
                     <p className="text-[10px] text-muted-foreground">
-                      Paste any public image link (Unsplash, DOI repository, or publisher CDN).
+                      Paste any public image link (publisher CDN or hosted cover URL).
                     </p>
                   </div>
                 )}

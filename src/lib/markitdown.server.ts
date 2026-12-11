@@ -253,9 +253,9 @@ export async function convertDocumentWithMarkItDown(
   }
 
   // Graceful Universal fallback
-  const title = fallbackMetadata?.title || "Academic Monograph Document";
-  const author = fallbackMetadata?.author || "Scholarly Researcher";
-  const category = fallbackMetadata?.category || "Computer Science";
+  const title = fallbackMetadata?.title || "Untitled Document";
+  const author = fallbackMetadata?.author || "Unknown Author";
+  const category = fallbackMetadata?.category || "General";
   const description = fallbackMetadata?.description || "";
 
   return generateUniversalMarkdownFallback(title, author, category, description);

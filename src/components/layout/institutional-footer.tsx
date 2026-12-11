@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
+import { useLanguage } from "@/lib/i18n";
 
 interface InstitutionalFooterProps {
   className?: string;
@@ -15,6 +16,7 @@ export function InstitutionalFooter({
   isContainer = false,
 }: InstitutionalFooterProps) {
   const { profile } = useAuth();
+  const { t } = useLanguage();
   const isAdmin = profile?.role === "admin";
 
   const handleOpenHelp = () => {
@@ -55,7 +57,7 @@ export function InstitutionalFooter({
           </span>
 
           <span className="text-[11px] text-muted-foreground/90 whitespace-nowrap">
-            © {new Date().getFullYear()} Open Knowledge Initiative
+            © {new Date().getFullYear()} {t("footer.rights")}
           </span>
         </div>
 
@@ -68,33 +70,33 @@ export function InstitutionalFooter({
             href="/"
             className="hover:text-foreground transition-colors duration-150 whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            Library Catalog
+            {t("nav.catalog")}
           </Link>
           <Link
             href="/categories"
             className="hover:text-foreground transition-colors duration-150 whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            Categories
+            {t("nav.categories")}
           </Link>
           <Link
             href="/dashboard"
             className="hover:text-foreground transition-colors duration-150 whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            My Library
+            {t("nav.myLibrary")}
           </Link>
           <button
             type="button"
             onClick={handleOpenHelp}
             className="hover:text-foreground transition-colors duration-150 cursor-pointer text-left whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
-            Help &amp; Guide
+            {t("nav.helpGuide")}
           </button>
           {isAdmin && (
             <Link
               href="/admin"
               className="font-medium text-foreground/80 hover:text-foreground transition-colors duration-150 whitespace-nowrap rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              Admin Portal
+              {t("nav.adminPortal")}
             </Link>
           )}
         </nav>
